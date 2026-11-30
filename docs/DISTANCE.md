@@ -11,3 +11,19 @@ Here, distance travelled means **progress from a fresh start towards a small, wo
 | Go | The server was running and serving a page at `localhost:8080`, using an HTML template copied from Stack Overflow; a `ping` endpoint was not recorded. | Documentation is accessible and abundant, and Go by Example offers code examples for many features. Installing Go and resolving a VS Code issue that deleted code. | **Short to medium.** A visible page was reached, but environment/editor friction consumed much of the spike and the copied template is weaker evidence of an understood, reproducible implementation. |
 
 The labels are deliberately broad: they summarize both the concrete outcome and how much uncertainty remained before a developer could continue independently. They should not be read as a claim that one framework is faster overall; the notes capture different outputs and setup conditions.
+
+## Security considerations
+
+Security was not part of the timed implementation, so these are framework-level
+observations. Go's standard library keeps the server lightweight but
+leaves authentication, authorization, and CSRF choices to the application.
+Spring Boot and Laravel offer strong security tooling and useful defaults
+once configured. Spring Security is an explicit dependency, while Laravel's web
+middleware includes CSRF protection. Axum is modular and similarly requires the team to
+choose and wire middleware. In every case, authentication, authorization, input
+validation, secret handling, and safe database access still need deliberate design.
+
+The trade-off is control vs ready-made: Go and Axum allow a
+small, composable stack but make errors easier. Spring Boot and Laravel provide more
+guided security facilities at the cost of configuration and framework-specific
+knowledge.
