@@ -14,3 +14,12 @@ _ clear example of the go use with a server & how to ping (video)
 _ clearer way to install go
 _ resolve my issue with vscode deleting go code
 
+On second spike, added connection to database.
+Raw SQL isn't the best way to interact with a database. It's better to use an ORM (Object-Relational Mapping) directly.
+
+Go doesn't support automatic caching or database optimization like batched commits or other.
+Finding the doc was relativly easy for Gin and for the Postgres driver.
+
+What I used is the official tutorial for Gin (https://go.dev/doc/tutorial/web-service-gin)
+
+The overall code structure is simple and easy to understand. It uses the Gin framework for routing and the database/sql package for interacting with the PostgreSQL database.
