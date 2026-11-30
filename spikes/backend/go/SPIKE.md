@@ -23,3 +23,10 @@ Finding the doc was relativly easy for Gin and for the Postgres driver.
 What I used is the official tutorial for Gin (https://go.dev/doc/tutorial/web-service-gin)
 
 The overall code structure is simple and easy to understand. It uses the Gin framework for routing and the database/sql package for interacting with the PostgreSQL database.
+
+## Security
+
+Go's standard library provides HTTP and TLS building blocks, but no ready-made
+authentication, authorization, or CSRF policy. These would need to be added deliberately
+as middleware or handlers. This is a lightweight choice, but it leaves more
+security decisions to the application.
