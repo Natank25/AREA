@@ -1,67 +1,107 @@
 package main
 
 import (
-    "encoding/json"
-    "fmt"
-    "html/template"
-    "io/ioutil"
-    "net/http"
+	"database/sql"
+	"log"
+	"net/http"
+
+	"github.com/gin-gonic/gin"
+	_ "github.com/lib/pq" // To register the driver.
 )
 
-// User information of a GitHub user. This is the
-// structure of the JSON data you are rendering so you
-// customize or make other structs that are inline with
-// the API responses for the data you are displaying
-type User struct {
-    Name     string `json:"name"`
-    Company  string `json:"company"`
-    Location string `json:"location"`
-    Email    string `json:"email"`
+type Product struct {
+	Id          int     `json:"id"`
+	Name        string  `json:"name"`
+	Description string  `json:"description"`
+	Price       float64 `json:"price"`
+	Stock       int     `json:"stock"`
+	Category    string  `json:"category"`
+	CreatedAt   string  `json:"created_at"`
 }
+
+type Statut struct {
+	Status string `json:"status"`
+}
+
+var db *sql.DB
 
 func main() {
-    templates := template.Must(template.ParseFiles("templates/index.html"))
+	var err error
+	db, err = sql.Open("postgres", "postgres://postgres:pw@localhost/postgres?sslmode=disable")
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer db.Close()
+	if err := db.Ping(); err != nil {
+		log.Fatal(err)
+	}
 
-    // The endpoint
-    http.HandleFunc("/", func(w http.ResponseWriter, r *http.Request) {
-        user, err := getGithubUser("musale")
-        if err != nil {
-            http.Error(w, err.Error(), http.StatusInternalServerError)
-        }
-        if err := templates.ExecuteTemplate(w, "index.html", user); err != nil {
-            http.Error(w, err.Error(), http.StatusInternalServerError)
-        }
-    })
+	router := gin.Default()
 
-    // Start the server on 8080
-    fmt.Println(http.ListenAndServe(":8080", nil))
+	router.GET("/ping", ping)
+	router.GET("/products", getProducts)
+	router.POST("/products/:id/setName", setName)
+
+	// Start the server on 8080
+	err = router.Run(":8080")
+	if err != nil {
+		log.Fatal(err)
+	}
 }
 
-// One of your API endpoints
-func getGithubUser(username string) (User, error) {
-    var resp *http.Response
-    var err error
-    var user User
-    // The endpoint
-    const githubUserAPI = "https://api.github.com/users/"
+func getProducts(c *gin.Context) {
 
-    // Get the required data in json
-    if resp, err = http.Get(githubUserAPI + username); err != nil {
-        return user, err
-    }
+	rows, err := db.Query("SELECT * FROM products")
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{
+			"error": err.Error(),
+		})
+		return
+	}
+	defer rows.Close()
 
-    defer resp.Body.Close()
+	var products []Product = make([]Product, 0)
 
-    var body []byte
-    if body, err = ioutil.ReadAll(resp.Body); err != nil {
-        return user, err
-    }
+	for rows.Next() {
+		var p Product
+		err := rows.Scan(
+			&p.Id,
+			&p.Name,
+			&p.Description,
+			&p.Price,
+			&p.Stock,
+			&p.Category,
+			&p.CreatedAt,
+		)
+		if err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+			return
+		}
 
-    // Unmarshal the response into the struct
-    if err = json.Unmarshal(body, &user); err != nil {
-        return user, err
-    }
+		products = append(products, p)
+	}
 
-    return user, nil
+	if err := rows.Err(); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+		return
+	}
+	c.JSON(http.StatusOK, products)
 }
 
+func ping(c *gin.Context) {
+	c.IndentedJSON(http.StatusOK, Statut{Status: "ok"})
+}
+
+func setName(c *gin.Context) {
+	name := c.Query("name")
+	id := c.Param("id")
+
+	log.Println("id, name:", id, name)
+
+	query, err := db.Query("UPDATE products SET name = $1 WHERE id = $2", name, id)
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer query.Close()
+	log.Println(query)
+}
