@@ -14,3 +14,9 @@ _ clear example of the go use with a server & how to ping (video)
 _ clearer way to install go
 _ resolve my issue with vscode deleting go code
 
+## Security
+
+Go's standard library provides HTTP and TLS building blocks, but no ready-made
+authentication, authorization, or CSRF policy. These would need to be added deliberately
+as middleware or handlers. This is a lightweight choice, but it leaves more
+security decisions to the application.
