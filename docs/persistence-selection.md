@@ -16,7 +16,7 @@ Several server instances can run at the same time.
 | Unique key (one event, one run) | Yes | Yes | Yes (needs an index) |
 | Transactions | Yes | Yes | Only with a replica set |
 | Several server instances | Yes | No (one file, one writer) | Yes |
-| Security | Roles, TLS | No users | Roles, TLS |
+| Security controls | Roles, privileges, TLS | OS file permissions, no users or network TLS | Users, roles, TLS |
 | Spike (unique key and duplicate) | Passed, 1 s to start | Passed, no setup | Passed, 1 s to start |
 | Team knowledge | High | Medium | Low |
 
@@ -36,5 +36,16 @@ This test checks the rule "one event, one run" that the hooks need. Notes: `spik
 
 - Our data is relational. The database can refuse a node that has no workflow.
 - A unique key on `(user_id, source, event_id)` gives the rule "one event, one run".
+- PostgreSQL's roles, privileges, and TLS make it possible to give each server a restricted account and protect database connections.
 - SQLite does not fit several server instances.
 - MongoDB has no foreign key. Its transactions need a replica set.
+
+## Security notes
+
+PostgreSQL is selected because its server model and
+fine-grained privileges fit multiple application instances; production must use a
+dedicated least-privilege role, protected credentials, restricted network access, and
+TLS where connections cross a trusted host boundary. SQLite can be secure for a
+single-process deployment when the database file is properly protected, but offers no
+database users or network TLS. MongoDB also offers roles and TLS, but these must be
+configured, and the spike's local unauthenticated setup is not production-ready.
