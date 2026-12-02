@@ -5,15 +5,21 @@ The member investigates it and defends the decision at the end of the project.
 
 ## Armand
 
-To write.
+How do the hooks and the actions communicate with the services?
+
+Source: open questions in `meetings-notes/Meeting-report-31-november.md`. Options and costs to write by Armand.
 
 ## Natan
 
-To write.
+How do we store hooks and actions in a modular way, so that users can create their own actions and reactions?
+
+Source: open questions in `meetings-notes/Meeting-report-31-november.md`. Options and costs to write by Natan.
 
 ## Quentin
 
-To write.
+How and where do we save user data? Which types of data, and where: on the server, or in the cache of the app?
+
+Source: open questions in `meetings-notes/Meeting-report-31-november.md`. Options and costs to write by Quentin.
 
 ## Sacha (web client)
 
