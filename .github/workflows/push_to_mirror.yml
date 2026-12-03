@@ -1,0 +1,22 @@
+name: push_to_mirror.yml
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  push-to-mirror:
+    if: github.repository == 'Natank25/Area'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: "actions/checkout@v7"
+        with:
+          fetch-depth: 0
+      - name: Push to Epitech Repository
+        uses: pixta-dev/repository-mirroring-action@v1
+        with:
+          target_repo_url: ${{ secrets.MIRROR_URL }}
+          ssh_private_key: ${{ secrets.GIT_SSH_PRIVATE_KEY }}
