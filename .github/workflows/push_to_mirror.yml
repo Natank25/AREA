@@ -1,6 +1,7 @@
 name: push_to_mirror.yml
 on:
   workflow_dispatch:
+  workflow_call:
 
 jobs:
   push-to-mirror:
