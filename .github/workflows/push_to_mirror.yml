@@ -2,6 +2,11 @@ name: push_to_mirror.yml
 on:
   workflow_dispatch:
   workflow_call:
+    secrets:
+      MIRROR_URL:
+        required: true
+      GIT_SSH_PRIVATE_KEY:
+        required: true
 
 jobs:
   push-to-mirror:

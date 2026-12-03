@@ -17,3 +17,4 @@ concurrency:
 jobs:
   push-to-mirror:
     uses: ./.github/workflows/push_to_mirror.yml
+    secrets: inherit
