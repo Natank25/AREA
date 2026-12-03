@@ -12,9 +12,6 @@ jobs:
         uses: "actions/checkout@v7"
         with:
           fetch-depth: 0
-      - name: test
-        run: |
-          echo "test: ${{ secrets.MIRROR_URL }}"
       - name: Push to Epitech Repository
         uses: pixta-dev/repository-mirroring-action@v1
         with:
