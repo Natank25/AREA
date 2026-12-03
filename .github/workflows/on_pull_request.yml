@@ -10,8 +10,9 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: pr-${{ github.event.pull_request.number}}-to-${{ github.ref }}
   cancel-in-progress: true
+
 
 jobs:
   push-to-mirror:
