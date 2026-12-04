@@ -1,5 +1,3 @@
-# [WEB / MOBILE / BACKEND] PR Title
-
 ## Description
 
 Briefly describe the changes introduced by this PR and their purpose.
@@ -24,6 +22,8 @@ Briefly describe the changes introduced by this PR and their purpose.
 Closes #[issue_number]
 
 ## Screenshots / Recordings
+
+###### (Removed if not applicable)
 
 Add optional screenshots or recordings if the changes affect the UI.
 
