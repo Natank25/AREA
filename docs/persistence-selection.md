@@ -20,6 +20,35 @@ Several server instances can run at the same time.
 | Spike (unique key and duplicate) | Passed, 1 s to start | Passed, no setup | Passed, 1 s to start |
 | Team knowledge | High | Medium | Low |
 
+## Decision matrix
+
+Scores from 1 (worst) to 5 (best). Weights add up to 100.
+
+| Criterion | Weight | PostgreSQL | SQLite | MongoDB |
+| --- | --- | --- | --- | --- |
+| One event handled once (unique key) | 20 | 5 | 5 | 5 |
+| Data integrity (foreign keys, checks) | 20 | 5 | 4 | 2 |
+| Several server instances | 20 | 5 | 2 | 5 |
+| Transactions | 15 | 5 | 5 | 3 |
+| Security controls | 15 | 5 | 2 | 4 |
+| Setup with Docker Compose | 5 | 4 | 5 | 3 |
+| Team knowledge | 5 | 5 | 3 | 2 |
+| **Weighted score (out of 5)** | **100** | **4.95** | **3.65** | **3.70** |
+
+Weighted score = sum of (weight x score) / 100. PostgreSQL:
+(20x5 + 20x5 + 20x5 + 15x5 + 15x5 + 5x4 + 5x5) / 100 = 4.95.
+
+The spike tested the unique key only. The other scores come from the documentation of each database.
+
+## SQL or NoSQL
+
+- An SQL database keeps data in tables with a defined schema. It links the tables and enforces the links.
+- NoSQL is a family of databases: documents, key and value, columns, graphs. The schema is flexible.
+- Choose SQL when the records are linked and rules must always hold.
+- Choose NoSQL when the records are independent, their shape changes often, or the load needs many servers.
+- Area has linked records (user, workflow, run) and strict rules (one event, one run). Its load is small.
+- PostgreSQL also gives flexibility where we need it: `jsonb` holds the config of each node type.
+
 ## Spike
 
 The same test ran on each database, with its own command line tool.
@@ -39,6 +68,7 @@ This test checks the rule "one event, one run" that the hooks need. Notes: `spik
 - PostgreSQL's roles, privileges, and TLS make it possible to give each server a restricted account and protect database connections.
 - SQLite does not fit several server instances.
 - MongoDB has no foreign key. Its transactions need a replica set.
+- Java Spring Boot can use PostgreSQL through its JDBC driver and Spring Data JPA. The spike did not test this.
 
 ## Security notes
 
