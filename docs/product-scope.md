@@ -36,27 +36,25 @@ Each workflow saves real time. We do not chain services only because we can.
 
 ## Services, actions and reactions
 
-Status: **chosen** at the meeting of 2026-12-01, or **idea** (not confirmed yet).
+An item marked **(idea)** is not confirmed yet. The team chose the other items at the meeting of 2026-12-01.
 
-| Service | Needs OAuth 2.0 | Action (event) | Reaction (task) | Status |
-| --- | --- | --- | --- | --- |
-| Timer | No | Scheduled time reached | | chosen |
-| Button (internal) | No | Manual trigger | | chosen |
-| Mail (Outlook or Gmail) | Yes | Mail received | Send mail | chosen |
-| Notifications (internal) | No | | Send notification | chosen |
-| GitHub | Yes | New issue | Create issue | idea |
-| Calendar (Google) | Yes | | Create event | idea |
-| Discord | Yes | | Send direct message | idea |
-| Notes (internal) | No | | Create note | idea |
+| Service | Needs OAuth 2.0 | Actions (events) | Reactions (tasks) |
+| --- | --- | --- | --- |
+| Timer | No | Scheduled time reached | |
+| AREA (our internal service) | No | Manual trigger (button) | Send notification |
+| Google (Gmail and Calendar) | Yes | Mail received; event about to start (idea) | Send mail; create event (idea) |
+| GitHub | Yes | New issue (idea) | Create issue (idea) |
+| Discord | Yes | | Send direct message (idea) |
 
 Count against the subject (4 members):
 
-| Rule | Required | Now | Remark |
+| Rule | Required | With the ideas | Chosen today |
 | --- | --- | --- | --- |
-| Services (S) | at least 5, and at least half use OAuth 2.0 | 8 listed, 4 with OAuth 2.0 (Mail, GitHub, Calendar, Discord) | Exactly half. Without Discord, 3 of 7 is not enough |
-| Actions plus reactions (A + R) | at least 10 | 4 actions and 6 reactions, 10 with the ideas | 5 are chosen today (3 actions, 2 reactions) |
+| Services (S) | at least 5 | 5 | 3 (Timer, AREA, Google) |
+| Services with OAuth 2.0 | at least half of S | 3 of 5 (Google, GitHub, Discord) | 1 of 3 (Google) |
+| Actions plus reactions (A + R) | at least 10 | 10 (5 actions, 5 reactions) | 5 (3 actions, 2 reactions) |
 
-Five more actions or reactions are still to confirm to reach 10 without the ideas.
+With the ideas, the counts reach the minimum with no margin. The team must confirm the ideas or replace them.
 
 ## What the user can do
 
