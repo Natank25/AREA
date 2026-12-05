@@ -54,7 +54,6 @@
 | **AI-PROMPT** | Artificial Intelligence | Prompt versioning | 1 |
 | **AI-REVIEW** | Artificial Intelligence | Human validation | 2 |
 | **SYS-BACKUP** | Systems | Backup and restore | 2 |
-| **SYS-K8S** | Systems | Container orchestration | 3 |
 
 ---
 
@@ -62,4 +61,4 @@
 
 * **Selected difficulty :** **16** *(2 + 3 + 2 + 2 + 3 + 2 + 1 + 1)*
 * **Minimum required difficulty :** **8** *(Group of 4 members : $D \ge 2 \times M$)*
-* **Selected difficulty (including "not sure") :** **26** *(16 + 10 [2 + 1 + 2 + 2 + 3])*
+* **Selected difficulty (including "not sure") :** **23** *(16 + 7 [2 + 1 + 2 + 2])*
