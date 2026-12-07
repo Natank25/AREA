@@ -33,6 +33,7 @@ project's selection documents.
 | D12 | Authentication and service access | Requirement | Local authentication, OIDC and delegated service access |
 | D13 | Build and run | Requirement | Reproducible build with Docker Compose |
 | D14 | Work queue technology | Open | Worker architecture is confirmed, queue mechanism is not |
+| D15 | Git branch and review policy | Adopted | Required GitHub Actions workflows must pass, one approval into `dev`, three from `dev` into `main` |
 
 ## D1. Server architecture
 
@@ -283,3 +284,17 @@ The architecture decision includes workers but does not select Redis, a SQL-back
 queue or a job library. The choice must fit PostgreSQL, recovery after failure,
 deduplication and the demonstration requirements. Do not treat the
 PostgreSQL-backed queue in old documents as a decision.
+
+## D15. Git branch and review policy
+
+**Status: adopted**
+
+Changes are integrated through pull requests, with the following minimum
+requirements:
+
+| Target branch | Source | Required GitHub Actions workflows/checks | Minimum approving reviews |
+|---|---|---|---:|
+| `dev` | Feature or other working branch | All required workflows/checks pass | 1 |
+| `main` | `dev` | All required workflows/checks pass | 3 |
+
+A failed or pending required workflow blocks the merge.
