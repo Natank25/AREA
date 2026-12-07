@@ -25,3 +25,15 @@ Authenticated routes require a signed-in user.
 | `GET` | `/auth/oidc/{provider}/login` | Start sign-in with an OIDC provider. | Public |
 | `GET` | `/auth/oidc/{provider}/callback` | Complete the OIDC sign-in flow. | Provider callback |
 | `GET` | `/me` | Get the current user's basic account information. | Authenticated |
+## Service connections
+
+Users need to connect services before workflows can use them. For OAuth
+connections, the authorize and callback routes redirect through the provider.
+
+| Method | Route | Purpose | Access |
+|---|---|---|---|
+| `GET` | `/connections` | List the current user's connected services and status. | Authenticated |
+| `GET` | `/connections/{service}/authorize` | Start authorization for a service such as Google. | Authenticated |
+| `GET` | `/connections/{service}/callback` | Complete the service authorization flow. | Provider callback |
+| `DELETE` | `/connections/{service}` | Disconnect a service and remove its stored credentials. | Authenticated |
+
