@@ -24,6 +24,15 @@ Start the worker explicitly:
 
 Exactly one runtime profile (`api` or `worker`) must be active. A custom profile such as `test` must be combined with one runtime profile, for example `--spring.profiles.active=test,api`; `test` alone and simultaneous `api,worker` activation fail at startup. The worker retains Spring Security's default behavior and currently has no application-owned HTTP handlers.
 
+## Runtime configuration
+
+- Virtual threads are enabled with `spring.threads.virtual.enabled=true`.
+- The effective scheduler concurrency limit is `spring.task.scheduling.simple.concurrency-limit=8`; `spring.task.scheduling.pool.size` does not configure the virtual-thread scheduler.
+- The worker placeholder logs every `area.worker.log-interval` (default `PT1M`).
+- The management server listens separately on port `8081` and exposes health and info; liveness and readiness probes are enabled. The worker's main application port must remain internal and unpublished in deployments; publish only the management port for health checks.
+- Flyway runs only in the `api` profile. The initial migration is a harmless baseline; the worker placeholder does not depend on database schema. Future schema-dependent worker jobs must wait for API migrations or fail clearly when the schema is unavailable.
+- The API profile enables OpenAPI and Swagger UI. The worker disables both documentation endpoints and retains Spring Security's default behavior.
+
 Run the tests (requires Docker):
 
 ```bash
