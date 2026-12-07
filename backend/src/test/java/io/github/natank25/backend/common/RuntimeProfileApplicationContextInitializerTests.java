@@ -17,9 +17,12 @@ class RuntimeProfileApplicationContextInitializerTests {
 
     @Test
     void registersApplicationContextInitializer() {
-        assertThat(SpringFactoriesLoader.loadFactoryNames(
-                        ApplicationContextInitializer.class, getClass().getClassLoader()))
-                .contains(RuntimeProfileApplicationContextInitializer.class.getName());
+        assertThat(SpringFactoriesLoader.forDefaultResourceLocation(getClass().getClassLoader())
+                        .load(
+                                ApplicationContextInitializer.class,
+                                SpringFactoriesLoader.ArgumentResolver.none(),
+                                SpringFactoriesLoader.FailureHandler.throwing()))
+                .anyMatch(RuntimeProfileApplicationContextInitializer.class::isInstance);
     }
 
     @Test
