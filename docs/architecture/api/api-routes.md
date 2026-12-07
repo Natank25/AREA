@@ -37,3 +37,20 @@ connections, the authorize and callback routes redirect through the provider.
 | `GET` | `/connections/{service}/callback` | Complete the service authorization flow. | Provider callback |
 | `DELETE` | `/connections/{service}` | Disconnect a service and remove its stored credentials. | Authenticated |
 
+## Workflows
+
+The web client creates and edits workflows. The mobile client only lists them
+and changes their enabled state.
+
+| Method | Route | Purpose | Client |
+|---|---|---|---|
+| `GET` | `/workflows` | List the current user's workflows. | Web, mobile |
+| `POST` | `/workflows` | Create a workflow. | Web |
+| `GET` | `/workflows/{workflowId}` | Read a workflow and its current definition. | Web |
+| `PUT` | `/workflows/{workflowId}` | Update a workflow, the server validates its structure. | Web |
+| `DELETE` | `/workflows/{workflowId}` | Delete a workflow. | Web |
+| `POST` | `/workflows/{workflowId}/enable` | Enable a workflow. | Web, mobile |
+| `POST` | `/workflows/{workflowId}/disable` | Disable a workflow. | Web, mobile |
+| `POST` | `/workflows/validate` | Validate a draft without saving it. | Web |
+| `POST` | `/workflows/{workflowId}/trigger` | Start a manual-trigger workflow. | Web |
+
