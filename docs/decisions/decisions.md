@@ -1,4 +1,4 @@
-# AREA — Architecture decisions
+# AREA - Architecture decisions
 
 ## Statuses and sources
 
