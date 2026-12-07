@@ -54,3 +54,19 @@ and changes their enabled state.
 | `POST` | `/workflows/validate` | Validate a draft without saving it. | Web |
 | `POST` | `/workflows/{workflowId}/trigger` | Start a manual-trigger workflow. | Web |
 
+## Execution history
+
+| Method | Route | Purpose | Client |
+|---|---|---|---|
+| `GET` | `/workflows/{workflowId}/executions` | List runs for a workflow. | Web, mobile |
+| `GET` | `/executions/{executionId}` | Read a run, its status, results and errors. | Web, mobile |
+
+## Administration
+
+| Method | Route | Purpose |
+|---|---|---|
+| `GET` | `/admin/users` | Find and inspect users without revealing their credentials or service tokens. |
+| `PATCH` | `/admin/users/{userId}` | Disable or re-enable a user. |
+| `GET` | `/admin/services` | Inspect the status of configured services. |
+| `PATCH` | `/admin/services/{serviceId}` | Disable or re-enable a service. |
+| `GET` | `/admin/audit-events` | Inspect audited administrative changes. |
