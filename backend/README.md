@@ -20,7 +20,7 @@ Run the tests (requires Docker):
 ./gradlew test
 ```
 
-Apply the project’s Java formatting rules:
+For formatting Java code in IntelliJ IDEA, install the Open Java Format plugin. Before pushing, apply the project’s Java formatting rules:
 
 ```bash
 ./gradlew spotlessApply
