@@ -33,6 +33,13 @@ Exactly one runtime profile (`api` or `worker`) must be active. A custom profile
 - Flyway runs only in the `api` profile. The initial migration is a harmless baseline; the worker placeholder does not depend on database schema. Future schema-dependent worker jobs must wait for API migrations or fail clearly when the schema is unavailable.
 - The API profile enables OpenAPI and Swagger UI. The worker disables both documentation endpoints and retains Spring Security's default behavior.
 
+## Package boundaries
+
+Feature areas are Java packages under `io.github.natank25.backend`: `auth`, `connections`, `catalog`, `connectors`, `workflow`, `hooks`, `execution` and `common`. Runtime entry points live in `api` and `worker`. ArchUnit tests enforce two rules:
+
+- `workflow` and `execution` may use the `Connector` contract in `connectors`, but not the implementations in `connectors.<service>` subpackages.
+- Feature packages must not depend on `api` or `worker`.
+
 Run the tests (requires Docker):
 
 ```bash
