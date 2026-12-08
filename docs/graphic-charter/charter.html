@@ -1,0 +1,733 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>AREA graphic charter</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600&family=Michroma&display=swap" rel="stylesheet"><style>@page{size:A4;margin:0}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{font-family:'IBM Plex Sans KR',sans-serif;color:#0B1214;font-size:12px;line-height:1.5;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.page{width:210mm;height:297mm;padding:16mm 16mm 14mm;background:#F2F5F6;position:relative;page-break-after:always;overflow:hidden;display:flex;flex-direction:column}
+.page header{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #CBD5D8;padding-bottom:8px;margin-bottom:14px}
+.page header h2{font-family:'Michroma',sans-serif;font-weight:400;font-size:22px;margin:0}
+.wm{font-family:'Michroma',sans-serif;font-size:13px;color:#006879}
+.content{flex:1}
+.page footer{display:flex;justify-content:space-between;font-size:9px;color:#44545A;border-top:1px solid #CBD5D8;padding-top:6px}
+h3{font-family:'Michroma',sans-serif;font-weight:400;font-size:13px;margin:14px 0 8px}
+p{margin:0 0 8px}
+.note{color:#44545A;font-size:10.5px}
+.mono,code{font-family:ui-monospace,'DejaVu Sans Mono',monospace;font-size:10px}
+.muted{color:#44545A}
+.cover{background:#0B0F10;color:#F2F7F8;justify-content:space-between;padding:22mm}
+.cvtop{font-size:13px;color:#AEBEC3}
+.cvword{font-family:'Michroma',sans-serif;font-size:90px;line-height:1;color:#F2F7F8;margin-top:40mm}
+.cvsub{font-size:14px;color:#AEBEC3}
+.cvbar{display:flex;height:10mm;border:1px solid #2C373B;border-radius:4px;overflow:hidden}
+.cvbar span{flex:1}
+.cvbar span:last-child{flex:.35}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.p{background:#fff;border:1px solid #CBD5D8;border-radius:12px;padding:10px 12px}
+.p b{font-size:12.5px}.p p{margin:4px 0 0;color:#44545A}
+.logo-row{display:grid;grid-template-columns:30mm 30mm 1fr;gap:10px;align-items:center}
+.lbox{height:22mm;border-radius:12px;display:flex;align-items:center;justify-content:center;font-family:'Michroma',sans-serif;font-size:16px;border:1px solid #CBD5D8}
+.lbox.dark{background:#0B0F10;color:#F2F7F8}.lbox.light{background:#fff;color:#0B1214}
+.todo{border:1px dashed #66767C;border-radius:8px;padding:8px 10px;color:#44545A;font-size:10.5px}
+.swgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.sw{background:#fff;border:1px solid #CBD5D8;border-radius:8px;overflow:hidden}
+.chipc{height:16mm;border-bottom:1px solid #CBD5D8}
+.swt{padding:4px 5px;display:flex;flex-direction:column;font-size:8.5px;line-height:1.3}
+.swt b{font-size:9px}.swt .mono{font-size:8.5px}
+table.ct{width:100%;border-collapse:collapse;font-size:10px;background:#fff;border:1px solid #CBD5D8;border-radius:8px;margin:4px 0 8px}
+.ct th{text-align:left;font-weight:600;background:#E8EEF0;padding:4px 6px}
+.ct td{padding:3px 6px;border-top:1px solid #E8EEF0;vertical-align:middle}
+.ct .num{font-family:ui-monospace,monospace;text-align:right}
+.dot{display:inline-block;width:9px;height:9px;border-radius:2px;border:1px solid #CBD5D8;margin-right:5px;vertical-align:-1px}
+.sample{display:inline-block;padding:0 6px;border-radius:4px;font-weight:600}
+.demo{border:1px solid;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.dlabel{font-size:10px}
+.drow{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border:1px solid;border-radius:8px;font-size:10.5px;font-weight:500}
+.chip{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 8px;border:1px solid;border-radius:999px;font-size:10px;font-weight:500}
+.switch{display:inline-block;width:30px;height:18px;border:2px solid;border-radius:8px;position:relative}
+.switch i{position:absolute;top:2px;right:2px;width:10px;height:10px;border-radius:3px}
+.card{border:1px solid;border-radius:12px;padding:8px;display:flex;flex-direction:column;gap:5px}
+.field{height:26px;border-radius:4px;display:flex;align-items:center;padding:0 8px}
+.ty{display:grid;grid-template-columns:52mm 1fr;align-items:baseline;border-bottom:1px solid #CBD5D8;padding:6px 0}
+.tl{font-size:9.5px;color:#44545A}
+.mi{font-family:'Michroma',sans-serif;line-height:1.15;white-space:nowrap}
+.rules{margin:8px 0;padding-left:16px}.rules li{margin:2px 0}
+.src li{font-size:10.5px}
+.sprow{display:flex;align-items:flex-end;gap:12px}
+.spc{display:flex;flex-direction:column;align-items:center;gap:3px}.spc i{display:block;background:#006879}
+.rrow{display:flex;gap:10px}
+.r{width:36mm;height:18mm;background:#fff;border:1px solid #66767C;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;line-height:1.2;text-align:center}
+.r.pill{border-radius:999px}.r small{color:#44545A;font-size:9px}
+.icgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+.ic{background:#fff;border:1px solid #CBD5D8;border-radius:8px;padding:8px 4px;display:flex;flex-direction:column;align-items:center;gap:4px}
+.ic .mono{font-size:8.5px}
+.logo-row2{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:6px 0}
+.lb{height:28mm;border-radius:12px;border:1px solid #CBD5D8;display:flex;align-items:center;justify-content:center;gap:12px}
+.lb.dark{background:#0B0F10}.lb.light{background:#fff}
+</style></head><body><section class="page cover"><div class="cvtop">Graphic charter</div><div class="cvword"><img src="../../assets/logos/mark_fork_cyan.svg" height="120" alt="" style="vertical-align:middle;margin-right:18px">AREA</div><div class="cvsub">Web client and mobile client<br>Version 1 · 2026-12-08</div><div class="cvbar"><span style="background:#0B0F10"></span><span style="background:#12181A"></span><span style="background:#1B2427"></span><span style="background:#7E8F95"></span><span style="background:#AEBEC3"></span><span style="background:#F2F7F8"></span><span style="background:#7FE3F0"></span></div></section><section class="page"><header><h2>Principles</h2><span class="wm">AREA</span></header><div class="content">
+<div class="grid2">
+<div class="p"><b>Asymmetric layout</b><p>On the web, use a bento grid. Give the cards different sizes, from the content they hold.</p></div>
+<div class="p"><b>Solid surfaces</b><p>Backgrounds and cards use one flat color. Depth comes from the borders and the surface levels.</p></div>
+<div class="p"><b>Cyan marks what matters</b><p>Main button, active item, selected node, switches and focus. Everything else stays neutral.</p></div>
+<div class="p"><b>Glass shows layers</b><p>Sticky header, side panel, menu, dialog. Cards stay solid.</p></div>
+<div class="p"><b>Sober shapes</b><p>Small radii on controls. The pill shape is for status chips.</p></div>
+<div class="p"><b>Calm text</b><p>Labels in sentence case. Michroma for short titles only.</p></div>
+<div class="p"><b>Function first</b><p>Every element has a function. Motion explains a change, it does not decorate.</p></div>
+<div class="p"><b>One product</b><p>The same look on the web and on the mobile, adapted to the size of the screen.</p></div>
+</div>
+<h3>Logo and favicon</h3>
+<p>A circle (the trigger), a diamond (the condition), and two branches at right angles that end with a circle (the reactions). It reads as a decision tree.</p>
+<div class="logo-row2">
+<div class="lb dark"><img src="../../assets/logos/wordmark_fork_cyan.svg" height="40" alt="AREA logo, cyan"></div>
+<div class="lb light"><img src="../../assets/logos/wordmark_fork_teal.svg" height="40" alt="AREA logo, teal"></div>
+<div class="lb dark small"><img src="../../assets/logos/favicon-16.png" width="16" height="16" alt=""><img src="../../assets/logos/favicon-32.png" width="32" height="32" alt=""><img src="../../assets/logos/favicon-48.png" width="48" height="48" alt=""><img src="../../assets/logos/icon-192.png" width="64" height="64" alt="" style="border-radius:14px"></div>
+</div>
+<ul class="rules"><li>In the interface, put the logo inline with <code>currentColor</code>. Its color is the token <code>logo</code> (= <code>text</code>): it follows the theme of AREA.</li><li>The favicon has its own drawing with thicker lines. It follows the theme of the system. Do not use the interface mark as a favicon.</li><li>One color only: no gradient, shadow or outline. Free space around the logo: the diameter of the trigger circle.</li><li>Minimum size: 16 px (favicon), 24 px (mark in the interface), 96 px wide (wordmark).</li><li>Android adaptive icon: the drawing stays in the 66 dp safe zone of the 108 dp canvas. Files: <code>assets/logos/</code>.</li></ul>
+</div><footer><span>AREA · Graphic charter · version 1 · 2026-12-08</span><span>2</span></footer></section><section class="page"><header><h2>Colors</h2><span class="wm">AREA</span></header><div class="content"><h3>Dark theme (default)</h3><div class="swgrid"><div class="sw"><div class="chipc" style="background:#0B0F10"></div><div class="swt"><b>bg</b><span class="mono">#0B0F10</span><span class="muted">Page background</span></div></div><div class="sw"><div class="chipc" style="background:#12181A"></div><div class="swt"><b>surface</b><span class="mono">#12181A</span><span class="muted">Cards</span></div></div><div class="sw"><div class="chipc" style="background:#1B2427"></div><div class="swt"><b>surface-2</b><span class="mono">#1B2427</span><span class="muted">Hover, raised zones</span></div></div><div class="sw"><div class="chipc" style="background:#2C373B"></div><div class="swt"><b>border</b><span class="mono">#2C373B</span><span class="muted">Separators (decoration)</span></div></div><div class="sw"><div class="chipc" style="background:#7E8F95"></div><div class="swt"><b>border-strong</b><span class="mono">#7E8F95</span><span class="muted">Edges of controls</span></div></div><div class="sw"><div class="chipc" style="background:#F2F7F8"></div><div class="swt"><b>text</b><span class="mono">#F2F7F8</span><span class="muted">Main text</span></div></div><div class="sw"><div class="chipc" style="background:#AEBEC3"></div><div class="swt"><b>text-muted</b><span class="mono">#AEBEC3</span><span class="muted">Secondary text</span></div></div><div class="sw"><div class="chipc" style="background:#7FE3F0"></div><div class="swt"><b>accent</b><span class="mono">#7FE3F0</span><span class="muted">Main button, active item</span></div></div><div class="sw"><div class="chipc" style="background:#A6EEF7"></div><div class="swt"><b>accent-hover</b><span class="mono">#A6EEF7</span><span class="muted">Main button on hover</span></div></div><div class="sw"><div class="chipc" style="background:#04171B"></div><div class="swt"><b>on-accent</b><span class="mono">#04171B</span><span class="muted">Text on accent</span></div></div><div class="sw"><div class="chipc" style="background:#7FDBA3"></div><div class="swt"><b>success</b><span class="mono">#7FDBA3</span><span class="muted">Success</span></div></div><div class="sw"><div class="chipc" style="background:#F2C46D"></div><div class="swt"><b>warning</b><span class="mono">#F2C46D</span><span class="muted">Warning</span></div></div><div class="sw"><div class="chipc" style="background:#FF9EA7"></div><div class="swt"><b>danger</b><span class="mono">#FF9EA7</span><span class="muted">Danger</span></div></div><div class="sw"><div class="chipc" style="background:#FFFFFF"></div><div class="swt"><b>focus</b><span class="mono">#FFFFFF</span><span class="muted">Focus ring</span></div></div></div><h3>Light theme</h3><div class="swgrid"><div class="sw"><div class="chipc" style="background:#F2F5F6"></div><div class="swt"><b>bg</b><span class="mono">#F2F5F6</span><span class="muted">Page background</span></div></div><div class="sw"><div class="chipc" style="background:#FFFFFF"></div><div class="swt"><b>surface</b><span class="mono">#FFFFFF</span><span class="muted">Cards</span></div></div><div class="sw"><div class="chipc" style="background:#E8EEF0"></div><div class="swt"><b>surface-2</b><span class="mono">#E8EEF0</span><span class="muted">Hover, raised zones</span></div></div><div class="sw"><div class="chipc" style="background:#CBD5D8"></div><div class="swt"><b>border</b><span class="mono">#CBD5D8</span><span class="muted">Separators (decoration)</span></div></div><div class="sw"><div class="chipc" style="background:#66767C"></div><div class="swt"><b>border-strong</b><span class="mono">#66767C</span><span class="muted">Edges of controls</span></div></div><div class="sw"><div class="chipc" style="background:#0B1214"></div><div class="swt"><b>text</b><span class="mono">#0B1214</span><span class="muted">Main text</span></div></div><div class="sw"><div class="chipc" style="background:#44545A"></div><div class="swt"><b>text-muted</b><span class="mono">#44545A</span><span class="muted">Secondary text</span></div></div><div class="sw"><div class="chipc" style="background:#006879"></div><div class="swt"><b>accent</b><span class="mono">#006879</span><span class="muted">Main button, active item</span></div></div><div class="sw"><div class="chipc" style="background:#004E5B"></div><div class="swt"><b>accent-hover</b><span class="mono">#004E5B</span><span class="muted">Main button on hover</span></div></div><div class="sw"><div class="chipc" style="background:#FFFFFF"></div><div class="swt"><b>on-accent</b><span class="mono">#FFFFFF</span><span class="muted">Text on accent</span></div></div><div class="sw"><div class="chipc" style="background:#13683A"></div><div class="swt"><b>success</b><span class="mono">#13683A</span><span class="muted">Success</span></div></div><div class="sw"><div class="chipc" style="background:#7A5200"></div><div class="swt"><b>warning</b><span class="mono">#7A5200</span><span class="muted">Warning</span></div></div><div class="sw"><div class="chipc" style="background:#B3261E"></div><div class="swt"><b>danger</b><span class="mono">#B3261E</span><span class="muted">Danger</span></div></div><div class="sw"><div class="chipc" style="background:#0B1214"></div><div class="swt"><b>focus</b><span class="mono">#0B1214</span><span class="muted">Focus ring</span></div></div></div><p class="note">Use the tokens. Do not write a color value in a component. The token names are the same in all the themes. <code>overlay</code> is <code>surface</code> at 80 % with a 20 px blur.</p></div><footer><span>AREA · Graphic charter · version 1 · 2026-12-08</span><span>3</span></footer></section><section class="page"><header><h2>Status and color vision</h2><span class="wm">AREA</span></header><div class="content">
+<p><b>A status always has an icon, a label and a color.</b> Never show a status with the color only.</p>
+<div class="grid2"><div class="demo" style="background:#0B0F10;color:#F2F7F8;border-color:#2C373B">
+<div class="dlabel" style="color:#AEBEC3">Dark, default colors</div>
+<div class="drow">
+ <span class="btn" style="background:#7FE3F0;color:#04171B;border-color:#7FE3F0"><svg
+  aria-hidden="true" class="lucide lucide-plus"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#04171B"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 12h14" />
+  <path d="M12 5v14" />
+</svg> Create a workflow</span>
+ <span class="btn" style="border-color:#7E8F95;color:#F2F7F8"><svg
+  aria-hidden="true" class="lucide lucide-play"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#F2F7F8"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
+</svg> Run now</span>
+ <span class="btn" style="border-color:#2C373B;color:#AEBEC3">Run now</span>
+</div>
+<div class="drow">
+ <span class="chip" style="border-color:#7E8F95;color:#7FDBA3"><svg
+  aria-hidden="true" class="lucide lucide-circle-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#7FDBA3"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="m16 9-5.5 5.5L8 12" />
+</svg> Succeeded</span>
+ <span class="chip" style="border-color:#7E8F95;color:#F2C46D"><svg
+  aria-hidden="true" class="lucide lucide-triangle-alert"
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#F2C46D"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+  <path d="M12 9v4" />
+  <path d="M12 17h.01" />
+</svg> Expires soon</span>
+ <span class="chip" style="border-color:#7E8F95;color:#FF9EA7"><svg
+  aria-hidden="true" class="lucide lucide-circle-x"
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#FF9EA7"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="m15 9-6 6" />
+  <path d="m9 9 6 6" />
+</svg> Failed</span>
+ <span style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap"><span class="switch" style="background:#7FE3F0;border-color:#7FE3F0"><i style="background:#04171B"></i></span><span style="font-size:10.5px">On</span></span>
+</div>
+<div class="card" style="background:#12181A;border-color:#2C373B">
+ <div style="font-size:12px;color:#AEBEC3">Subject</div>
+ <div class="field" style="background:#0B0F10;border:2px solid #FF9EA7;color:#F2F7F8"><span class="mono">{{ node_2.sumary }}</span></div>
+ <div style="font-size:12px;color:#FF9EA7;display:flex;gap:6px;align-items:center"><svg
+  aria-hidden="true" class="lucide lucide-circle-x"
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#FF9EA7"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="m15 9-6 6" />
+  <path d="m9 9 6 6" />
+</svg> The key node_2.sumary does not exist. Select a key from the list.</div>
+</div></div><div class="demo" style="background:#0B0F10;color:#F2F7F8;border-color:#2C373B">
+<div class="dlabel" style="color:#AEBEC3">Dark, color vision mode</div>
+<div class="drow">
+ <span class="btn" style="background:#7FE3F0;color:#04171B;border-color:#7FE3F0"><svg
+  aria-hidden="true" class="lucide lucide-plus"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#04171B"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 12h14" />
+  <path d="M12 5v14" />
+</svg> Create a workflow</span>
+ <span class="btn" style="border-color:#7E8F95;color:#F2F7F8"><svg
+  aria-hidden="true" class="lucide lucide-play"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#F2F7F8"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
+</svg> Run now</span>
+ <span class="btn" style="border-color:#2C373B;color:#AEBEC3">Run now</span>
+</div>
+<div class="drow">
+ <span class="chip" style="border-color:#7E8F95;color:#7AB8FF"><svg
+  aria-hidden="true" class="lucide lucide-circle-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#7AB8FF"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="m16 9-5.5 5.5L8 12" />
+</svg> Succeeded</span>
+ <span class="chip" style="border-color:#7E8F95;color:#F0E442"><svg
+  aria-hidden="true" class="lucide lucide-triangle-alert"
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#F0E442"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+  <path d="M12 9v4" />
+  <path d="M12 17h.01" />
+</svg> Expires soon</span>
+ <span class="chip" style="border-color:#7E8F95;color:#FF8FD0"><svg
+  aria-hidden="true" class="lucide lucide-circle-x"
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#FF8FD0"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="m15 9-6 6" />
+  <path d="m9 9 6 6" />
+</svg> Failed</span>
+ <span style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap"><span class="switch" style="background:#7FE3F0;border-color:#7FE3F0"><i style="background:#04171B"></i></span><span style="font-size:10.5px">On</span></span>
+</div>
+<div class="card" style="background:#12181A;border-color:#2C373B">
+ <div style="font-size:12px;color:#AEBEC3">Subject</div>
+ <div class="field" style="background:#0B0F10;border:2px solid #FF8FD0;color:#F2F7F8"><span class="mono">{{ node_2.sumary }}</span></div>
+ <div style="font-size:12px;color:#FF8FD0;display:flex;gap:6px;align-items:center"><svg
+  aria-hidden="true" class="lucide lucide-circle-x"
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#FF8FD0"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="m15 9-6 6" />
+  <path d="m9 9 6 6" />
+</svg> The key node_2.sumary does not exist. Select a key from the list.</div>
+</div></div></div>
+<h3>Color vision mode</h3>
+<p>The settings panel has a "Color vision" option. It changes only the status colors.</p>
+<table class="ct"><thead><tr><th>Token</th><th>Dark, default</th><th>Dark, color vision</th><th>Light, default</th><th>Light, color vision</th></tr></thead><tbody><tr><td><b>success</b></td><td><span class="dot" style="background:#7FDBA3"></span><span class="mono">#7FDBA3</span></td><td><span class="dot" style="background:#7AB8FF"></span><span class="mono">#7AB8FF</span></td><td><span class="dot" style="background:#13683A"></span><span class="mono">#13683A</span></td><td><span class="dot" style="background:#0050B0"></span><span class="mono">#0050B0</span></td></tr><tr><td><b>warning</b></td><td><span class="dot" style="background:#F2C46D"></span><span class="mono">#F2C46D</span></td><td><span class="dot" style="background:#F0E442"></span><span class="mono">#F0E442</span></td><td><span class="dot" style="background:#7A5200"></span><span class="mono">#7A5200</span></td><td><span class="dot" style="background:#6E5600"></span><span class="mono">#6E5600</span></td></tr><tr><td><b>danger</b></td><td><span class="dot" style="background:#FF9EA7"></span><span class="mono">#FF9EA7</span></td><td><span class="dot" style="background:#FF8FD0"></span><span class="mono">#FF8FD0</span></td><td><span class="dot" style="background:#B3261E"></span><span class="mono">#B3261E</span></td><td><span class="dot" style="background:#B0006E"></span><span class="mono">#B0006E</span></td></tr></tbody></table>
+<p class="note">Why: we simulated protanopia, deuteranopia and tritanopia (Machado 2009 model) and measured the distance between the colors (CIE Lab, ΔE). Two colors are easy to tell apart above about 10.</p>
+<table class="ct"><thead><tr><th>Case</th><th>Default colors</th><th>Color vision mode</th></tr></thead><tbody>
+<tr><td>Dark, worst pair</td><td>2.1 (success and danger, deuteranopia)</td><td>11.0</td></tr>
+<tr><td>Light, worst pair</td><td>4.5 (warning and danger, deuteranopia)</td><td>11.5</td></tr></tbody></table>
+<p class="note">An orange accent was also tested. In the light theme, it was too close to warning for protanopia (ΔE 1.6). So the accent stays cyan.</p>
+</div><footer><span>AREA · Graphic charter · version 1 · 2026-12-08</span><span>4</span></footer></section><section class="page"><header><h2>Contrast table</h2><span class="wm">AREA</span></header><div class="content"><p class="note">WCAG 2.2 level AA: 4.5 for text, 3 for large text and for the edges of controls. <code>border-strong</code>: 4.71 (dark) and 4.03 (light). <code>border</code> is decoration only (1.57 and 1.36).</p><table class="ct"><thead><tr><th>Theme</th><th>Text</th><th>Background</th><th>Sample</th><th>Ratio</th><th>Level</th></tr></thead><tbody><tr><td>Dark</td><td><span class="dot" style="background:#F2F7F8"></span>text <span class="mono">#F2F7F8</span></td><td><span class="dot" style="background:#0B0F10"></span>bg <span class="mono">#0B0F10</span></td><td><span class="sample" style="background:#0B0F10;color:#F2F7F8">Aa</span></td><td class="num">17.83</td><td>AAA</td></tr><tr><td>Dark</td><td><span class="dot" style="background:#F2F7F8"></span>text <span class="mono">#F2F7F8</span></td><td><span class="dot" style="background:#12181A"></span>surface <span class="mono">#12181A</span></td><td><span class="sample" style="background:#12181A;color:#F2F7F8">Aa</span></td><td class="num">16.59</td><td>AAA</td></tr><tr><td>Dark</td><td><span class="dot" style="background:#F2F7F8"></span>text <span class="mono">#F2F7F8</span></td><td><span class="dot" style="background:#1B2427"></span>surface-2 <span class="mono">#1B2427</span></td><td><span class="sample" style="background:#1B2427;color:#F2F7F8">Aa</span></td><td class="num">14.63</td><td>AAA</td></tr><tr><td>Dark</td><td><span class="dot" style="background:#AEBEC3"></span>text-muted <span class="mono">#AEBEC3</span></td><td><span class="dot" style="background:#0B0F10"></span>bg <span class="mono">#0B0F10</span></td><td><span class="sample" style="background:#0B0F10;color:#AEBEC3">Aa</span></td><td class="num">10.05</td><td>AAA</td></tr><tr><td>Dark</td><td><span class="dot" style="background:#AEBEC3"></span>text-muted <span class="mono">#AEBEC3</span></td><td><span class="dot" style="background:#12181A"></span>surface <span class="mono">#12181A</span></td><td><span class="sample" style="background:#12181A;color:#AEBEC3">Aa</span></td><td class="num">9.35</td><td>AAA</td></tr><tr><td>Dark</td><td><span class="dot" style="background:#AEBEC3"></span>text-muted <span class="mono">#AEBEC3</span></td><td><span class="dot" style="background:#1B2427"></span>surface-2 <span class="mono">#1B2427</span></td><td><span class="sample" style="background:#1B2427;color:#AEBEC3">Aa</span></td><td class="num">8.25</td><td>AAA</td></tr><tr><td>Dark</td><td><span class="dot" style="background:#7FE3F0"></span>accent <span class="mono">#7FE3F0</span></td><td><span class="dot" style="background:#0B0F10"></span>bg <span class="mono">#0B0F10</span></td><td><span class="sample" style="background:#0B0F10;color:#7FE3F0">Aa</span></td><td class="num">12.98</td><td>AAA</td></tr><tr><td>Dark</td><td><span class="dot" style="background:#7FE3F0"></span>accent <span class="mono">#7FE3F0</span></td><td><span class="dot" style="background:#12181A"></span>surface <span class="mono">#12181A</span></td><td><span class="sample" style="background:#12181A;color:#7FE3F0">Aa</span></td><td class="num">12.08</td><td>AAA</td></tr><tr><td>Dark</td><td><span class="dot" style="background:#7FE3F0"></span>accent <span class="mono">#7FE3F0</span></td><td><span class="dot" style="background:#1B2427"></span>surface-2 <span class="mono">#1B2427</span></td><td><span class="sample" style="background:#1B2427;color:#7FE3F0">Aa</span></td><td class="num">10.65</td><td>AAA</td></tr><tr><td>Dark</td><td><span class="dot" style="background:#7FDBA3"></span>success <span class="mono">#7FDBA3</span></td><td><span class="dot" style="background:#0B0F10"></span>bg <span class="mono">#0B0F10</span></td><td><span class="sample" style="background:#0B0F10;color:#7FDBA3">Aa</span></td><td class="num">11.53</td><td>AAA</td></tr><tr><td>Dark</td><td><span class="dot" style="background:#7FDBA3"></span>success <span class="mono">#7FDBA3</span></td><td><span class="dot" style="background:#12181A"></span>surface <span class="mono">#12181A</span></td><td><span class="sample" style="background:#12181A;color:#7FDBA3">Aa</span></td><td class="num">10.73</td><td>AAA</td></tr><tr><td>Dark</td><td><span class="dot" style="background:#7FDBA3"></span>success <span class="mono">#7FDBA3</span></td><td><span class="dot" style="background:#1B2427"></span>surface-2 <span class="mono">#1B2427</span></td><td><span class="sample" style="background:#1B2427;color:#7FDBA3">Aa</span></td><td class="num">9.46</td><td>AAA</td></tr><tr><td>Dark</td><td><span class="dot" style="background:#F2C46D"></span>warning <span class="mono">#F2C46D</span></td><td><span class="dot" style="background:#0B0F10"></span>bg <span class="mono">#0B0F10</span></td><td><span class="sample" style="background:#0B0F10;color:#F2C46D">Aa</span></td><td class="num">11.83</td><td>AAA</td></tr><tr><td>Dark</td><td><span class="dot" style="background:#F2C46D"></span>warning <span class="mono">#F2C46D</span></td><td><span class="dot" style="background:#12181A"></span>surface <span class="mono">#12181A</span></td><td><span class="sample" style="background:#12181A;color:#F2C46D">Aa</span></td><td class="num">11.01</td><td>AAA</td></tr><tr><td>Dark</td><td><span class="dot" style="background:#F2C46D"></span>warning <span class="mono">#F2C46D</span></td><td><span class="dot" style="background:#1B2427"></span>surface-2 <span class="mono">#1B2427</span></td><td><span class="sample" style="background:#1B2427;color:#F2C46D">Aa</span></td><td class="num">9.71</td><td>AAA</td></tr><tr><td>Dark</td><td><span class="dot" style="background:#FF9EA7"></span>danger <span class="mono">#FF9EA7</span></td><td><span class="dot" style="background:#0B0F10"></span>bg <span class="mono">#0B0F10</span></td><td><span class="sample" style="background:#0B0F10;color:#FF9EA7">Aa</span></td><td class="num">9.82</td><td>AAA</td></tr><tr><td>Dark</td><td><span class="dot" style="background:#FF9EA7"></span>danger <span class="mono">#FF9EA7</span></td><td><span class="dot" style="background:#12181A"></span>surface <span class="mono">#12181A</span></td><td><span class="sample" style="background:#12181A;color:#FF9EA7">Aa</span></td><td class="num">9.14</td><td>AAA</td></tr><tr><td>Dark</td><td><span class="dot" style="background:#FF9EA7"></span>danger <span class="mono">#FF9EA7</span></td><td><span class="dot" style="background:#1B2427"></span>surface-2 <span class="mono">#1B2427</span></td><td><span class="sample" style="background:#1B2427;color:#FF9EA7">Aa</span></td><td class="num">8.06</td><td>AAA</td></tr><tr><td>Dark</td><td><span class="dot" style="background:#04171B"></span>on-accent <span class="mono">#04171B</span></td><td><span class="dot" style="background:#7FE3F0"></span>accent <span class="mono">#7FE3F0</span></td><td><span class="sample" style="background:#7FE3F0;color:#04171B">Aa</span></td><td class="num">12.37</td><td>AAA</td></tr><tr><td>Light</td><td><span class="dot" style="background:#0B1214"></span>text <span class="mono">#0B1214</span></td><td><span class="dot" style="background:#F2F5F6"></span>bg <span class="mono">#F2F5F6</span></td><td><span class="sample" style="background:#F2F5F6;color:#0B1214">Aa</span></td><td class="num">17.25</td><td>AAA</td></tr><tr><td>Light</td><td><span class="dot" style="background:#0B1214"></span>text <span class="mono">#0B1214</span></td><td><span class="dot" style="background:#FFFFFF"></span>surface <span class="mono">#FFFFFF</span></td><td><span class="sample" style="background:#FFFFFF;color:#0B1214">Aa</span></td><td class="num">18.90</td><td>AAA</td></tr><tr><td>Light</td><td><span class="dot" style="background:#0B1214"></span>text <span class="mono">#0B1214</span></td><td><span class="dot" style="background:#E8EEF0"></span>surface-2 <span class="mono">#E8EEF0</span></td><td><span class="sample" style="background:#E8EEF0;color:#0B1214">Aa</span></td><td class="num">16.13</td><td>AAA</td></tr><tr><td>Light</td><td><span class="dot" style="background:#44545A"></span>text-muted <span class="mono">#44545A</span></td><td><span class="dot" style="background:#F2F5F6"></span>bg <span class="mono">#F2F5F6</span></td><td><span class="sample" style="background:#F2F5F6;color:#44545A">Aa</span></td><td class="num">7.20</td><td>AAA</td></tr><tr><td>Light</td><td><span class="dot" style="background:#44545A"></span>text-muted <span class="mono">#44545A</span></td><td><span class="dot" style="background:#FFFFFF"></span>surface <span class="mono">#FFFFFF</span></td><td><span class="sample" style="background:#FFFFFF;color:#44545A">Aa</span></td><td class="num">7.89</td><td>AAA</td></tr><tr><td>Light</td><td><span class="dot" style="background:#44545A"></span>text-muted <span class="mono">#44545A</span></td><td><span class="dot" style="background:#E8EEF0"></span>surface-2 <span class="mono">#E8EEF0</span></td><td><span class="sample" style="background:#E8EEF0;color:#44545A">Aa</span></td><td class="num">6.73</td><td>AA</td></tr><tr><td>Light</td><td><span class="dot" style="background:#006879"></span>accent <span class="mono">#006879</span></td><td><span class="dot" style="background:#F2F5F6"></span>bg <span class="mono">#F2F5F6</span></td><td><span class="sample" style="background:#F2F5F6;color:#006879">Aa</span></td><td class="num">5.89</td><td>AA</td></tr><tr><td>Light</td><td><span class="dot" style="background:#006879"></span>accent <span class="mono">#006879</span></td><td><span class="dot" style="background:#FFFFFF"></span>surface <span class="mono">#FFFFFF</span></td><td><span class="sample" style="background:#FFFFFF;color:#006879">Aa</span></td><td class="num">6.45</td><td>AA</td></tr><tr><td>Light</td><td><span class="dot" style="background:#006879"></span>accent <span class="mono">#006879</span></td><td><span class="dot" style="background:#E8EEF0"></span>surface-2 <span class="mono">#E8EEF0</span></td><td><span class="sample" style="background:#E8EEF0;color:#006879">Aa</span></td><td class="num">5.50</td><td>AA</td></tr><tr><td>Light</td><td><span class="dot" style="background:#13683A"></span>success <span class="mono">#13683A</span></td><td><span class="dot" style="background:#F2F5F6"></span>bg <span class="mono">#F2F5F6</span></td><td><span class="sample" style="background:#F2F5F6;color:#13683A">Aa</span></td><td class="num">6.25</td><td>AA</td></tr><tr><td>Light</td><td><span class="dot" style="background:#13683A"></span>success <span class="mono">#13683A</span></td><td><span class="dot" style="background:#FFFFFF"></span>surface <span class="mono">#FFFFFF</span></td><td><span class="sample" style="background:#FFFFFF;color:#13683A">Aa</span></td><td class="num">6.84</td><td>AA</td></tr><tr><td>Light</td><td><span class="dot" style="background:#13683A"></span>success <span class="mono">#13683A</span></td><td><span class="dot" style="background:#E8EEF0"></span>surface-2 <span class="mono">#E8EEF0</span></td><td><span class="sample" style="background:#E8EEF0;color:#13683A">Aa</span></td><td class="num">5.84</td><td>AA</td></tr><tr><td>Light</td><td><span class="dot" style="background:#7A5200"></span>warning <span class="mono">#7A5200</span></td><td><span class="dot" style="background:#F2F5F6"></span>bg <span class="mono">#F2F5F6</span></td><td><span class="sample" style="background:#F2F5F6;color:#7A5200">Aa</span></td><td class="num">6.32</td><td>AA</td></tr><tr><td>Light</td><td><span class="dot" style="background:#7A5200"></span>warning <span class="mono">#7A5200</span></td><td><span class="dot" style="background:#FFFFFF"></span>surface <span class="mono">#FFFFFF</span></td><td><span class="sample" style="background:#FFFFFF;color:#7A5200">Aa</span></td><td class="num">6.92</td><td>AA</td></tr><tr><td>Light</td><td><span class="dot" style="background:#7A5200"></span>warning <span class="mono">#7A5200</span></td><td><span class="dot" style="background:#E8EEF0"></span>surface-2 <span class="mono">#E8EEF0</span></td><td><span class="sample" style="background:#E8EEF0;color:#7A5200">Aa</span></td><td class="num">5.91</td><td>AA</td></tr><tr><td>Light</td><td><span class="dot" style="background:#B3261E"></span>danger <span class="mono">#B3261E</span></td><td><span class="dot" style="background:#F2F5F6"></span>bg <span class="mono">#F2F5F6</span></td><td><span class="sample" style="background:#F2F5F6;color:#B3261E">Aa</span></td><td class="num">5.97</td><td>AA</td></tr><tr><td>Light</td><td><span class="dot" style="background:#B3261E"></span>danger <span class="mono">#B3261E</span></td><td><span class="dot" style="background:#FFFFFF"></span>surface <span class="mono">#FFFFFF</span></td><td><span class="sample" style="background:#FFFFFF;color:#B3261E">Aa</span></td><td class="num">6.54</td><td>AA</td></tr><tr><td>Light</td><td><span class="dot" style="background:#B3261E"></span>danger <span class="mono">#B3261E</span></td><td><span class="dot" style="background:#E8EEF0"></span>surface-2 <span class="mono">#E8EEF0</span></td><td><span class="sample" style="background:#E8EEF0;color:#B3261E">Aa</span></td><td class="num">5.58</td><td>AA</td></tr><tr><td>Light</td><td><span class="dot" style="background:#FFFFFF"></span>on-accent <span class="mono">#FFFFFF</span></td><td><span class="dot" style="background:#006879"></span>accent <span class="mono">#006879</span></td><td><span class="sample" style="background:#006879;color:#FFFFFF">Aa</span></td><td class="num">6.45</td><td>AA</td></tr></tbody></table></div><footer><span>AREA · Graphic charter · version 1 · 2026-12-08</span><span>5</span></footer></section><section class="page"><header><h2>Typography</h2><span class="wm">AREA</span></header><div class="content">
+<div class="ty"><span class="tl">Display XL · Michroma 56 · home page only</span><div class="mi" style="font-size:56px">AREA</div></div>
+<div class="ty"><span class="tl">Display L · Michroma 40</span><div class="mi" style="font-size:40px">Workflows</div></div>
+<div class="ty"><span class="tl">Display M · Michroma 28</span><div class="mi" style="font-size:28px">Your services</div></div>
+<div class="ty"><span class="tl">Display S · Michroma 18</span><div class="mi" style="font-size:18px">Last runs</div></div>
+<div class="ty"><span class="tl">Body L · IBM Plex Sans KR 18</span><div style="font-size:18px">Connect a service, then choose a trigger.</div></div>
+<div class="ty"><span class="tl">Body M · IBM Plex Sans KR 16 · default</span><div style="font-size:16px">The workflow runs on the server, also when no client is open.</div></div>
+<div class="ty"><span class="tl">Body S · IBM Plex Sans KR 14 · Medium for buttons</span><div style="font-size:14px">Turn on the workflow to run it.</div></div>
+<div class="ty"><span class="tl">Label · IBM Plex Sans KR 13 Medium</span><div style="font-size:13px;font-weight:500">Last run</div></div>
+<ul class="rules"><li>Line height: 1.15 for Michroma, 1.5 for the body text.</li><li>Michroma is very wide: short titles only, never a paragraph or a button.</li><li>Michroma has one weight. Do not make it bold. IBM Plex Sans KR has no italic.</li><li>French titles: use the normal no-break space (U+00A0) before : ; ! ?. Michroma has no narrow no-break space.</li><li>Host the fonts with the product (SIL Open Font License).</li></ul>
+</div><footer><span>AREA · Graphic charter · version 1 · 2026-12-08</span><span>6</span></footer></section><section class="page"><header><h2>Space, shape and icons</h2><span class="wm">AREA</span></header><div class="content">
+<h3>Space (base 4)</h3><div class="sprow"><div class="spc"><i style="width:4px;height:4px"></i><span class="mono">4</span></div><div class="spc"><i style="width:8px;height:8px"></i><span class="mono">8</span></div><div class="spc"><i style="width:12px;height:12px"></i><span class="mono">12</span></div><div class="spc"><i style="width:16px;height:16px"></i><span class="mono">16</span></div><div class="spc"><i style="width:24px;height:24px"></i><span class="mono">24</span></div><div class="spc"><i style="width:32px;height:32px"></i><span class="mono">32</span></div><div class="spc"><i style="width:48px;height:48px"></i><span class="mono">48</span></div><div class="spc"><i style="width:64px;height:64px"></i><span class="mono">64</span></div><div class="spc"><i style="width:96px;height:96px"></i><span class="mono">96</span></div></div>
+<h3>Radius</h3><div class="rrow"><div class="r" style="border-radius:4px">4<br><small>fields</small></div><div class="r" style="border-radius:8px">8<br><small>buttons, switches</small></div><div class="r" style="border-radius:12px">12<br><small>cards, panels</small></div><div class="r pill">pill<br><small>status chips</small></div></div>
+<p class="note">Border: 1 px. Touch target: 44 px minimum (48 dp on Android).</p>
+<h3>Icons: Lucide</h3><div class="icgrid"><div class="ic"><svg
+  aria-hidden="true" class="lucide lucide-zap"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#0B1214"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z" />
+</svg><span class="mono">zap</span></div><div class="ic"><svg
+  aria-hidden="true" class="lucide lucide-workflow"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#0B1214"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <rect width="8" height="8" x="3" y="3" rx="2" />
+  <path d="M7 11v4a2 2 0 0 0 2 2h4" />
+  <rect width="8" height="8" x="13" y="13" rx="2" />
+</svg><span class="mono">workflow</span></div><div class="ic"><svg
+  aria-hidden="true" class="lucide lucide-git-branch"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#0B1214"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M15 6a9 9 0 0 0-9 9V3" />
+  <circle cx="18" cy="6" r="3" />
+  <circle cx="6" cy="18" r="3" />
+</svg><span class="mono">git-branch</span></div><div class="ic"><svg
+  aria-hidden="true" class="lucide lucide-clock"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#0B1214"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="M12 6v6l4 2" />
+</svg><span class="mono">clock</span></div><div class="ic"><svg
+  aria-hidden="true" class="lucide lucide-mail"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#0B1214"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7" />
+  <rect x="2" y="4" width="20" height="16" rx="2" />
+</svg><span class="mono">mail</span></div><div class="ic"><svg
+  aria-hidden="true" class="lucide lucide-bell"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#0B1214"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M10.268 21a2 2 0 0 0 3.464 0" />
+  <path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326" />
+</svg><span class="mono">bell</span></div><div class="ic"><svg
+  aria-hidden="true" class="lucide lucide-link"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#0B1214"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m11 6 1.5-1.5a5 5 0 0 1 8.415 3.51A5 5 0 0 1 19.5 11.5L18 13" />
+  <path d="m13 18-1.5 1.5a5 5 0 0 1-8.415-3.51A5 5 0 0 1 4.5 12.5L6 11" />
+  <path d="m9 15 6-6" />
+</svg><span class="mono">link</span></div><div class="ic"><svg
+  aria-hidden="true" class="lucide lucide-settings"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#0B1214"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" />
+  <circle cx="12" cy="12" r="3" />
+</svg><span class="mono">settings</span></div><div class="ic"><svg
+  aria-hidden="true" class="lucide lucide-play"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#0B1214"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
+</svg><span class="mono">play</span></div><div class="ic"><svg
+  aria-hidden="true" class="lucide lucide-circle-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#0B1214"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="m16 9-5.5 5.5L8 12" />
+</svg><span class="mono">circle-check</span></div><div class="ic"><svg
+  aria-hidden="true" class="lucide lucide-triangle-alert"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#0B1214"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+  <path d="M12 9v4" />
+  <path d="M12 17h.01" />
+</svg><span class="mono">triangle-alert</span></div><div class="ic"><svg
+  aria-hidden="true" class="lucide lucide-circle-x"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#0B1214"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="m15 9-6 6" />
+  <path d="m9 9 6 6" />
+</svg><span class="mono">circle-x</span></div></div>
+<ul class="rules"><li>Use Lucide (lucide.dev) on the web (<code>lucide-react</code>) and on Android (SVG files imported as vector drawables). It is the default icon set of shadcn/ui.</li><li>Alternative: Reicon (reicon.dev), React only. Do not mix the two sets.</li><li>20 px in text, 16 px in chips, default stroke width 2.</li><li>An icon alone needs an accessible name. No emojis in the interface.</li></ul>
+</div><footer><span>AREA · Graphic charter · version 1 · 2026-12-08</span><span>7</span></footer></section><section class="page"><header><h2>Components</h2><span class="wm">AREA</span></header><div class="content">
+<p>Do not build components from zero when a good one exists. Use <b>shadcn/ui</b> (Radix UI: keyboard, focus trap and Escape key already work) and map its CSS variables to our tokens. Use <b>React Bits</b> for some animated parts, and check that each one stops with <code>prefers-reduced-motion</code>.</p>
+<div class="grid2"><div class="demo" style="background:#0B0F10;color:#F2F7F8;border-color:#2C373B">
+<div class="dlabel" style="color:#AEBEC3">Dark theme</div>
+<div class="drow">
+ <span class="btn" style="background:#7FE3F0;color:#04171B;border-color:#7FE3F0"><svg
+  aria-hidden="true" class="lucide lucide-plus"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#04171B"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 12h14" />
+  <path d="M12 5v14" />
+</svg> Create a workflow</span>
+ <span class="btn" style="border-color:#7E8F95;color:#F2F7F8"><svg
+  aria-hidden="true" class="lucide lucide-play"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#F2F7F8"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
+</svg> Run now</span>
+ <span class="btn" style="border-color:#2C373B;color:#AEBEC3">Run now</span>
+</div>
+<div class="drow">
+ <span class="chip" style="border-color:#7E8F95;color:#7FDBA3"><svg
+  aria-hidden="true" class="lucide lucide-circle-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#7FDBA3"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="m16 9-5.5 5.5L8 12" />
+</svg> Succeeded</span>
+ <span class="chip" style="border-color:#7E8F95;color:#F2C46D"><svg
+  aria-hidden="true" class="lucide lucide-triangle-alert"
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#F2C46D"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+  <path d="M12 9v4" />
+  <path d="M12 17h.01" />
+</svg> Expires soon</span>
+ <span class="chip" style="border-color:#7E8F95;color:#FF9EA7"><svg
+  aria-hidden="true" class="lucide lucide-circle-x"
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#FF9EA7"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="m15 9-6 6" />
+  <path d="m9 9 6 6" />
+</svg> Failed</span>
+ <span style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap"><span class="switch" style="background:#7FE3F0;border-color:#7FE3F0"><i style="background:#04171B"></i></span><span style="font-size:10.5px">On</span></span>
+</div>
+<div class="card" style="background:#12181A;border-color:#2C373B">
+ <div style="font-size:12px;color:#AEBEC3">Subject</div>
+ <div class="field" style="background:#0B0F10;border:2px solid #FF9EA7;color:#F2F7F8"><span class="mono">{{ node_2.sumary }}</span></div>
+ <div style="font-size:12px;color:#FF9EA7;display:flex;gap:6px;align-items:center"><svg
+  aria-hidden="true" class="lucide lucide-circle-x"
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#FF9EA7"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="m15 9-6 6" />
+  <path d="m9 9 6 6" />
+</svg> The key node_2.sumary does not exist. Select a key from the list.</div>
+</div></div><div class="demo" style="background:#F2F5F6;color:#0B1214;border-color:#CBD5D8">
+<div class="dlabel" style="color:#44545A">Light theme</div>
+<div class="drow">
+ <span class="btn" style="background:#006879;color:#FFFFFF;border-color:#006879"><svg
+  aria-hidden="true" class="lucide lucide-plus"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#FFFFFF"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 12h14" />
+  <path d="M12 5v14" />
+</svg> Create a workflow</span>
+ <span class="btn" style="border-color:#66767C;color:#0B1214"><svg
+  aria-hidden="true" class="lucide lucide-play"
+  xmlns="http://www.w3.org/2000/svg"
+  width="16"
+  height="16"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#0B1214"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" />
+</svg> Run now</span>
+ <span class="btn" style="border-color:#CBD5D8;color:#44545A">Run now</span>
+</div>
+<div class="drow">
+ <span class="chip" style="border-color:#66767C;color:#13683A"><svg
+  aria-hidden="true" class="lucide lucide-circle-check"
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#13683A"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="m16 9-5.5 5.5L8 12" />
+</svg> Succeeded</span>
+ <span class="chip" style="border-color:#66767C;color:#7A5200"><svg
+  aria-hidden="true" class="lucide lucide-triangle-alert"
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#7A5200"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3" />
+  <path d="M12 9v4" />
+  <path d="M12 17h.01" />
+</svg> Expires soon</span>
+ <span class="chip" style="border-color:#66767C;color:#B3261E"><svg
+  aria-hidden="true" class="lucide lucide-circle-x"
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#B3261E"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="m15 9-6 6" />
+  <path d="m9 9 6 6" />
+</svg> Failed</span>
+ <span style="display:inline-flex;align-items:center;gap:5px;white-space:nowrap"><span class="switch" style="background:#006879;border-color:#006879"><i style="background:#FFFFFF"></i></span><span style="font-size:10.5px">On</span></span>
+</div>
+<div class="card" style="background:#FFFFFF;border-color:#CBD5D8">
+ <div style="font-size:12px;color:#44545A">Subject</div>
+ <div class="field" style="background:#F2F5F6;border:2px solid #B3261E;color:#0B1214"><span class="mono">{{ node_2.sumary }}</span></div>
+ <div style="font-size:12px;color:#B3261E;display:flex;gap:6px;align-items:center"><svg
+  aria-hidden="true" class="lucide lucide-circle-x"
+  xmlns="http://www.w3.org/2000/svg"
+  width="14"
+  height="14"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="#B3261E"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <circle cx="12" cy="12" r="10" />
+  <path d="m15 9-6 6" />
+  <path d="m9 9 6 6" />
+</svg> The key node_2.sumary does not exist. Select a key from the list.</div>
+</div></div></div>
+<table class="ct"><tbody>
+<tr><td><b>Main button</b></td><td>accent background, on-accent text. One per screen or panel.</td></tr>
+<tr><td><b>Other buttons</b></td><td>Transparent, border-strong edge. Hover: surface-2.</td></tr>
+<tr><td><b>Disabled button</b></td><td>text-muted text, border edge. Show the reason next to it.</td></tr>
+<tr><td><b>Field</b></td><td>bg background, border-strong edge, radius 4. Error: 2 px danger edge and an error text under the field.</td></tr>
+<tr><td><b>Switch</b></td><td>border-strong when off, accent when on. The label says the state.</td></tr>
+<tr><td><b>Status chip</b></td><td>Pill, border-strong edge, icon and label in the status color.</td></tr>
+<tr><td><b>Card</b></td><td>surface, border edge, radius 12.</td></tr>
+<tr><td><b>Panel, menu, dialog</b></td><td>overlay with blur, border edge, radius 12.</td></tr>
+<tr><td><b>Focus</b></td><td>3 px ring in focus, 3 px from the element. Always visible with the keyboard.</td></tr>
+</tbody></table>
+</div><footer><span>AREA · Graphic charter · version 1 · 2026-12-08</span><span>8</span></footer></section><section class="page"><header><h2>Motion, text and settings</h2><span class="wm">AREA</span></header><div class="content">
+<h3>Motion</h3><ul class="rules"><li>Duration 200 ms, easing cubic-bezier(.2, .7, .2, 1).</li><li>On the web, elements not yet seen are blurred and become clear when the user scrolls to them.</li><li>The product animation on the home page has a pause button.</li><li>With prefers-reduced-motion (web) or "Remove animations" (Android), stop all animations, the blur and the smooth scroll.</li></ul>
+<h3>Text in the interface</h3><ul class="rules"><li>English in ASD-STE100: short sentences, active voice, simple words, imperative for actions.</li><li>One word for one thing: workflow, trigger, reaction, condition, service, run. "Trigger" is an "Action" in the subject.</li><li>An error message says what is wrong, then what to do.</li><li>Say what the product does, with facts. Do not invent content: use placeholders in brackets.</li><li>Two languages: English first, then French. French text is longer: no fixed widths on text.</li></ul>
+<h3>Settings panel</h3><p>The settings button is in the header, on all the screens.</p>
+<table class="ct"><tbody><tr><td><b>Language</b></td><td>English, Français</td></tr><tr><td><b>Theme</b></td><td>Dark, Light</td></tr><tr><td><b>Color vision</b></td><td>Default, Color vision mode</td></tr><tr><td><b>Push notifications</b></td><td>Later</td></tr></tbody></table>
+</div><footer><span>AREA · Graphic charter · version 1 · 2026-12-08</span><span>9</span></footer></section><section class="page"><header><h2>Jetpack Compose mapping</h2><span class="wm">AREA</span></header><div class="content">
+<div class="grid2"><div><h3>Material 3 colors</h3><table class="ct"><thead><tr><th>Role</th><th>Token</th></tr></thead><tbody>
+<tr><td>primary</td><td>accent</td></tr><tr><td>onPrimary</td><td>on-accent</td></tr><tr><td>background</td><td>bg</td></tr><tr><td>onBackground</td><td>text</td></tr><tr><td>surface</td><td>surface</td></tr><tr><td>onSurface</td><td>text</td></tr><tr><td>surfaceVariant, surfaceContainerHigh</td><td>surface-2</td></tr><tr><td>onSurfaceVariant</td><td>text-muted</td></tr><tr><td>outline</td><td>border-strong</td></tr><tr><td>outlineVariant</td><td>border</td></tr><tr><td>error</td><td>danger</td></tr></tbody></table>
+<p class="note">success and warning have no Material 3 role: add them as extra theme colors (for example a CompositionLocal). The color vision mode changes success, warning and error.</p></div>
+<div><h3>Material 3 typography</h3><table class="ct"><thead><tr><th>Style</th><th>Charter role</th></tr></thead><tbody>
+<tr><td>displayMedium</td><td>Display M, 28 sp</td></tr><tr><td>titleLarge</td><td>Display S, 18 sp</td></tr><tr><td>bodyLarge</td><td>Body L, 18 sp</td></tr><tr><td>bodyMedium</td><td>Body M, 16 sp</td></tr><tr><td>bodySmall</td><td>Body S, 14 sp</td></tr><tr><td>labelMedium</td><td>Label, 13 sp</td></tr></tbody></table>
+<p class="note">Display XL and Display L are for the web only.</p>
+<h3>Material 3 shapes</h3><table class="ct"><tbody><tr><td>extraSmall</td><td>4 dp, fields</td></tr><tr><td>small</td><td>8 dp, buttons</td></tr><tr><td>medium, large</td><td>12 dp, cards, sheets</td></tr></tbody></table></div></div>
+</div><footer><span>AREA · Graphic charter · version 1 · 2026-12-08</span><span>10</span></footer></section><section class="page"><header><h2>Sources</h2><span class="wm">AREA</span></header><div class="content"><ul class="rules src">
+<li>WCAG 2.2, contrast (minimum): w3.org/WAI/WCAG22/Understanding/contrast-minimum.html</li>
+<li>WCAG 2.2, non-text contrast: w3.org/WAI/WCAG22/Understanding/non-text-contrast.html</li>
+<li>WCAG 2.2, use of color: w3.org/WAI/WCAG22/Understanding/use-of-color.html</li>
+<li>Machado, Oliveira, Fernandes (2009), simulation of color vision deficiency: inf.ufrgs.br/~oliveira/pubs_files/CVD_Simulation/CVD_Simulation.html</li>
+<li>Michroma (SIL OFL): fonts.google.com/specimen/Michroma</li>
+<li>IBM Plex Sans KR (SIL OFL): fonts.google.com/specimen/IBM+Plex+Sans+KR</li>
+<li>Lucide (ISC license): lucide.dev</li><li>Reicon: reicon.dev</li>
+<li>shadcn/ui, theming: ui.shadcn.com/docs/theming</li><li>React Bits: reactbits.dev</li>
+<li>Material 3 color roles: m3.material.io/styles/color/roles</li>
+<li>Material 3 in Compose: developer.android.com/develop/ui/compose/designsystems/material3</li></ul>
+<p class="note">Markdown version of this charter: docs/graphic-charter.md. Source of this PDF: docs/graphic-charter/charter.html.</p></div><footer><span>AREA · Graphic charter · version 1 · 2026-12-08</span><span>11</span></footer></section></body></html>
