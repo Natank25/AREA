@@ -13,7 +13,7 @@ The web client is a single page app. The build gives static files (`index.html` 
 
 Scores from 1 (worst) to 5 (best). Weights add up to 100.
 
-| Criterion | Weight | nginx | Caddy | Spring Boot serves the files |
+| Criterion | Weight | nginx | Caddy* | Spring Boot serves the files* |
 | --- | --- | --- | --- | --- |
 | Client and server stay separate | 25 | 5 | 5 | 1 |
 | Client-side routes and cache control | 20 | 5 | 4 | 3 |
@@ -23,6 +23,8 @@ Scores from 1 (worst) to 5 (best). Weights add up to 100.
 | Can serve the Android APK as a file | 10 | 5 | 5 | 4 |
 | **Weighted score (out of 5)** | **100** | **4.75** | **3.85** | **2.50** |
 
+\* Not tested in a spike. The scores come from documentation.
+
 Weighted score = sum of (weight x score) / 100. nginx: (25x5 + 20x5 + 20x5 + 10x4 + 15x4 + 10x5) / 100 = 4.75.
 
 - Spring Boot can serve the files, but then the client and the server ship together. The subject discourages
@@ -31,16 +33,18 @@ Weighted score = sum of (weight x score) / 100. nginx: (25x5 + 20x5 + 20x5 + 10x
 
 ## Decision 2: what is the entry point of the stack
 
-| Criterion | Weight | Traefik | nginx (also as proxy) | Caddy | No proxy (one port per container) |
+| Criterion | Weight | Traefik | nginx (also as proxy)* | Caddy* | No proxy (one port per container)* |
 | --- | --- | --- | --- | --- | --- |
 | Security (no Docker socket, few open ports) | 20 | 5 | 5 | 5 | 2 |
 | Automatic HTTPS | 15 | 5 | 2 | 5 | 1 |
 | Path to Kubernetes (bonus SYS-K8S) | 15 | 5 | 3 | 2 | 1 |
-| Setup in the spike | 15 | 5 | 3 | 3 | 5 |
+| Setup effort | 15 | 5 | 3 | 3 | 5 |
 | Add a new service later | 10 | 4 | 4 | 4 | 2 |
 | Team knowledge | 15 | 3 | 4 | 2 | 5 |
 | Few containers, simple stack | 10 | 3 | 5 | 4 | 5 |
 | **Weighted score (out of 5)** | **100** | **4.40** | **3.70** | **3.60** | **2.90** |
+
+\* Not tested in a spike. The scores come from documentation.
 
 Traefik: (20x5 + 15x5 + 15x5 + 15x5 + 10x4 + 15x3 + 10x3) / 100 = 4.40.
 
