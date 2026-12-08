@@ -29,7 +29,8 @@ Weighted score = sum of (weight x score) / 100. nginx: (25x5 + 20x5 + 20x5 + 10x
 
 - Spring Boot can serve the files, but then the client and the server ship together. The subject discourages
   frameworks that blur the boundary between client and server.
-- The official Caddy image runs as root. nginx has an official image that runs as a normal user.
+- The official Caddy image runs as root (checked: `docker run --rm caddy:latest id -u` gives `0`).
+  nginx has an official image that runs as a normal user.
 
 ## Decision 2: what is the entry point of the stack
 
@@ -50,6 +51,7 @@ Traefik: (20x5 + 15x5 + 15x5 + 15x5 + 10x4 + 15x3 + 10x3) / 100 = 4.40.
 
 - No proxy: the browser calls two origins (web and server). The server must allow CORS, and both ports are open.
 - Traefik is the default ingress controller of k3s. The same routing ideas apply if the team does the K8S bonus.
+- The community Ingress NGINX controller for Kubernetes was retired in March 2026. This explains the score 3 for nginx.
 - nginx alone can also do the proxy work. It is the strongest alternative (see "Accepted trade-offs").
 
 ## Evidence
@@ -78,3 +80,34 @@ Traefik: (20x5 + 15x5 + 15x5 + 15x5 + 10x4 + 15x3 + 10x3) / 100 = 4.40.
 - Open point: the spike removes `/api` before the request reaches the server. The other option is to serve the
   Spring Boot routes under `/api`. To decide with the server owner before the OpenAPI work (#50).
 - One member scored these matrices. The other members can add their own scores.
+
+## Sources
+
+Spikes and tests:
+- `spikes/infra/nginx/SPIKE.md`, `spikes/infra/traefik/SPIKE.md`.
+
+nginx:
+- `try_files`: https://nginx.org/en/docs/http/ngx_http_core_module.html#try_files
+- `add_header`: https://nginx.org/en/docs/http/ngx_http_headers_module.html#add_header
+- Reverse proxy (`proxy_pass`): https://nginx.org/en/docs/http/ngx_http_proxy_module.html
+- Unprivileged image: https://hub.docker.com/r/nginxinc/nginx-unprivileged
+- HTTPS with Let's Encrypt (Certbot, manual setup): https://certbot.eff.org/
+
+Traefik:
+- File provider: https://doc.traefik.io/traefik/providers/file/
+- Docker provider and the Docker socket: https://doc.traefik.io/traefik/providers/docker/
+- Automatic HTTPS (ACME): https://doc.traefik.io/traefik/https/acme/
+- Default ingress of k3s: https://docs.k3s.io/networking/networking-services
+
+Caddy:
+- Automatic HTTPS: https://caddyserver.com/docs/automatic-https
+- `try_files`: https://caddyserver.com/docs/caddyfile/directives/try_files
+- `reverse_proxy`: https://caddyserver.com/docs/caddyfile/directives/reverse_proxy
+- Official image: https://hub.docker.com/_/caddy
+
+Spring Boot and browser:
+- Static content in Spring Boot: https://docs.spring.io/spring-boot/reference/web/servlet.html
+- CORS: https://developer.mozilla.org/en-US/docs/Web/HTTP/CORS
+
+Kubernetes:
+- Ingress NGINX retirement: https://kubernetes.io/blog/2025/11/11/ingress-nginx-retirement/
