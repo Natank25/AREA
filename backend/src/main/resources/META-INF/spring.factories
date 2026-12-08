@@ -1,0 +1,2 @@
+org.springframework.context.ApplicationContextInitializer=\
+io.github.natank25.backend.common.RuntimeProfileApplicationContextInitializer
