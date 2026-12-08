@@ -3,7 +3,7 @@
 This document proposes the main HTTP routes needed by the AREA web and mobile
 clients. The paths are a starting point for the API contract.
 
-All application routes use the `/api/v1` prefix unless stated otherwise.
+All application routes use the `/api/v1`.
 Authenticated routes require a signed-in user.
 
 ## System and catalogue

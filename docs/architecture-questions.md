@@ -7,7 +7,29 @@ The member investigates it and defends the decision at the end of the project.
 
 How do the hooks and the actions communicate with the services?
 
-Source: open questions in `meetings-notes/Meeting-report-31-november.md`. Options and costs to write by Armand.
+Here, **services** means external providers such as Google. AREA's server-side
+connectors make the network calls, the web and mobile clients do not call
+providers directly. Hooks receive or detect events, while reactions send
+operations to a provider.
+
+| Option | How it works | Benefits | Costs and risks |
+|---|---|---|---|
+| Service-specific code in each hook and reaction | Each workflow node calls the provider API or SDK it needs. | Quick for a single integration, few abstractions at first. | Provider details and authentication get duplicated across nodes, changing an API or adding a service affects workflow code, harder to test consistently. |
+| Service connector per provider, behind a common interface | Workers call a connector, each connector handles that provider's API, credentials, request/response mapping and errors. | Keeps provider-specific code out of the workflow engine, easier to test and extend. | Requires defining and maintaining the connector interface, each provider still needs implementation, credentials and tests. |
+| External integration platform or broker | AREA delegates provider communication to a separate integration product or service. | Can provide ready-made integrations and retry tooling. | Adds infrastructure, configuration and failure modes, may add cost or vendor lock-in, credentials and data cross another system, less control over workflow execution. |
+
+For event detection, a connector can poll a provider API or receive a provider
+webhook where supported. Scheduled and manual triggers can be handled by AREA.
+Reactions are outbound authenticated API calls through the corresponding
+connector. Polling is broadly compatible but adds latency and API usage,
+webhooks reduce latency but require a reachable endpoint and signature
+verification.
+
+**Current direction:** use server-side provider connectors behind a common
+interface, with the hook worker detecting events and the executor invoking
+reactions. Choose polling or webhooks per provider. This is a proposed design
+direction; the exact interface, transport and retry policy still need to be
+validated.
 
 ## Natan
 
