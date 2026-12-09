@@ -11,6 +11,7 @@ Authenticated routes require a signed-in user.
 | Method | Route | Purpose | Access |
 |---|---|---|---|
 | `GET` | `/openapi` | Read the API description and available operations. | Public |
+| `GET` | `/oidc/providers` | List available OIDC providers. | Public |
 | `GET` | `/catalog` | List available services, triggers, reactions and their parameters. | Public |
 | `GET` | `/health` | Check whether the API is healthy without exposing secrets. | Public |
 
@@ -25,6 +26,7 @@ Authenticated routes require a signed-in user.
 | `GET` | `/auth/oidc/{provider}/login` | Start sign-in with an OIDC provider. | Public |
 | `GET` | `/auth/oidc/{provider}/callback` | Complete the OIDC sign-in flow. | Provider callback |
 | `GET` | `/me` | Get the current user's basic account information. | Authenticated |
+
 ## Service connections
 
 Users need to connect services before workflows can use them. For OAuth
