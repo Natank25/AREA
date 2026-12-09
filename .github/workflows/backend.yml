@@ -53,10 +53,14 @@ jobs:
 
       - name: Check formatting
         run: |
-          if ! ./gradlew spotlessCheck --no-daemon; then
+          set +e
+          ./gradlew spotlessCheck --no-daemon 2>&1 | tee "$RUNNER_TEMP/spotless.log"
+          status=${PIPESTATUS[0]}
+          # Show the hint only for real violations, not for e.g. dependency download errors
+          if [ "$status" -ne 0 ] && grep -q "format violations" "$RUNNER_TEMP/spotless.log"; then
             echo "::error title=Formatting violations::Run './gradlew spotlessApply' in backend/ and commit the result."
-            exit 1
           fi
+          exit "$status"
 
       - name: Run tests and other checks
         run: ./gradlew check -x spotlessCheck --no-daemon
