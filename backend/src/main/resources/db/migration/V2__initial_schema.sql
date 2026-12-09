@@ -39,3 +39,87 @@ $$;
 
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 GRANT USAGE ON SCHEMA public TO area_app;
+
+-- =============================================================================
+-- auth: accounts, external identities, confirmation tokens and sessions
+-- =============================================================================
+
+CREATE TABLE auth.users (
+    id            uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    username      text        NOT NULL CHECK (username ~ '^[A-Za-z0-9_.-]{3,32}$'),
+    email         text        CHECK (length(email) <= 254),
+    password_hash text,
+    is_admin      boolean     NOT NULL DEFAULT false,
+    confirmed_at  timestamptz,
+    disabled_at   timestamptz,
+    created_at    timestamptz NOT NULL DEFAULT now(),
+    updated_at    timestamptz NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX users_username_key ON auth.users (lower(username));
+CREATE UNIQUE INDEX users_email_key ON auth.users (lower(email)) WHERE email IS NOT NULL;
+
+CREATE TABLE auth.oidc_identities (
+    id         uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id    uuid        NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    provider   text        NOT NULL,
+    subject    text        NOT NULL,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (provider, subject)
+);
+CREATE INDEX oidc_identities_user_id_idx ON auth.oidc_identities (user_id);
+
+CREATE TABLE auth.confirmation_tokens (
+    id         uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id    uuid        NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    token_hash text        NOT NULL UNIQUE,
+    expires_at timestamptz NOT NULL,
+    used_at    timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX confirmation_tokens_user_id_idx ON auth.confirmation_tokens (user_id);
+
+CREATE TABLE auth.sessions (
+    id         uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id    uuid        NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    token_hash text        NOT NULL UNIQUE,
+    expires_at timestamptz NOT NULL,
+    revoked_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX sessions_user_id_idx ON auth.sessions (user_id);
+
+-- =============================================================================
+-- catalog: admin-controlled state of the services (capabilities live in code)
+-- =============================================================================
+
+CREATE TABLE catalog.services (
+    key            text        PRIMARY KEY CHECK (key ~ '^[a-z][a-z0-9_]*$'),
+    requires_oauth boolean     NOT NULL,
+    disabled_at    timestamptz,
+    created_at     timestamptz NOT NULL DEFAULT now()
+);
+
+INSERT INTO catalog.services (key, requires_oauth) VALUES
+    ('timer', false),
+    ('area', false),
+    ('google', true);
+
+-- =============================================================================
+-- connections: a user's delegated access to a service (tokens encrypted by the app)
+-- =============================================================================
+
+CREATE TABLE connections.service_connections (
+    id            uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id       uuid        NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    service_key   text        NOT NULL REFERENCES catalog.services (key),
+    access_token  bytea,
+    refresh_token bytea,
+    scopes        text[]      NOT NULL DEFAULT '{}',
+    expires_at    timestamptz,
+    status        text        NOT NULL DEFAULT 'active'
+                              CHECK (status IN ('active', 'expired', 'revoked', 'error')),
+    created_at    timestamptz NOT NULL DEFAULT now(),
+    updated_at    timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (user_id, service_key)
+);
+CREATE INDEX service_connections_service_key_idx ON connections.service_connections (service_key);

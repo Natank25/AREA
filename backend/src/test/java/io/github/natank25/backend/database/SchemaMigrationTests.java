@@ -2,27 +2,13 @@ package io.github.natank25.backend.database;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.natank25.backend.TestcontainersConfiguration;
 import java.util.List;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.context.annotation.Import;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.test.context.ActiveProfiles;
-import org.springframework.transaction.annotation.Transactional;
 
-@SpringBootTest
-@ActiveProfiles("api")
-@Import(TestcontainersConfiguration.class)
-@Transactional
-class SchemaMigrationTests {
+class SchemaMigrationTests extends DatabaseTest {
 
     static final List<String> MODULE_SCHEMAS =
             List.of("auth", "catalog", "connections", "workflow", "hooks", "execution", "admin");
-
-    @Autowired
-    private JdbcTemplate jdbc;
 
     @Test
     void initialSchemaMigrationIsApplied() {
