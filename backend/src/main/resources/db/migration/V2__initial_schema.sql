@@ -286,3 +286,22 @@ CREATE TABLE execution.jobs (
     updated_at   timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX jobs_status_available_at_idx ON execution.jobs (status, available_at);
+
+-- =============================================================================
+-- admin: audit of administrative changes (append-only)
+-- =============================================================================
+
+-- actor_id has no foreign key: audit rows are kept when the admin account is deleted.
+CREATE TABLE admin.audit_events (
+    id          uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    actor_id    uuid,
+    action      text        NOT NULL,
+    target_type text        NOT NULL,
+    target_id   text,
+    details     jsonb       NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(details) = 'object'),
+    created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX audit_events_actor_id_idx ON admin.audit_events (actor_id);
+CREATE INDEX audit_events_created_at_idx ON admin.audit_events (created_at);
+
+REVOKE UPDATE, DELETE ON admin.audit_events FROM admin_rw;
