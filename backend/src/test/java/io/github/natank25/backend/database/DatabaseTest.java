@@ -1,6 +1,7 @@
 package io.github.natank25.backend.database;
 
 import io.github.natank25.backend.TestcontainersConfiguration;
+import jakarta.persistence.EntityManager;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -21,6 +22,15 @@ abstract class DatabaseTest {
 
     @Autowired
     protected JdbcTemplate jdbc;
+
+    @Autowired
+    protected EntityManager entityManager;
+
+    /** Writes pending JPA changes and empties the persistence context, so reads come from the database. */
+    protected void reload() {
+        entityManager.flush();
+        entityManager.clear();
+    }
 
     /** Runs the rest of the test transaction as {@code role}. */
     protected void setRole(String role) {
