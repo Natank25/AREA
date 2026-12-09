@@ -19,7 +19,7 @@ Status: version 1, 2026-12-08. A PDF version of this charter is in `docs/graphic
 
 ## 2. Logo and favicon
 
-The logo shows a small workflow: a circle (the trigger), a diamond (the condition), and two branches at right
+The logo shows a small workflow: a circle (the Action), a diamond (the condition), and two branches at right
 angles that end with a circle (the reactions). It reads as a decision tree.
 
 Files are in `assets/logos/`:
@@ -41,7 +41,7 @@ Rules:
   which is `text` in the two themes. So the logo follows the theme of AREA, not the theme of the system.
 - The favicon has its own drawing, with thicker lines, for 16 and 32 px. Do not use `mark_fork.svg` as a favicon.
 - One color only. Do not add a gradient, a shadow or an outline.
-- Keep a free space around the logo equal to the diameter of the trigger circle.
+- Keep a free space around the logo equal to the diameter of the Action circle.
 - Minimum size: 16 px for the favicon, 24 px for the mark in the interface, 96 px wide for the wordmark.
 - On Android, the drawing stays in the safe zone: a circle of 66 dp in the center of the 108 dp canvas.
 
@@ -185,8 +185,18 @@ Do not build components from zero when a good one exists.
 ## 9. Text in the interface
 
 - Write the English text in ASD-STE100: short sentences, active voice, simple words, imperative for actions.
-- Use the same word for the same thing: workflow, trigger, reaction, condition, service, run.
-  In the interface, "trigger" is the event that starts a workflow (an "Action" in the subject).
+- Use the words of the subject, and the same word for the same thing: Action, Reaction, Workflow, Condition,
+  Service, Run. Do not use "trigger" in the interface. The first node of a workflow is the "Action node".
+  The table below maps each word to the subject.
+
+  | Word in the interface | Word in the subject | Meaning |
+  | --- | --- | --- |
+  | Action | Action | Event that a hook detects. It starts a workflow. |
+  | Reaction | REAction | Task that the product does after an Action. |
+  | Workflow | Workflow | Action node, Reaction nodes, and at most one Condition node. |
+  | Condition | Condition node | Test with two branches. The branches do not merge. |
+  | Service | Service | Provider of Actions and Reactions (for example Google). |
+  | Run | Execution | One execution of a workflow, with its result. |
 - An error message says what is wrong, then what to do.
   Example: "The key node_2.sumary does not exist. Select a key from the list."
 - Say what the product does, with facts.
