@@ -212,3 +212,77 @@ CREATE TABLE workflow.templates (
     updated_at  timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX templates_author_id_idx ON workflow.templates (author_id);
+
+-- =============================================================================
+-- hooks: what each enabled workflow listens to, and the occurrences received
+-- =============================================================================
+
+CREATE TABLE hooks.subscriptions (
+    id                  uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    workflow_id         uuid        NOT NULL UNIQUE REFERENCES workflow.workflows (id) ON DELETE CASCADE,
+    trigger_type        text        NOT NULL,
+    mode                text        NOT NULL CHECK (mode IN ('poll', 'webhook', 'schedule', 'manual')),
+    state               jsonb       NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(state) = 'object'),
+    next_run_at         timestamptz,
+    webhook_secret_hash text,
+    created_at          timestamptz NOT NULL DEFAULT now(),
+    updated_at          timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX subscriptions_next_run_at_idx ON hooks.subscriptions (next_run_at) WHERE mode IN ('poll', 'schedule');
+
+-- One row per event. The unique key makes a repeated delivery a no-op (D9).
+CREATE TABLE hooks.occurrences (
+    id                uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    subscription_id   uuid        NOT NULL REFERENCES hooks.subscriptions (id) ON DELETE CASCADE,
+    external_event_id text        NOT NULL,
+    payload           jsonb       NOT NULL DEFAULT '{}',
+    received_at       timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (subscription_id, external_event_id)
+);
+
+-- =============================================================================
+-- execution: runs, their steps, and the work queue
+-- =============================================================================
+
+CREATE TABLE execution.executions (
+    id                  uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    occurrence_id       uuid        NOT NULL UNIQUE REFERENCES hooks.occurrences (id) ON DELETE CASCADE,
+    workflow_version_id uuid        NOT NULL REFERENCES workflow.workflow_versions (id) ON DELETE CASCADE,
+    status              text        NOT NULL DEFAULT 'queued'
+                                    CHECK (status IN ('queued', 'running', 'succeeded', 'failed', 'cancelled')),
+    error               text,
+    created_at          timestamptz NOT NULL DEFAULT now(),
+    started_at          timestamptz,
+    finished_at         timestamptz
+);
+CREATE INDEX executions_workflow_version_id_idx ON execution.executions (workflow_version_id);
+
+CREATE TABLE execution.execution_steps (
+    id               uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    execution_id     uuid        NOT NULL REFERENCES execution.executions (id) ON DELETE CASCADE,
+    node_key         text        NOT NULL,
+    status           text        NOT NULL DEFAULT 'running'
+                                 CHECK (status IN ('running', 'succeeded', 'failed', 'skipped')),
+    attempt          integer     NOT NULL DEFAULT 1 CHECK (attempt >= 1),
+    input            jsonb,
+    output           jsonb,
+    condition_result boolean,
+    error            text,
+    started_at       timestamptz NOT NULL DEFAULT now(),
+    finished_at      timestamptz,
+    UNIQUE (execution_id, node_key, attempt)
+);
+
+-- Work queue (decided on 07/12). Locking and retry policy are still open (D14).
+CREATE TABLE execution.jobs (
+    id           uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    execution_id uuid        NOT NULL UNIQUE REFERENCES execution.executions (id) ON DELETE CASCADE,
+    status       text        NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'running', 'done', 'failed')),
+    available_at timestamptz NOT NULL DEFAULT now(),
+    locked_by    text,
+    locked_until timestamptz,
+    attempts     integer     NOT NULL DEFAULT 0 CHECK (attempts >= 0),
+    created_at   timestamptz NOT NULL DEFAULT now(),
+    updated_at   timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX jobs_status_available_at_idx ON execution.jobs (status, available_at);

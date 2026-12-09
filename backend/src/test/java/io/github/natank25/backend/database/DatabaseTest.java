@@ -59,6 +59,29 @@ abstract class DatabaseTest {
             """, versionId, key, kind, next, whenTrue, whenFalse);
     }
 
+    protected UUID insertSubscription(UUID workflowId) {
+        return jdbc.queryForObject("""
+            INSERT INTO hooks.subscriptions (workflow_id, trigger_type, mode)
+            VALUES (?, 'area.manual', 'manual') RETURNING id
+            """, UUID.class, workflowId);
+    }
+
+    protected UUID insertOccurrence(UUID subscriptionId, String externalEventId) {
+        return jdbc.queryForObject(
+                "INSERT INTO hooks.occurrences (subscription_id, external_event_id) VALUES (?, ?) RETURNING id",
+                UUID.class,
+                subscriptionId,
+                externalEventId);
+    }
+
+    protected UUID insertExecution(UUID occurrenceId, UUID versionId) {
+        return jdbc.queryForObject(
+                "INSERT INTO execution.executions (occurrence_id, workflow_version_id) VALUES (?, ?) RETURNING id",
+                UUID.class,
+                occurrenceId,
+                versionId);
+    }
+
     /** Runs the checks that would otherwise wait for the commit, such as deferred foreign keys. */
     protected void checkDeferredConstraints() {
         jdbc.execute("SET CONSTRAINTS ALL IMMEDIATE");
