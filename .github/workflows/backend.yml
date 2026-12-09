@@ -30,6 +30,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      - name: Validate root Compose file
+        working-directory: .
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+
       - name: Set up Java 25
         uses: actions/setup-java@v6
         with:
