@@ -15,7 +15,7 @@ client for viewing and controlling them.
 |---|---|
 | Server architecture | One modular monolith/image with `api`, `hook-worker` and `executor` processes |
 | Database | One PostgreSQL primary; module schemas and roles |
-| Server | Language and framework not confirmed; spikes are not a final choice |
+| Server | Language and framework are confirmed and detailed in `decisions.md`|
 | Web | React, TypeScript, Vite and React Flow, recorded in its selection matrix |
 | Mobile | React Native with Expo, recorded choice; Android is required |
 | API | OpenAPI description and service catalogue required by the brief |
