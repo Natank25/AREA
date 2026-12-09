@@ -1,0 +1,72 @@
+package io.github.natank25.backend;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.context.ActiveProfiles;
+
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "management.server.port=0")
+@ActiveProfiles("api")
+@Import(TestcontainersConfiguration.class)
+class ApiRuntimeIntegrationTests {
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private org.springframework.core.env.Environment environment;
+
+    private final HttpClient httpClient = HttpClient.newHttpClient();
+
+    @Test
+    void pingIsAvailableWithoutAuthentication() throws Exception {
+        HttpResponse<String> response = get("local.server.port", "/api/v1/ping");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).contains("\"status\":\"ok\"");
+    }
+
+    @Test
+    void openApiAndSwaggerUiAreAvailable() throws Exception {
+        assertThat(get("local.server.port", "/v3/api-docs").statusCode()).isEqualTo(200);
+        assertThat(get("local.server.port", "/swagger-ui/index.html").statusCode())
+                .isEqualTo(200);
+    }
+
+    @Test
+    void flywayRecordsInitialMigration() {
+        Integer appliedMigrations = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '1'", Integer.class);
+
+        assertThat(appliedMigrations).isEqualTo(1);
+    }
+
+    @Test
+    void readinessProbeIsAvailableOnManagementPort() throws Exception {
+        HttpResponse<String> response = get("local.management.port", "/actuator/health/readiness");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).contains("\"status\":\"UP\"");
+    }
+
+    @Test
+    void livenessProbeIsAvailableOnManagementPort() throws Exception {
+        HttpResponse<String> response = get("local.management.port", "/actuator/health/liveness");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.body()).contains("\"status\":\"UP\"");
+    }
+
+    private HttpResponse<String> get(String portProperty, String path) throws Exception {
+        URI uri = URI.create("http://localhost:" + environment.getProperty(portProperty) + path);
+        return httpClient.send(HttpRequest.newBuilder(uri).GET().build(), HttpResponse.BodyHandlers.ofString());
+    }
+}
