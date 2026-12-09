@@ -17,7 +17,7 @@ client for viewing and controlling them.
 | Database | One PostgreSQL primary; module schemas and roles |
 | Server | Language and framework are confirmed and detailed in `decisions.md`|
 | Web | React, TypeScript, Vite and React Flow, recorded in its selection matrix |
-| Mobile | React Native with Expo, recorded choice; Android is required |
+| Mobile | Kotlin, Android is required. Informations in `decisions.md`|
 | API | OpenAPI description and service catalogue required by the brief |
 | Build | Docker Compose required; container layout is open |
 
