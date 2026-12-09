@@ -1,0 +1,74 @@
+# AREA API routes
+
+This document proposes the main HTTP routes needed by the AREA web and mobile
+clients. The paths are a starting point for the API contract.
+
+All application routes use the `/api/v1`.
+Authenticated routes require a signed-in user.
+
+## System and catalogue
+
+| Method | Route | Purpose | Access |
+|---|---|---|---|
+| `GET` | `/openapi` | Read the API description and available operations. | Public |
+| `GET` | `/oidc/providers` | List available OIDC providers. | Public |
+| `GET` | `/catalog` | List available services, triggers, reactions and their parameters. | Public |
+| `GET` | `/health` | Check whether the API is healthy without exposing secrets. | Public |
+
+## Accounts and authentication
+
+| Method | Route | Purpose | Access |
+|---|---|---|---|
+| `POST` | `/auth/register` | Create an account with a username and password. | Public |
+| `POST` | `/auth/confirm` | Confirm a newly registered account using its confirmation token. | Public |
+| `POST` | `/auth/login` | Sign in with a username and password. | Public |
+| `POST` | `/auth/logout` | Sign out or revoke the current session/token. | Authenticated |
+| `GET` | `/auth/oidc/{provider}/login` | Start sign-in with an OIDC provider. | Public |
+| `GET` | `/auth/oidc/{provider}/callback` | Complete the OIDC sign-in flow. | Provider callback |
+| `GET` | `/me` | Get the current user's basic account information. | Authenticated |
+
+## Service connections
+
+Users need to connect services before workflows can use them. For OAuth
+connections, the authorize and callback routes redirect through the provider.
+
+| Method | Route | Purpose | Access |
+|---|---|---|---|
+| `GET` | `/connections` | List the current user's connected services and status. | Authenticated |
+| `GET` | `/connections/{service}/authorize` | Start authorization for a service such as Google. | Authenticated |
+| `GET` | `/connections/{service}/callback` | Complete the service authorization flow. | Provider callback |
+| `DELETE` | `/connections/{service}` | Disconnect a service and remove its stored credentials. | Authenticated |
+
+## Workflows
+
+The web client creates and edits workflows. The mobile client only lists them
+and changes their enabled state.
+
+| Method | Route | Purpose | Client |
+|---|---|---|---|
+| `GET` | `/workflows` | List the current user's workflows. | Web, mobile |
+| `POST` | `/workflows` | Create a workflow. | Web |
+| `GET` | `/workflows/{workflowId}` | Read a workflow and its current definition. | Web |
+| `PUT` | `/workflows/{workflowId}` | Update a workflow, the server validates its structure. | Web |
+| `DELETE` | `/workflows/{workflowId}` | Delete a workflow. | Web |
+| `POST` | `/workflows/{workflowId}/enable` | Enable a workflow. | Web, mobile |
+| `POST` | `/workflows/{workflowId}/disable` | Disable a workflow. | Web, mobile |
+| `POST` | `/workflows/validate` | Validate a draft without saving it. | Web |
+| `POST` | `/workflows/{workflowId}/trigger` | Start a manual-trigger workflow. | Web |
+
+## Execution history
+
+| Method | Route | Purpose | Client |
+|---|---|---|---|
+| `GET` | `/workflows/{workflowId}/executions` | List runs for a workflow. | Web, mobile |
+| `GET` | `/executions/{executionId}` | Read a run, its status, results and errors. | Web, mobile |
+
+## Administration
+
+| Method | Route | Purpose |
+|---|---|---|
+| `GET` | `/admin/users` | Find and inspect users without revealing their credentials or service tokens. |
+| `PATCH` | `/admin/users/{userId}` | Disable or re-enable a user. |
+| `GET` | `/admin/services` | Inspect the status of configured services. |
+| `PATCH` | `/admin/services/{serviceId}` | Disable or re-enable a service. |
+| `GET` | `/admin/audit-events` | Inspect audited administrative changes. |
