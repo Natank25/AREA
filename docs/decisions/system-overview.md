@@ -13,8 +13,8 @@ client for viewing and controlling them.
 
 | Area | Known state |
 |---|---|
-| Server architecture | One modular monolith/image with `api`, `hook-worker` and `executor` processes |
-| Database | One PostgreSQL primary; module schemas and roles |
+| Server architecture | To be decided. Actual state: One modular monolith/image with `api`, `hook-worker` and `executor` processes |
+| Database | One PostgreSQL primary, module schemas and roles |
 | Server | Language and framework are confirmed and detailed in `decisions.md`|
 | Web | React, TypeScript, Vite and React Flow, recorded in its selection matrix |
 | Mobile | Kotlin, Android is required. Informations in `decisions.md`|
