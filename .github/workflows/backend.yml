@@ -36,9 +36,29 @@ jobs:
           distribution: temurin
           java-version: "25"
 
-      # Caches Gradle and validates the committed wrapper (validate-wrappers defaults to true)
+      # Caches Gradle and validates the committed wrapper
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
+        with:
+          validate-wrappers: true
 
-      - name: Check (formatting and tests)
-        run: ./gradlew check --no-daemon
+      - name: Check formatting
+        run: |
+          if ! ./gradlew spotlessCheck --no-daemon; then
+            echo "::error title=Formatting violations::Run './gradlew spotlessApply' in backend/ and commit the result."
+            exit 1
+          fi
+
+      - name: Run tests and other checks
+        run: ./gradlew check -x spotlessCheck --no-daemon
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-test-reports
+          path: |
+            backend/build/reports/tests/
+            backend/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
