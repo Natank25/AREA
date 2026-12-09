@@ -57,3 +57,39 @@ Build the project (includes tests, and therefore requires Docker):
 ```bash
 ./gradlew build
 ```
+
+## Continuous integration
+
+The [Backend CI](../.github/workflows/backend.yml) workflow runs on every push and pull request that changes `backend/**`, the root `docker-compose.yml` or the workflow itself. It must pass before a pull request can be merged into `main`. It needs no secrets, so pull requests from forks run it too.
+
+The pipeline:
+
+1. Validates the root Compose file with `docker compose config`, using `.env.example` as `.env`.
+2. Validates the Gradle wrapper, then checks formatting with `./gradlew spotlessCheck`.
+3. Runs `./gradlew check`, including the Testcontainers integration tests.
+4. Builds the jar with `./gradlew bootJar` and the Docker image, without pushing it.
+
+When tests fail, their reports are uploaded as the `backend-test-reports` artifact of the run.
+
+Run the same checks locally before pushing, from `backend/`:
+
+```bash
+./gradlew spotlessApply   # fix formatting
+./gradlew check           # formatting check and tests (requires Docker)
+./gradlew build           # check plus the application jar
+```
+
+From the repository root, validate the Compose file with `docker compose --env-file .env.example config --quiet`.
+
+The formatter versions are pinned in `build.gradle`, so local and CI results match.
+
+### Clearing the Gradle cache
+
+If a build fails with corrupted cache errors, clear the local cache:
+
+```bash
+./gradlew --stop
+rm -rf ~/.gradle/caches
+```
+
+In CI, delete the Gradle entries under the repository's **Actions → Caches** page, then re-run the workflow.
