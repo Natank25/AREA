@@ -52,6 +52,21 @@ jobs:
       - name: Run tests and other checks
         run: ./gradlew check -x spotlessCheck --no-daemon
 
+      - name: Build application jar
+        run: ./gradlew bootJar --no-daemon
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v7
+        with:
+          context: backend
+          push: false
+          tags: area-backend:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
       - name: Upload test reports
         if: failure()
         uses: actions/upload-artifact@v7
