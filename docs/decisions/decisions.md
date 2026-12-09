@@ -34,6 +34,7 @@ project's selection documents.
 | D13 | Build and run | Requirement | Reproducible build with Docker Compose |
 | D14 | Work queue technology | Open | Worker architecture is confirmed, queue mechanism is not |
 | D15 | Git branch and review policy | Adopted | Required GitHub Actions workflows must pass, one approval into `dev`, three from `dev` into `main` |
+| D16 | Service integration | Proposed | Server-side connectors; hook worker detects events and executor invokes reactions |
 
 ## D1. Server architecture
 
@@ -242,16 +243,27 @@ The server must provide a browsable OpenAPI description of its API. It covers
 client interactions and errors, tests must detect discrepancies between the
 contract and implementation. The server also exposes a machine-readable
 catalogue of services, triggers, reactions, identifiers and parameters. The exact
-format and routes have not been decided.
+format and routes have not been finalized. The proposed route list is documented
+in [api-routes.md](../architecture/api/api-routes.md). It covers system and
+catalogue discovery, registration and sign-in, service connections, workflow
+management and manual triggering, execution history, and administration.
+Those paths are a starting point for the OpenAPI contract, not an adopted API
+specification.
 
 ## D11. Additional features
 
-**Status: list recorded in `docs/feature-selection.md`.**
+**Status: selected features are recorded in `docs/feature-selection.md`.**
 
 The selection document lists AI-EVAL, AI-NODE, ENG-ADMIN, ENG-EXT, ENG-TEMPLATES,
 SEC-GDPR, SYS-HEALTH and SYS-SECRETS. Keep this list and its acceptance scope
 synchronized with the issues and work actually undertaken. Do not present
 features outside this selection as confirmed.
+
+ENG-ADMIN includes an administration area for inspecting/disabling users and
+services, plus auditing state-changing administrative actions. Its proposed API
+routes are listed in [api-routes.md](../architecture/api/api-routes.md). AI-NODE
+is a workflow capability, its implementation language and runtime are not
+specified in the current decision documents.
 
 ## D12. Authentication and service access
 
@@ -266,6 +278,9 @@ open client.
 OIDC identifies the user, OAuth 2.0 delegates access to a service. Identity
 linking, token storage and protection, revocation and retention periods remain to
 be decided and documented.
+
+The proposed API routes distinguish local username/password sign-in from OIDC
+sign-in. [api-routes.md](../architecture/api/api-routes.md).
 
 ## D13. Build and deployment
 
@@ -298,3 +313,15 @@ requirements:
 | `main` | `dev` | All required workflows/checks pass | 3 |
 
 A failed or pending required workflow blocks the merge.
+
+## D16. Service integration
+
+**Status: proposed direction; connector details remain open.**
+
+The [architecture question](../architecture-questions.md)
+compares service-specific code in workflow nodes, provider connectors behind a
+common interface, and an external integration platform. The current direction is
+to use server-side provider connectors behind a common interface: the hook worker
+detects events, and the executor invokes connectors to perform reactions. Use
+polling or provider webhooks per integration, depending on provider support and
+the product's latency needs.
