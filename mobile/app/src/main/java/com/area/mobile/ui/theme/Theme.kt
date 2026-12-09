@@ -1,58 +1,55 @@
 package com.area.mobile.ui.theme
 
-import android.app.Activity
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.platform.LocalContext
-
-private val DarkColorScheme = darkColorScheme(
-    primary = Purple80,
-    secondary = PurpleGrey80,
-    tertiary = Pink80
-)
-
-private val LightColorScheme = lightColorScheme(
-    primary = Purple40,
-    secondary = PurpleGrey40,
-    tertiary = Pink40
-
-    /* Other default colors to override
-    background = Color(0xFFFFFBFE),
-    surface = Color(0xFFFFFBFE),
-    onPrimary = Color.White,
-    onSecondary = Color.White,
-    onTertiary = Color.White,
-    onBackground = Color(0xFF1C1B1F),
-    onSurface = Color(0xFF1C1B1F),
-    */
-)
+import androidx.compose.runtime.CompositionLocalProvider
 
 @Composable
-fun Area_mobileTheme(
+fun AreaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    // Dynamic color is available on Android 12+
-    dynamicColor: Boolean = true,
+    colorVisionMode: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
+    val baseScheme = if (darkTheme) AreaDarkColorScheme else AreaLightColorScheme
 
-        darkTheme -> DarkColorScheme
-        else -> LightColorScheme
+    val colorScheme = if (colorVisionMode) {
+        baseScheme.copy(
+            error = if (darkTheme) DarkCvdDanger else LightCvdDanger
+        )
+    } else {
+        baseScheme
     }
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = Typography,
-        content = content
+    val extraColors = AreaExtraColors(
+        success = when {
+            colorVisionMode && darkTheme -> DarkCvdSuccess
+            colorVisionMode && !darkTheme -> LightCvdSuccess
+            darkTheme -> DarkSuccess
+            else -> LightSuccess
+        },
+        warning = when {
+            colorVisionMode && darkTheme -> DarkCvdWarning
+            colorVisionMode && !darkTheme -> LightCvdWarning
+            darkTheme -> DarkWarning
+            else -> LightWarning
+        },
+        accentHover = if (darkTheme) DarkAccentHover else LightAccentHover,
+        focus = if (darkTheme) DarkFocus else LightFocus,
+        logo = if (darkTheme) DarkText else LightText,
+        surfaceOverlay = if (darkTheme) {
+            DarkSurface.copy(alpha = 0.80f)
+        } else {
+            LightSurface.copy(alpha = 0.80f)
+        }
     )
+
+    CompositionLocalProvider(LocalAreaExtraColors provides extraColors) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = AreaTypography,
+            shapes = AreaShapes,
+            content = content
+        )
+    }
 }
