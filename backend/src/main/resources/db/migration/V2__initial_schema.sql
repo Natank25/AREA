@@ -123,3 +123,92 @@ CREATE TABLE connections.service_connections (
     UNIQUE (user_id, service_key)
 );
 CREATE INDEX service_connections_service_key_idx ON connections.service_connections (service_key);
+
+-- =============================================================================
+-- workflow: workflows, immutable versions, their nodes, and shareable templates
+-- =============================================================================
+
+CREATE TABLE workflow.workflows (
+    id                 uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    owner_id           uuid        NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    name               text        NOT NULL CHECK (length(name) BETWEEN 1 AND 100),
+    enabled            boolean     NOT NULL DEFAULT false,
+    current_version_id uuid,
+    created_at         timestamptz NOT NULL DEFAULT now(),
+    updated_at         timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX workflows_owner_id_idx ON workflow.workflows (owner_id);
+
+-- A version is never changed after it is saved: an execution keeps the version it started with.
+CREATE TABLE workflow.workflow_versions (
+    id          uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    workflow_id uuid        NOT NULL REFERENCES workflow.workflows (id) ON DELETE CASCADE,
+    version     integer     NOT NULL CHECK (version > 0),
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    UNIQUE (workflow_id, version),
+    UNIQUE (workflow_id, id)
+);
+
+-- The current version must belong to the workflow.
+ALTER TABLE workflow.workflows
+    ADD CONSTRAINT workflows_current_version_fk
+    FOREIGN KEY (id, current_version_id) REFERENCES workflow.workflow_versions (workflow_id, id)
+    DEFERRABLE INITIALLY DEFERRED;
+CREATE INDEX workflows_current_version_id_idx ON workflow.workflows (current_version_id);
+
+-- One row per node. A NULL successor ends the path successfully (D8).
+-- Only a condition has true/false successors; the other nodes use next_node_key.
+CREATE TABLE workflow.nodes (
+    version_id     uuid  NOT NULL REFERENCES workflow.workflow_versions (id) ON DELETE CASCADE,
+    node_key       text  NOT NULL CHECK (node_key ~ '^[A-Za-z][A-Za-z0-9_]{0,63}$'),
+    kind           text  NOT NULL CHECK (kind IN ('trigger', 'condition', 'reaction')),
+    type_key       text  NOT NULL,
+    config         jsonb NOT NULL DEFAULT '{}' CHECK (jsonb_typeof(config) = 'object'),
+    next_node_key  text,
+    true_node_key  text,
+    false_node_key text,
+    PRIMARY KEY (version_id, node_key),
+    FOREIGN KEY (version_id, next_node_key) REFERENCES workflow.nodes (version_id, node_key)
+        DEFERRABLE INITIALLY DEFERRED,
+    FOREIGN KEY (version_id, true_node_key) REFERENCES workflow.nodes (version_id, node_key)
+        DEFERRABLE INITIALLY DEFERRED,
+    FOREIGN KEY (version_id, false_node_key) REFERENCES workflow.nodes (version_id, node_key)
+        DEFERRABLE INITIALLY DEFERRED,
+    CHECK (kind = 'condition' OR (true_node_key IS NULL AND false_node_key IS NULL)),
+    CHECK (kind <> 'condition' OR next_node_key IS NULL),
+    CHECK (next_node_key <> node_key AND true_node_key <> node_key AND false_node_key <> node_key)
+);
+CREATE UNIQUE INDEX nodes_one_trigger_per_version ON workflow.nodes (version_id) WHERE kind = 'trigger';
+CREATE UNIQUE INDEX nodes_one_condition_per_version ON workflow.nodes (version_id) WHERE kind = 'condition';
+
+-- A version must have a trigger, checked when the transaction that saves it commits.
+CREATE FUNCTION workflow.check_version_has_trigger() RETURNS trigger
+    LANGUAGE plpgsql AS $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM workflow.nodes WHERE version_id = NEW.id AND kind = 'trigger') THEN
+        RAISE EXCEPTION 'workflow version % has no trigger node', NEW.id
+            USING ERRCODE = 'check_violation';
+    END IF;
+    RETURN NULL;
+END
+$$;
+
+CREATE CONSTRAINT TRIGGER workflow_versions_have_trigger
+    AFTER INSERT ON workflow.workflow_versions
+    DEFERRABLE INITIALLY DEFERRED
+    FOR EACH ROW EXECUTE FUNCTION workflow.check_version_has_trigger();
+
+-- Versions and nodes are immutable for the application; they go away only with their workflow.
+REVOKE UPDATE, DELETE ON workflow.workflow_versions, workflow.nodes FROM workflow_rw;
+
+CREATE TABLE workflow.templates (
+    id          uuid        PRIMARY KEY DEFAULT gen_random_uuid(),
+    author_id   uuid        NOT NULL REFERENCES auth.users (id) ON DELETE CASCADE,
+    name        text        NOT NULL CHECK (length(name) BETWEEN 1 AND 100),
+    description text        NOT NULL DEFAULT '',
+    definition  jsonb       NOT NULL CHECK (jsonb_typeof(definition) = 'object'),
+    visibility  text        NOT NULL DEFAULT 'private' CHECK (visibility IN ('private', 'public')),
+    created_at  timestamptz NOT NULL DEFAULT now(),
+    updated_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX templates_author_id_idx ON workflow.templates (author_id);

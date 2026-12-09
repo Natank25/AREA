@@ -34,6 +34,36 @@ abstract class DatabaseTest {
                 username);
     }
 
+    protected UUID insertWorkflow(UUID ownerId) {
+        return jdbc.queryForObject(
+                "INSERT INTO workflow.workflows (owner_id, name) VALUES (?, 'test') RETURNING id", UUID.class, ownerId);
+    }
+
+    protected UUID insertVersion(UUID workflowId, int version) {
+        return jdbc.queryForObject(
+                "INSERT INTO workflow.workflow_versions (workflow_id, version) VALUES (?, ?) RETURNING id",
+                UUID.class,
+                workflowId,
+                version);
+    }
+
+    protected void insertNode(UUID versionId, String key, String kind, String next) {
+        insertNode(versionId, key, kind, next, null, null);
+    }
+
+    protected void insertNode(UUID versionId, String key, String kind, String next, String whenTrue, String whenFalse) {
+        jdbc.update("""
+            INSERT INTO workflow.nodes
+                (version_id, node_key, kind, type_key, next_node_key, true_node_key, false_node_key)
+            VALUES (?, ?, ?, 'test.type', ?, ?, ?)
+            """, versionId, key, kind, next, whenTrue, whenFalse);
+    }
+
+    /** Runs the checks that would otherwise wait for the commit, such as deferred foreign keys. */
+    protected void checkDeferredConstraints() {
+        jdbc.execute("SET CONSTRAINTS ALL IMMEDIATE");
+    }
+
     protected long count(String sql, Object... args) {
         Long count = jdbc.queryForObject(sql, Long.class, args);
         return count == null ? 0 : count;
