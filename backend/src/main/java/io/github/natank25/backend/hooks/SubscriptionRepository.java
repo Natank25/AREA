@@ -15,6 +15,10 @@ public interface SubscriptionRepository extends JpaRepository<Subscription, UUID
 
     Optional<Subscription> findByWorkflowId(UUID workflowId);
 
+    /** Locks a subscription, waiting for a worker that holds it. */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    Optional<Subscription> findLockedById(UUID id);
+
     /** Locks subscriptions of a mode that are due, skipping the ones another worker holds. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @QueryHints(@QueryHint(name = "jakarta.persistence.lock.timeout", value = "-2"))
