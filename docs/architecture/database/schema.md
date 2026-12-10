@@ -1,0 +1,61 @@
+# Database schema
+
+One PostgreSQL database (D2). Each module has its own schema and its own group role.
+The migrations are in `backend/src/main/resources/db/migration/`. `V2__initial_schema.sql` creates everything below.
+
+## Roles
+
+| Role | Login | Rights |
+|---|---|---|
+| `POSTGRES_USER` (from `.env`) | Yes | Owns the schemas and tables. Flyway uses it in the `api` process only. |
+| `area_app` | Yes | Used by the `api` and `worker` processes. It is a member of every `<schema>_rw` role and is not a superuser. Its password is `AREA_APP_DB_PASSWORD`. |
+| `<schema>_rw` | No | `USAGE` on its schema and `SELECT, INSERT, UPDATE, DELETE` on its tables. It has no rights on other schemas. |
+
+Exceptions:
+- `workflow_rw` cannot `UPDATE` or `DELETE` versions and nodes. A saved version never changes, and it is deleted only with its workflow.
+- `admin_rw` cannot `UPDATE` or `DELETE` audit events.
+
+## Tables
+
+| Schema | Table | Purpose and main rules |
+|---|---|---|
+| `auth` | `users` | Accounts. `username` is unique, ignoring case. `password_hash` is empty for OIDC-only accounts. |
+| | `oidc_identities` | Links an external identity to a user. `UNIQUE(provider, subject)`. |
+| | `confirmation_tokens` | Account confirmation. Only the hash of the token is stored. |
+| | `sessions` | Sign-in sessions. Only the hash of the token is stored. |
+| `catalog` | `services` | Enabled or disabled state of each service (`timer`, `area`, `google`). Triggers and reactions are defined in code. |
+| `connections` | `service_connections` | A user's access to a service. Tokens are `bytea`, encrypted by the application. One per user and service. |
+| `workflow` | `workflows` | A user's workflow, its enabled flag and its current version. |
+| | `workflow_versions` | Saved versions, which never change. An execution keeps the version it started with. |
+| | `nodes` | One row per node of a version. See the rules below. |
+| | `templates` | Shareable workflow definitions (ENG-TEMPLATES). |
+| `hooks` | `subscriptions` | What a workflow's trigger listens to: `poll`, `webhook`, `schedule` or `manual`. It holds the polling state and the next run time. |
+| | `occurrences` | Events received. `UNIQUE(subscription_id, external_event_id)`, so a repeated delivery is rejected (D9). |
+| `execution` | `executions` | One run per occurrence (`occurrence_id` is unique). |
+| | `execution_steps` | Result of each node, including the condition result. |
+| | `jobs` | Work queue, one job per execution. The locking and retry policy is still open (D14). |
+| `admin` | `audit_events` | Administrative changes. Rows can only be added. |
+
+## Workflow rules enforced by the database
+
+- Exactly one `trigger` per version. A partial unique index blocks a second trigger, and a constraint trigger checked at commit requires one.
+- At most one `condition` per version.
+- No limit on the number of reactions.
+- Successors (`next_node_key`, `true_node_key`, `false_node_key`) must be nodes of the same version.
+- A `NULL` successor ends the path successfully (D8).
+- Only a condition has true/false successors.
+- `config` must be a JSON object.
+
+The server validator still checks what a constraint cannot express:
+- branches do not merge
+- there are no cycles
+- every node can be reached from the trigger
+- key paths such as `{{ trigger.subject }}` refer to declared values
+
+## Personal data (SEC-GDPR)
+
+Deleting a row in `auth.users` deletes all of that user's data: identities, tokens, sessions, connections, workflows, templates, subscriptions, occurrences, executions and jobs. `admin.audit_events.actor_id` has no foreign key, so the audit history is kept.
+
+## Writing occurrences
+
+Record the occurrence, create its execution and queue its job in one transaction. Insert the occurrence with `ON CONFLICT (subscription_id, external_event_id) DO NOTHING`. If no row is returned, the event was already handled, so create nothing.
