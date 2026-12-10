@@ -13,10 +13,10 @@ import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
-class ScheduleTickTests extends EngineIntegrationTest {
+class TimerTriggersTests extends EngineIntegrationTest {
 
     @Autowired
-    private ScheduleTick tick;
+    private TimerTriggers timerTriggers;
 
     @Autowired
     private ExecutionRepository executions;
@@ -36,8 +36,8 @@ class ScheduleTickTests extends EngineIntegrationTest {
         Instant due = Instant.now().minusSeconds(5).truncatedTo(ChronoUnit.MICROS);
         TestWorkflow workflow = hourly(due);
 
-        assertThat(tick.fireNext()).isTrue();
-        assertThat(tick.fireNext()).isFalse();
+        assertThat(timerTriggers.fireNextDue()).isTrue();
+        assertThat(timerTriggers.fireNextDue()).isFalse();
 
         assertThat(executionsOf(workflow)).isEqualTo(1);
         assertThat(nextRunAt(workflow)).isEqualTo(due.plus(Duration.ofHours(1)));
@@ -47,10 +47,10 @@ class ScheduleTickTests extends EngineIntegrationTest {
     void sameScheduledTimeFiredTwiceCreatesOneExecution() {
         Instant due = Instant.now().minusSeconds(5).truncatedTo(ChronoUnit.MICROS);
         TestWorkflow workflow = hourly(due);
-        tick.fireNext();
+        timerTriggers.fireNextDue();
         setNextRunAt(workflow, due);
 
-        assertThat(tick.fireNext()).isTrue();
+        assertThat(timerTriggers.fireNextDue()).isTrue();
 
         assertThat(executionsOf(workflow)).isEqualTo(1);
     }
@@ -61,7 +61,7 @@ class ScheduleTickTests extends EngineIntegrationTest {
         TestWorkflow workflow = hourly(due);
         setEnabled(workflow.workflowId(), false);
 
-        assertThat(tick.fireNext()).isTrue();
+        assertThat(timerTriggers.fireNextDue()).isTrue();
 
         assertThat(executionsOf(workflow)).isZero();
         assertThat(nextRunAt(workflow)).isAfter(Instant.now());
@@ -71,7 +71,7 @@ class ScheduleTickTests extends EngineIntegrationTest {
     void futureScheduleIsNotFired() {
         TestWorkflow workflow = hourly(Instant.now().plusSeconds(60));
 
-        assertThat(tick.fireNext()).isFalse();
+        assertThat(timerTriggers.fireNextDue()).isFalse();
         assertThat(executionsOf(workflow)).isZero();
     }
 
@@ -85,7 +85,7 @@ class ScheduleTickTests extends EngineIntegrationTest {
                 trigger("timer.every", Map.of("every", "soon"), null));
         setNextRunAt(workflow, due);
 
-        assertThat(tick.fireNext()).isTrue();
+        assertThat(timerTriggers.fireNextDue()).isTrue();
 
         assertThat(executionsOf(workflow)).isEqualTo(1);
         assertThat(nextRunAt(workflow)).isNull();

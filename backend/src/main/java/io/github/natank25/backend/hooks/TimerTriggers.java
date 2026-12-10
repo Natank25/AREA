@@ -19,15 +19,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Fires scheduled triggers that are due. The scheduled time is the event id, so a tick repeated for
+ * Fires timer triggers (subscriptions in {@code schedule} mode) that are due. The scheduled time is the event id, so a tick repeated for
  * the same time creates no second execution. The next run comes from the {@link ScheduledTrigger}
  * of the trigger node's {@code type_key}, read from the workflow's current version. A trigger that
  * cannot say when to fire next stops: its {@code next_run_at} is cleared.
  */
 @Service
-public class ScheduleTick {
+public class TimerTriggers {
 
-    private static final Logger LOG = LoggerFactory.getLogger(ScheduleTick.class);
+    private static final Logger LOG = LoggerFactory.getLogger(TimerTriggers.class);
 
     private final SubscriptionRepository subscriptions;
     private final WorkflowRepository workflows;
@@ -35,7 +35,7 @@ public class ScheduleTick {
     private final OccurrenceIntake intake;
     private final Map<String, ScheduledTrigger> triggers;
 
-    public ScheduleTick(
+    public TimerTriggers(
             SubscriptionRepository subscriptions,
             WorkflowRepository workflows,
             NodeRepository nodes,
@@ -55,7 +55,7 @@ public class ScheduleTick {
      * @return false when nothing was due
      */
     @Transactional
-    public boolean fireNext() {
+    public boolean fireNextDue() {
         Instant now = Instant.now();
         return subscriptions
                 .findByModeAndNextRunAtLessThanEqualOrderByNextRunAt(SubscriptionMode.SCHEDULE, now, Limit.of(1))

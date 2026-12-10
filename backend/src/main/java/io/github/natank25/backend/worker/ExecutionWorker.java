@@ -4,7 +4,6 @@ import io.github.natank25.backend.common.AreaProperties;
 import io.github.natank25.backend.execution.ClaimedJob;
 import io.github.natank25.backend.execution.ExecutionRunner;
 import io.github.natank25.backend.execution.JobQueue;
-import io.github.natank25.backend.hooks.ScheduleTick;
 import jakarta.annotation.PreDestroy;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
@@ -16,41 +15,37 @@ import java.util.concurrent.Semaphore;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Profile;
-import org.springframework.scheduling.annotation.EnableScheduling;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 /**
- * Takes queued jobs and runs them, up to {@code area.worker.concurrency} at a time, each on its own
- * virtual thread. A job that fails is logged and never stops the loop or the other jobs. A job left
- * unfinished when the worker stops keeps its lease and is taken again once the lease expires.
- *
- * <p>The worker also fires the scheduled triggers that are due.
+ * Execution side of the worker: takes queued jobs and runs them, up to {@code
+ * area.worker.concurrency} at a time, each on its own virtual thread. A job that fails is logged and
+ * never stops the loop or the other jobs. A job left unfinished when the worker stops keeps its lease
+ * and is taken again once the lease expires.
  */
 @Component
-@EnableScheduling
 @Profile("worker")
-public class JobWorker {
+public class ExecutionWorker {
 
-    private static final Logger LOG = LoggerFactory.getLogger(JobWorker.class);
+    private static final Logger LOG = LoggerFactory.getLogger(ExecutionWorker.class);
 
     private final JobQueue queue;
     private final ExecutionRunner runner;
-    private final ScheduleTick scheduleTick;
     private final Semaphore slots;
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
     private final String workerId =
             hostName() + "-" + UUID.randomUUID().toString().substring(0, 8);
 
-    public JobWorker(JobQueue queue, ExecutionRunner runner, ScheduleTick scheduleTick, AreaProperties properties) {
+    public ExecutionWorker(JobQueue queue, ExecutionRunner runner, AreaProperties properties) {
         this.queue = queue;
         this.runner = runner;
-        this.scheduleTick = scheduleTick;
         this.slots = new Semaphore(properties.getWorker().getConcurrency());
     }
 
+    /** Claims jobs while a slot is free and starts each one; returns when the queue is empty. */
     @Scheduled(fixedDelayString = "#{@areaProperties.worker.pollInterval.toMillis()}")
-    public void poll() {
+    public void runQueuedJobs() {
         while (slots.tryAcquire()) {
             Optional<ClaimedJob> job;
             try {
@@ -65,18 +60,6 @@ public class JobWorker {
                 return;
             }
             executor.execute(() -> run(job.get()));
-        }
-    }
-
-    /** Fires up to 100 due schedules per tick, so the job loop is never starved. */
-    @Scheduled(fixedDelayString = "#{@areaProperties.worker.pollInterval.toMillis()}")
-    public void fireSchedules() {
-        try {
-            for (int i = 0; i < 100 && scheduleTick.fireNext(); i++) {
-                // each call fires one schedule in its own transaction
-            }
-        } catch (RuntimeException e) {
-            LOG.warn("Could not fire scheduled triggers", e);
         }
     }
 

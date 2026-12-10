@@ -28,7 +28,7 @@ import org.springframework.test.context.TestPropertySource;
 @TestPropertySource(properties = "area.worker.poll-interval=PT0.1S")
 @Import(FakeRunners.class)
 @DirtiesContext // closes the worker, so it does not take the jobs of later tests
-class JobWorkerIntegrationTests extends EngineIntegrationTest {
+class WorkerIntegrationTests extends EngineIntegrationTest {
 
     @Autowired
     private ManualTrigger manualTrigger;
