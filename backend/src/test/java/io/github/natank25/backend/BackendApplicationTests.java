@@ -3,7 +3,7 @@ package io.github.natank25.backend;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.natank25.backend.api.PingController;
-import io.github.natank25.backend.worker.WorkerScheduledPlaceholder;
+import io.github.natank25.backend.worker.JobWorker;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -26,7 +26,6 @@ class BackendApplicationTests {
         assertThat(environment.getActiveProfiles()).isEmpty();
         assertThat(environment.getDefaultProfiles()).containsExactly("api");
         assertThat(applicationContext.getBeansOfType(PingController.class)).hasSize(1);
-        assertThat(applicationContext.getBeansOfType(WorkerScheduledPlaceholder.class))
-                .isEmpty();
+        assertThat(applicationContext.getBeansOfType(JobWorker.class)).isEmpty();
     }
 }

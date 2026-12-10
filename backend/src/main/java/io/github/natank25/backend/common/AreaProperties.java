@@ -29,16 +29,29 @@ public class AreaProperties {
         this.workflow = workflow;
     }
 
+    /** Settings of the worker process, shared by every workflow. */
     public static class Worker {
 
-        private Duration logInterval = Duration.ofMinutes(1);
+        /** Delay between two looks at the job queue. */
+        private Duration pollInterval = Duration.ofSeconds(1);
 
-        public Duration getLogInterval() {
-            return logInterval;
+        /** Number of jobs one worker runs at the same time. */
+        private int concurrency = 4;
+
+        public Duration getPollInterval() {
+            return pollInterval;
         }
 
-        public void setLogInterval(Duration logInterval) {
-            this.logInterval = logInterval;
+        public void setPollInterval(Duration pollInterval) {
+            this.pollInterval = pollInterval;
+        }
+
+        public int getConcurrency() {
+            return concurrency;
+        }
+
+        public void setConcurrency(int concurrency) {
+            this.concurrency = concurrency;
         }
     }
 

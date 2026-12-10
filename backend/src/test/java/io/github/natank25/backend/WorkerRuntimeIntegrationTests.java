@@ -2,7 +2,7 @@ package io.github.natank25.backend;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.natank25.backend.worker.WorkerScheduledPlaceholder;
+import io.github.natank25.backend.worker.JobWorker;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -16,6 +16,7 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.core.env.Environment;
+import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
@@ -23,6 +24,7 @@ import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandl
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "management.server.port=0")
 @ActiveProfiles("worker")
 @Import(TestcontainersConfiguration.class)
+@DirtiesContext // closes the worker, so it does not take the jobs of later tests
 class WorkerRuntimeIntegrationTests {
 
     @Autowired
@@ -33,7 +35,7 @@ class WorkerRuntimeIntegrationTests {
     private RequestMappingHandlerMapping handlerMapping;
 
     @Autowired
-    private WorkerScheduledPlaceholder scheduledPlaceholder;
+    private JobWorker jobWorker;
 
     @Autowired
     private org.springframework.context.ApplicationContext applicationContext;
@@ -41,8 +43,8 @@ class WorkerRuntimeIntegrationTests {
     private final HttpClient httpClient = HttpClient.newHttpClient();
 
     @Test
-    void scheduledPlaceholderIsActiveWithoutApplicationHandlers() {
-        assertThat(scheduledPlaceholder).isNotNull();
+    void jobWorkerIsActiveWithoutApplicationHandlers() {
+        assertThat(jobWorker).isNotNull();
         assertThat(handlerMapping.getHandlerMethods().values()).noneMatch(this::isApplicationOrSpringdocHandler);
 
         Set<String> mappedPaths = handlerMapping.getHandlerMethods().keySet().stream()

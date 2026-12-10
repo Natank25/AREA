@@ -16,20 +16,24 @@ class AreaPropertiesTests {
             .withUserConfiguration(AreaProperties.class);
 
     @Test
-    void defaultsWorkerLogIntervalToOneMinute() {
-        contextRunner.run(context -> assertThat(
-                        context.getBean(AreaProperties.class).getWorker().getLogInterval())
-                .isEqualTo(Duration.ofMinutes(1)));
+    void defaultsWorkerPollIntervalAndConcurrency() {
+        contextRunner.run(context -> {
+            AreaProperties.Worker worker = context.getBean(AreaProperties.class).getWorker();
+            assertThat(worker.getPollInterval()).isEqualTo(Duration.ofSeconds(1));
+            assertThat(worker.getConcurrency()).isEqualTo(4);
+        });
     }
 
     @Test
-    void bindsWorkerLogIntervalFromAreaProperties() {
+    void bindsWorkerSettingsFromAreaProperties() {
         contextRunner
-                .withPropertyValues("area.worker.log-interval=PT45S")
-                .run(context -> assertThat(context.getBean(AreaProperties.class)
-                                .getWorker()
-                                .getLogInterval())
-                        .isEqualTo(Duration.ofSeconds(45)));
+                .withPropertyValues("area.worker.poll-interval=PT0.5S", "area.worker.concurrency=2")
+                .run(context -> {
+                    AreaProperties.Worker worker =
+                            context.getBean(AreaProperties.class).getWorker();
+                    assertThat(worker.getPollInterval()).isEqualTo(Duration.ofMillis(500));
+                    assertThat(worker.getConcurrency()).isEqualTo(2);
+                });
     }
 
     @Test
