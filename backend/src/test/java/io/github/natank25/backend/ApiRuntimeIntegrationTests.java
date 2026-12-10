@@ -37,16 +37,52 @@ class ApiRuntimeIntegrationTests {
     }
 
     @Test
-    void openApiAndSwaggerUiAreAvailable() throws Exception {
-        assertThat(get("local.server.port", "/v3/api-docs").statusCode()).isEqualTo(200);
+    void openApiAndSwaggerUiAreServedUnderApiPrefix() throws Exception {
+        assertThat(get("local.server.port", "/api/openapi.json").statusCode()).isEqualTo(200);
+
+        HttpResponse<String> docs = get("local.server.port", "/api/docs");
+        assertThat(docs.statusCode()).isEqualTo(302);
+        String swaggerUi = docs.headers().firstValue("Location").orElseThrow();
+        assertThat(swaggerUi).startsWith("/api/");
+        assertThat(get("local.server.port", swaggerUi).statusCode()).isEqualTo(200);
+
+        HttpResponse<String> swaggerConfig = get("local.server.port", "/api/openapi.json/swagger-config");
+        assertThat(swaggerConfig.statusCode()).isEqualTo(200);
+        assertThat(JsonMapper.shared().readTree(swaggerConfig.body()).get("url").asString())
+                .isEqualTo("/api/openapi.json");
+    }
+
+    @Test
+    void legacyOpenApiAndSwaggerUiPathsAreNotServed() throws Exception {
+        assertThat(get("local.server.port", "/v3/api-docs").statusCode()).isEqualTo(404);
         assertThat(get("local.server.port", "/swagger-ui/index.html").statusCode())
-                .isEqualTo(200);
+                .isEqualTo(404);
+    }
+
+    @Test
+    void openApiServerUrlFollowsForwardedHeaders() throws Exception {
+        URI uri = URI.create("http://localhost:" + environment.getProperty("local.server.port") + "/api/openapi.json");
+        HttpRequest request = HttpRequest.newBuilder(uri)
+                .header("X-Forwarded-Proto", "https")
+                .header("X-Forwarded-Host", "area.example.com")
+                .header("X-Forwarded-Port", "443")
+                .GET()
+                .build();
+
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(JsonMapper.shared()
+                        .readTree(response.body())
+                        .at("/servers/0/url")
+                        .asString())
+                .isEqualTo("https://area.example.com");
     }
 
     @Test
     void openApiDocumentsPingMediaTypesAndSchemas() throws Exception {
         JsonNode docs = JsonMapper.shared()
-                .readTree(get("local.server.port", "/v3/api-docs").body());
+                .readTree(get("local.server.port", "/api/openapi.json").body());
         JsonNode responses = docs.at("/paths/~1api~1v1~1ping/get/responses");
 
         assertThat(responses.at("/200/content/application~1json/schema/$ref").asString())

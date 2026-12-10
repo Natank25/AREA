@@ -22,8 +22,8 @@ The API uses the `api` Spring profile and runs Flyway migrations after PostgreSQ
 
 ### Endpoints
 
-- Swagger UI: <http://localhost:8080/swagger-ui/index.html>
-- API OpenAPI document: <http://localhost:8080/v3/api-docs>
+- Swagger UI: <http://localhost:8080/api/docs>
+- API OpenAPI document: <http://localhost:8080/api/openapi.json>
 - Readiness probe: <http://localhost:8081/actuator/health/readiness>
 - Liveness probe: <http://localhost:8081/actuator/health/liveness>
 
