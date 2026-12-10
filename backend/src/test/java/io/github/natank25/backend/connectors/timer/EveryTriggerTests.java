@@ -29,5 +29,44 @@ class EveryTriggerTests {
         assertThat(trigger.nextRun(Map.of(), PLANNED, PLANNED)).isEmpty();
         assertThat(trigger.nextRun(Map.of("every", "hourly"), PLANNED, PLANNED)).isEmpty();
         assertThat(trigger.nextRun(Map.of("every", "PT0S"), PLANNED, PLANNED)).isEmpty();
+        assertThat(trigger.nextRun(Map.of("every", "-PT1H"), PLANNED, PLANNED)).isEmpty();
+    }
+
+    @Test
+    void intervalShorterThanTheMinimumGivesNoNextRun() {
+        assertThat(trigger.nextRun(Map.of("every", "PT0.0005S"), PLANNED, PLANNED.plusSeconds(5)))
+                .isEmpty();
+        assertThat(trigger.nextRun(Map.of("every", "PT0.5S"), PLANNED, PLANNED.plusSeconds(5)))
+                .isEmpty();
+    }
+
+    @Test
+    void intervalAtTheMinimumIsAccepted() {
+        assertThat(trigger.nextRun(Map.of("every", "PT1S"), PLANNED, PLANNED.plusMillis(2500)))
+                .contains(PLANNED.plusSeconds(3));
+    }
+
+    @Test
+    void intervalTooLargeToComputeGivesNoNextRun() {
+        assertThat(trigger.nextRun(Map.of("every", "PT9223372036854775807S"), PLANNED, PLANNED))
+                .isEmpty();
+        assertThat(trigger.nextRun(Map.of("every", "PT1000000000000000H"), PLANNED, PLANNED))
+                .isEmpty();
+    }
+
+    @Test
+    void validateReportsTheProblemOfTheInterval() {
+        assertThat(trigger.validate(Map.of())).containsExactly("every is required");
+        assertThat(trigger.validate(Map.of("every", "hourly")))
+                .containsExactly("every must be an ISO-8601 duration, such as PT1H");
+        assertThat(trigger.validate(Map.of("every", "PT0.5S"))).containsExactly("every must be at least PT1S");
+        assertThat(trigger.validate(Map.of("every", "-PT1H"))).containsExactly("every must be at least PT1S");
+        assertThat(trigger.validate(Map.of("every", "PT1000000000000000H"))).containsExactly("every is too long");
+    }
+
+    @Test
+    void validateAcceptsAnIntervalOfAtLeastTheMinimum() {
+        assertThat(trigger.validate(Map.of("every", "PT1S"))).isEmpty();
+        assertThat(trigger.validate(Map.of("every", "P1D"))).isEmpty();
     }
 }
