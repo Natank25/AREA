@@ -138,4 +138,19 @@ class WorkflowSchemaTests extends DatabaseTest {
         assertThat(count("SELECT count(*) FROM workflow.nodes WHERE version_id = ?", versionId))
                 .isZero();
     }
+
+    @Test
+    void versionSettingsDefaultToAnEmptyObject() {
+        assertThat(jdbc.queryForObject(
+                        "SELECT settings::text FROM workflow.workflow_versions WHERE id = ?", String.class, versionId))
+                .isEqualTo("{}");
+    }
+
+    @Test
+    void versionSettingsMustBeAnObject() {
+        assertThatThrownBy(() -> jdbc.update(
+                        "INSERT INTO workflow.workflow_versions (workflow_id, version, settings) VALUES (?, 2, '[]')",
+                        workflowId))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
 }
