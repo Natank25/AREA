@@ -63,7 +63,7 @@ class JobWorkerIntegrationTests extends EngineIntegrationTest {
         TestWorkflow workflow = workflow(
                 user(),
                 SubscriptionMode.SCHEDULE,
-                WorkflowSettings.EMPTY,
+                WorkflowSettings.DEFAULTS,
                 trigger("timer.every", "send"),
                 reaction("send", "test.echo", Map.of("at", "{{ trigger.scheduledAt }}"), null));
         Subscription subscription =

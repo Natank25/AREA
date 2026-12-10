@@ -113,7 +113,7 @@ class ExecutionHistoryTests extends EngineIntegrationTest {
         UUID executionId = manualTrigger.fire(owner, workflow.workflowId(), Map.of());
         UUID newVersion = newVersion(
                 workflow.workflowId(),
-                WorkflowSettings.EMPTY,
+                WorkflowSettings.DEFAULTS,
                 trigger("area.manual", "send"),
                 reaction("send", "test.echo", Map.of("v", 2), null));
         runNext();

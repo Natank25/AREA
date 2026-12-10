@@ -85,7 +85,7 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
 
     @Test
     void urgentMailRunsTheFourReactionsOfTheTrueBranch() {
-        Execution execution = runOnce(urgentMailWorkflow(WorkflowSettings.EMPTY), URGENT_MAIL);
+        Execution execution = runOnce(urgentMailWorkflow(WorkflowSettings.DEFAULTS), URGENT_MAIL);
 
         assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.SUCCEEDED);
         assertThat(execution.getStartedAt()).isNotNull();
@@ -106,7 +106,7 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
     @Test
     void otherMailRunsOnlyTheFalseBranch() {
         Execution execution = runOnce(
-                urgentMailWorkflow(WorkflowSettings.EMPTY), Map.of("subject", "Lunch?", "from", "bob@example.com"));
+                urgentMailWorkflow(WorkflowSettings.DEFAULTS), Map.of("subject", "Lunch?", "from", "bob@example.com"));
 
         assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.SUCCEEDED);
         List<ExecutionStep> recorded = stepsOf(execution);
@@ -261,7 +261,7 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
                 intake.accept(workflow.subscriptionId(), "event", Map.of()).orElseThrow();
         newVersion(
                 workflow.workflowId(),
-                WorkflowSettings.EMPTY,
+                WorkflowSettings.DEFAULTS,
                 trigger("area.manual", "send"),
                 reaction("send", "test.echo", Map.of("v", 2), null));
 

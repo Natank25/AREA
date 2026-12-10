@@ -58,7 +58,7 @@ class ManualTriggerTests extends EngineIntegrationTest {
         TestWorkflow disabled = workflow(owner, trigger("area.manual", null));
         setEnabled(disabled.workflowId(), false);
         TestWorkflow scheduled =
-                workflow(owner, SubscriptionMode.SCHEDULE, WorkflowSettings.EMPTY, trigger("timer.every", null));
+                workflow(owner, SubscriptionMode.SCHEDULE, WorkflowSettings.DEFAULTS, trigger("timer.every", null));
 
         assertThatThrownBy(() -> manualTrigger.fire(owner, disabled.workflowId(), Map.of()))
                 .isInstanceOf(WorkflowNotTriggerableException.class)

@@ -6,15 +6,24 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Duration;
 import java.time.Instant;
-import java.util.Map;
 import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.DynamicInsert;
+import org.hibernate.annotations.Generated;
 import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.generator.EventType;
 import org.hibernate.type.SqlTypes;
 
-/** A saved version of a workflow. Never changed after it is saved. */
+/**
+ * A saved version of a workflow. Never changed after it is saved.
+ *
+ * <p>Settings left {@code null} are not inserted, so the database fills in its defaults, and they are
+ * read back after the insert.
+ */
 @Entity
+@DynamicInsert
 @Table(schema = "workflow", name = "workflow_versions")
 public class WorkflowVersion {
 
@@ -28,9 +37,29 @@ public class WorkflowVersion {
     @Column(nullable = false, updatable = false)
     private int version;
 
-    @JdbcTypeCode(SqlTypes.JSON)
+    @Generated(event = EventType.INSERT, writable = true)
+    @JdbcTypeCode(SqlTypes.INTERVAL_SECOND)
     @Column(nullable = false, updatable = false)
-    private Map<String, Object> settings = Map.of();
+    private Duration stepTimeout;
+
+    @Generated(event = EventType.INSERT, writable = true)
+    @JdbcTypeCode(SqlTypes.INTERVAL_SECOND)
+    @Column(nullable = false, updatable = false)
+    private Duration lease;
+
+    @Generated(event = EventType.INSERT, writable = true)
+    @JdbcTypeCode(SqlTypes.INTERVAL_SECOND)
+    @Column(nullable = false, updatable = false)
+    private Duration retryBackoff;
+
+    @Generated(event = EventType.INSERT, writable = true)
+    @Column(nullable = false, updatable = false)
+    private Integer maxAttempts;
+
+    @Generated(event = EventType.INSERT, writable = true)
+    @JdbcTypeCode(SqlTypes.INTERVAL_SECOND)
+    @Column(nullable = false, updatable = false)
+    private Duration scheduleInterval;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
@@ -38,14 +67,20 @@ public class WorkflowVersion {
 
     protected WorkflowVersion() {}
 
+    /** A version with the default settings. */
     public WorkflowVersion(UUID workflowId, int version) {
-        this.workflowId = workflowId;
-        this.version = version;
+        this(workflowId, version, WorkflowSettings.DEFAULTS);
     }
 
+    /** A version with the given settings; {@code null} fields take the database defaults. */
     public WorkflowVersion(UUID workflowId, int version, WorkflowSettings settings) {
-        this(workflowId, version);
-        this.settings = settings.toJson();
+        this.workflowId = workflowId;
+        this.version = version;
+        this.stepTimeout = settings.stepTimeout();
+        this.lease = settings.lease();
+        this.retryBackoff = settings.retryBackoff();
+        this.maxAttempts = settings.maxAttempts();
+        this.scheduleInterval = settings.scheduleInterval();
     }
 
     public UUID getId() {
@@ -60,9 +95,9 @@ public class WorkflowVersion {
         return version;
     }
 
-    /** The settings saved with this version. Missing fields use the server defaults. */
+    /** The settings of this version. Every field is set once the version is saved. */
     public WorkflowSettings getSettings() {
-        return WorkflowSettings.fromJson(settings);
+        return new WorkflowSettings(stepTimeout, lease, retryBackoff, maxAttempts, scheduleInterval);
     }
 
     public Instant getCreatedAt() {

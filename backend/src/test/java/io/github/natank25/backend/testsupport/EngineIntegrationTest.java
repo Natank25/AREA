@@ -85,7 +85,7 @@ public abstract class EngineIntegrationTest {
     }
 
     protected TestWorkflow workflow(UUID ownerId, NodeSpec... specs) {
-        return workflow(ownerId, SubscriptionMode.MANUAL, WorkflowSettings.EMPTY, specs);
+        return workflow(ownerId, SubscriptionMode.MANUAL, WorkflowSettings.DEFAULTS, specs);
     }
 
     /** Saves a new version and makes it the current one. */

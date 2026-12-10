@@ -73,7 +73,7 @@ class WorkflowEntityTests extends DatabaseTest {
     }
 
     @Test
-    void versionSettingsRoundTrip() {
+    void versionSettingsRoundTripAndMissingOnesTakeTheDatabaseDefaults() {
         UUID userId = users.save(new User("settings")).getId();
         Workflow workflow = workflows.save(new Workflow(userId, "Digest"));
         WorkflowSettings settings = new WorkflowSettings(Duration.ofSeconds(10), null, null, 5, Duration.ofDays(1));
@@ -84,7 +84,11 @@ class WorkflowEntityTests extends DatabaseTest {
         nodes.save(Node.step(new NodeId(plainId, "trigger"), NodeKind.TRIGGER, "area.manual", Map.of(), null));
         reload();
 
-        assertThat(versions.findById(versionId).orElseThrow().getSettings()).isEqualTo(settings);
-        assertThat(versions.findById(plainId).orElseThrow().getSettings()).isEqualTo(WorkflowSettings.EMPTY);
+        assertThat(versions.findById(versionId).orElseThrow().getSettings())
+                .isEqualTo(new WorkflowSettings(
+                        Duration.ofSeconds(10), Duration.ofMinutes(2), Duration.ofSeconds(30), 5, Duration.ofDays(1)));
+        assertThat(versions.findById(plainId).orElseThrow().getSettings())
+                .isEqualTo(new WorkflowSettings(
+                        Duration.ofSeconds(30), Duration.ofMinutes(2), Duration.ofSeconds(30), 3, Duration.ofHours(1)));
     }
 }

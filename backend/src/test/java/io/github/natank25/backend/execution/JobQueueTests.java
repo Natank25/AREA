@@ -65,7 +65,7 @@ class JobQueueTests extends EngineIntegrationTest {
 
     @Test
     void lockedRowIsSkippedInsteadOfWaitedFor() throws Exception {
-        queue(workflow(WorkflowSettings.EMPTY), 2);
+        queue(workflow(WorkflowSettings.DEFAULTS), 2);
         CountDownLatch locked = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
         CompletableFuture<UUID> holder = CompletableFuture.supplyAsync(() -> transactions.execute(status -> {
@@ -88,7 +88,7 @@ class JobQueueTests extends EngineIntegrationTest {
 
     @Test
     void concurrentWorkersNeverClaimTheSameJob() throws Exception {
-        queue(workflow(WorkflowSettings.EMPTY), 20);
+        queue(workflow(WorkflowSettings.DEFAULTS), 20);
         Set<UUID> claimed = java.util.concurrent.ConcurrentHashMap.newKeySet();
         List<CompletableFuture<Integer>> workers = IntStream.range(0, 4)
                 .mapToObj(i -> CompletableFuture.supplyAsync(() -> {
@@ -113,7 +113,7 @@ class JobQueueTests extends EngineIntegrationTest {
 
     @Test
     void jobOfAStoppedWorkerIsClaimedAgainAfterItsLease() {
-        queue(workflow(WorkflowSettings.EMPTY), 1);
+        queue(workflow(WorkflowSettings.DEFAULTS), 1);
         ClaimedJob first = queue.claim("worker-a").orElseThrow();
         expireLease(first);
 
@@ -125,7 +125,7 @@ class JobQueueTests extends EngineIntegrationTest {
 
     @Test
     void workerThatLostItsLeaseChangesNothing() {
-        queue(workflow(WorkflowSettings.EMPTY), 1);
+        queue(workflow(WorkflowSettings.DEFAULTS), 1);
         ClaimedJob stale = queue.claim("worker-a").orElseThrow();
         expireLease(stale);
         ClaimedJob current = queue.claim("worker-b").orElseThrow();

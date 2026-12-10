@@ -1,7 +1,7 @@
 package io.github.natank25.backend.execution;
 
-import io.github.natank25.backend.common.AreaProperties;
 import io.github.natank25.backend.workflow.WorkflowSettings;
+import io.github.natank25.backend.workflow.WorkflowVersion;
 import io.github.natank25.backend.workflow.WorkflowVersionRepository;
 import java.time.Duration;
 import java.time.Instant;
@@ -25,17 +25,11 @@ public class JobQueue {
     private final JobRepository jobs;
     private final ExecutionRepository executions;
     private final WorkflowVersionRepository versions;
-    private final AreaProperties properties;
 
-    public JobQueue(
-            JobRepository jobs,
-            ExecutionRepository executions,
-            WorkflowVersionRepository versions,
-            AreaProperties properties) {
+    public JobQueue(JobRepository jobs, ExecutionRepository executions, WorkflowVersionRepository versions) {
         this.jobs = jobs;
         this.executions = executions;
         this.versions = versions;
-        this.properties = properties;
     }
 
     /** Takes the next job that is due, if any. */
@@ -101,11 +95,10 @@ public class JobQueue {
     }
 
     private WorkflowSettings settingsOf(Job job) {
-        WorkflowSettings defaults = properties.getWorkflow().toSettings();
         return executions
                 .findById(job.getExecutionId())
                 .flatMap(execution -> versions.findById(execution.getWorkflowVersionId()))
-                .map(version -> version.getSettings().withDefaults(defaults))
-                .orElse(defaults);
+                .map(WorkflowVersion::getSettings)
+                .orElseThrow();
     }
 }

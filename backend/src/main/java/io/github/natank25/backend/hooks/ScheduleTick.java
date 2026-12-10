@@ -1,13 +1,12 @@
 package io.github.natank25.backend.hooks;
 
-import io.github.natank25.backend.common.AreaProperties;
 import io.github.natank25.backend.workflow.Workflow;
 import io.github.natank25.backend.workflow.WorkflowRepository;
-import io.github.natank25.backend.workflow.WorkflowSettings;
 import io.github.natank25.backend.workflow.WorkflowVersionRepository;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
+import java.util.Optional;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,19 +23,16 @@ public class ScheduleTick {
     private final WorkflowRepository workflows;
     private final WorkflowVersionRepository versions;
     private final OccurrenceIntake intake;
-    private final AreaProperties properties;
 
     public ScheduleTick(
             SubscriptionRepository subscriptions,
             WorkflowRepository workflows,
             WorkflowVersionRepository versions,
-            OccurrenceIntake intake,
-            AreaProperties properties) {
+            OccurrenceIntake intake) {
         this.subscriptions = subscriptions;
         this.workflows = workflows;
         this.versions = versions;
         this.intake = intake;
-        this.properties = properties;
     }
 
     /**
@@ -64,7 +60,9 @@ public class ScheduleTick {
                 subscription.getId(),
                 scheduledAt.toString(),
                 Map.of("scheduledAt", scheduledAt.toString(), "firedAt", now.toString()));
-        subscription.setNextRunAt(nextRun(scheduledAt, intervalOf(subscription), now));
+        subscription.setNextRunAt(intervalOf(subscription)
+                .map(interval -> nextRun(scheduledAt, interval, now))
+                .orElse(null));
     }
 
     /** The first slot after {@code now}: runs missed while no worker was up are skipped. */
@@ -73,14 +71,12 @@ public class ScheduleTick {
         return scheduledAt.plus(interval.multipliedBy(missed + 1));
     }
 
-    private Duration intervalOf(Subscription subscription) {
-        WorkflowSettings defaults = properties.getWorkflow().toSettings();
+    /** The interval of the current version; empty when the workflow has no version, which stops it. */
+    private Optional<Duration> intervalOf(Subscription subscription) {
         return workflows
                 .findById(subscription.getWorkflowId())
                 .map(Workflow::getCurrentVersionId)
                 .flatMap(versions::findById)
-                .map(version -> version.getSettings().withDefaults(defaults))
-                .orElse(defaults)
-                .scheduleInterval();
+                .map(version -> version.getSettings().scheduleInterval());
     }
 }
