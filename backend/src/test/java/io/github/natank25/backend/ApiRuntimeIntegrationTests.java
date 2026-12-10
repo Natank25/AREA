@@ -12,6 +12,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "management.server.port=0")
 @ActiveProfiles("api")
@@ -35,10 +36,26 @@ class ApiRuntimeIntegrationTests {
     }
 
     @Test
-    void openApiAndSwaggerUiAreAvailable() throws Exception {
-        assertThat(get("local.server.port", "/v3/api-docs").statusCode()).isEqualTo(200);
+    void openApiAndSwaggerUiAreServedUnderApiPrefix() throws Exception {
+        assertThat(get("local.server.port", "/api/openapi.json").statusCode()).isEqualTo(200);
+
+        HttpResponse<String> docs = get("local.server.port", "/api/docs");
+        assertThat(docs.statusCode()).isEqualTo(302);
+        String swaggerUi = docs.headers().firstValue("Location").orElseThrow();
+        assertThat(swaggerUi).startsWith("/api/");
+        assertThat(get("local.server.port", swaggerUi).statusCode()).isEqualTo(200);
+
+        HttpResponse<String> swaggerConfig = get("local.server.port", "/api/openapi.json/swagger-config");
+        assertThat(swaggerConfig.statusCode()).isEqualTo(200);
+        assertThat(JsonMapper.shared().readTree(swaggerConfig.body()).get("url").asString())
+                .isEqualTo("/api/openapi.json");
+    }
+
+    @Test
+    void legacyOpenApiAndSwaggerUiPathsAreNotServed() throws Exception {
+        assertThat(get("local.server.port", "/v3/api-docs").statusCode()).isEqualTo(404);
         assertThat(get("local.server.port", "/swagger-ui/index.html").statusCode())
-                .isEqualTo(200);
+                .isEqualTo(404);
     }
 
     @Test

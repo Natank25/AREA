@@ -48,7 +48,10 @@ class WorkerRuntimeIntegrationTests {
         Set<String> mappedPaths = handlerMapping.getHandlerMethods().keySet().stream()
                 .flatMap(mapping -> mapping.getPatternValues().stream())
                 .collect(Collectors.toSet());
-        assertThat(mappedPaths).noneMatch(path -> path.startsWith("/v3/api-docs") || path.startsWith("/swagger-ui"));
+        assertThat(mappedPaths)
+                .noneMatch(path -> path.startsWith("/api/openapi.json")
+                        || path.startsWith("/api/docs")
+                        || path.startsWith("/api/swagger-ui"));
     }
 
     @Test
