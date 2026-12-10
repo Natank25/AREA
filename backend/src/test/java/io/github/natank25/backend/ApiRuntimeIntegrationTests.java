@@ -82,7 +82,7 @@ class ApiRuntimeIntegrationTests {
     @Test
     void openApiDocumentsPingMediaTypesAndSchemas() throws Exception {
         JsonNode docs = JsonMapper.shared()
-                .readTree(get("local.server.port", "/v3/api-docs").body());
+                .readTree(get("local.server.port", "/api/openapi.json").body());
         JsonNode responses = docs.at("/paths/~1api~1v1~1ping/get/responses");
 
         assertThat(responses.at("/200/content/application~1json/schema/$ref").asString())
