@@ -1,0 +1,303 @@
+package io.github.natank25.backend.execution;
+
+import static io.github.natank25.backend.testsupport.EngineIntegrationTest.NodeSpec.condition;
+import static io.github.natank25.backend.testsupport.EngineIntegrationTest.NodeSpec.reaction;
+import static io.github.natank25.backend.testsupport.EngineIntegrationTest.NodeSpec.trigger;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.tuple;
+
+import io.github.natank25.backend.connectors.area.ContainsCondition;
+import io.github.natank25.backend.hooks.OccurrenceIntake;
+import io.github.natank25.backend.hooks.SubscriptionMode;
+import io.github.natank25.backend.testsupport.EngineIntegrationTest;
+import io.github.natank25.backend.testsupport.FakeRunners;
+import io.github.natank25.backend.workflow.WorkflowSettings;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.annotation.Import;
+
+@Import(FakeRunners.class)
+class ExecutionRunnerTests extends EngineIntegrationTest {
+
+    private static final Map<String, Object> URGENT_MAIL =
+            Map.of("subject", "URGENT: server down", "from", "ops@example.com");
+
+    @Autowired
+    private OccurrenceIntake intake;
+
+    @Autowired
+    private JobQueue queue;
+
+    @Autowired
+    private ExecutionRunner runner;
+
+    @Autowired
+    private ExecutionRepository executions;
+
+    @Autowired
+    private ExecutionStepRepository steps;
+
+    @Autowired
+    private JobRepository jobs;
+
+    @BeforeEach
+    void resetRunners() {
+        FakeRunners.reset();
+    }
+
+    /** The urgent-mail workflow of docs/product-scope.md: four reactions when urgent, one otherwise. */
+    private TestWorkflow urgentMailWorkflow(WorkflowSettings settings) {
+        return workflow(
+                user(),
+                SubscriptionMode.MANUAL,
+                settings,
+                trigger("area.manual", "check"),
+                condition(
+                        "check",
+                        ContainsCondition.TYPE_KEY,
+                        Map.of("value", "{{ trigger.subject }}", "contains", "urgent"),
+                        "issue",
+                        "ack_only"),
+                reaction("issue", "test.echo", Map.of("title", "{{ trigger.subject }}", "number", 42), "notify"),
+                reaction("notify", "test.echo", Map.of("text", "Issue #{{ issue.number }} opened"), "ack"),
+                reaction("ack", "test.echo", Map.of("to", "{{ trigger.from }}"), "calendar"),
+                reaction("calendar", "test.echo", Map.of("title", "Follow up {{ issue.title }}"), null),
+                reaction("ack_only", "test.echo", Map.of("to", "{{ trigger.from }}"), null));
+    }
+
+    private Execution runOnce(TestWorkflow workflow, Map<String, Object> payload) {
+        UUID executionId = intake.accept(
+                        workflow.subscriptionId(), UUID.randomUUID().toString(), payload)
+                .orElseThrow();
+        runner.run(queue.claim("worker-test").orElseThrow());
+        return executions.findById(executionId).orElseThrow();
+    }
+
+    private List<ExecutionStep> stepsOf(Execution execution) {
+        return steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(execution.getId());
+    }
+
+    @Test
+    void urgentMailRunsTheFourReactionsOfTheTrueBranch() {
+        Execution execution = runOnce(urgentMailWorkflow(WorkflowSettings.EMPTY), URGENT_MAIL);
+
+        assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.SUCCEEDED);
+        assertThat(execution.getStartedAt()).isNotNull();
+        assertThat(execution.getFinishedAt()).isNotNull();
+        List<ExecutionStep> recorded = stepsOf(execution);
+        assertThat(recorded)
+                .extracting(ExecutionStep::getNodeKey)
+                .containsExactly("trigger", "check", "issue", "notify", "ack", "calendar");
+        assertThat(recorded).allMatch(step -> step.getStatus() == StepStatus.SUCCEEDED);
+        assertThat(recorded.get(0).getOutput()).isEqualTo(URGENT_MAIL);
+        assertThat(recorded.get(1).getConditionResult()).isTrue();
+        assertThat(recorded.get(3).getInput()).containsEntry("text", "Issue #42 opened");
+        assertThat(recorded.get(5).getInput()).containsEntry("title", "Follow up URGENT: server down");
+        assertThat(jobs.findByExecutionId(execution.getId()).orElseThrow().getStatus())
+                .isEqualTo(JobStatus.DONE);
+    }
+
+    @Test
+    void otherMailRunsOnlyTheFalseBranch() {
+        Execution execution = runOnce(
+                urgentMailWorkflow(WorkflowSettings.EMPTY), Map.of("subject", "Lunch?", "from", "bob@example.com"));
+
+        assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.SUCCEEDED);
+        List<ExecutionStep> recorded = stepsOf(execution);
+        assertThat(recorded).extracting(ExecutionStep::getNodeKey).containsExactly("trigger", "check", "ack_only");
+        assertThat(recorded.get(1).getConditionResult()).isFalse();
+        assertThat(recorded.get(2).getOutput()).containsEntry("to", "bob@example.com");
+    }
+
+    @Test
+    void emptyBranchEndsTheExecutionAsSucceeded() {
+        TestWorkflow workflow = workflow(
+                user(),
+                trigger("area.manual", "check"),
+                condition(
+                        "check",
+                        ContainsCondition.TYPE_KEY,
+                        Map.of("value", "{{ trigger.subject }}", "contains", "urgent"),
+                        null,
+                        null));
+
+        Execution execution = runOnce(workflow, Map.of("subject", "urgent"));
+
+        assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.SUCCEEDED);
+        assertThat(stepsOf(execution))
+                .extracting(ExecutionStep::getConditionResult)
+                .containsExactly(null, true);
+    }
+
+    @Test
+    void failingReactionFailsTheExecutionWithItsError() {
+        TestWorkflow workflow = workflow(
+                user(),
+                trigger("area.manual", "first"),
+                reaction("first", "test.fail", Map.of(), "second"),
+                reaction("second", "test.echo", Map.of(), null));
+
+        Execution execution = runOnce(workflow, Map.of());
+
+        assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.FAILED);
+        assertThat(execution.getError()).isEqualTo("first: Service refused the request");
+        assertThat(stepsOf(execution))
+                .extracting(ExecutionStep::getNodeKey, ExecutionStep::getStatus, ExecutionStep::getError)
+                .containsExactly(
+                        tuple("trigger", StepStatus.SUCCEEDED, null),
+                        tuple("first", StepStatus.FAILED, "Service refused the request"));
+        assertThat(jobs.findByExecutionId(execution.getId()).orElseThrow().getStatus())
+                .isEqualTo(JobStatus.FAILED);
+    }
+
+    @Test
+    void missingReferenceFailsWithoutRetry() {
+        TestWorkflow workflow = workflow(
+                user(),
+                trigger("area.manual", "send"),
+                reaction("send", "test.echo", Map.of("to", "{{ trigger.from }}"), null));
+
+        Execution execution = runOnce(workflow, Map.of());
+
+        assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.FAILED);
+        assertThat(execution.getError()).isEqualTo("send: No value for {{ trigger.from }}");
+        assertThat(FakeRunners.CALLS).isEmpty();
+    }
+
+    @Test
+    void unknownReactionTypeFailsTheExecution() {
+        TestWorkflow workflow =
+                workflow(user(), trigger("area.manual", "send"), reaction("send", "test.nope", Map.of(), null));
+
+        Execution execution = runOnce(workflow, Map.of());
+
+        assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.FAILED);
+        assertThat(execution.getError()).isEqualTo("send: Unknown reaction type test.nope");
+    }
+
+    @Test
+    void slowReactionTimesOutWithTheWorkflowStepTimeout() {
+        TestWorkflow workflow = workflow(
+                user(),
+                SubscriptionMode.MANUAL,
+                new WorkflowSettings(Duration.ofMillis(200), null, null, 1, null),
+                trigger("area.manual", "slow"),
+                reaction("slow", "test.slow", Map.of("millis", 5000), null));
+
+        Instant start = Instant.now();
+        Execution execution = runOnce(workflow, Map.of());
+
+        assertThat(Duration.between(start, Instant.now())).isLessThan(Duration.ofSeconds(4));
+        assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.FAILED);
+        assertThat(execution.getError()).isEqualTo("slow: Timed out after PT0.2S");
+    }
+
+    @Test
+    void retryableFailureIsRetriedWithoutRepeatingSucceededSteps() {
+        TestWorkflow workflow = workflow(
+                user(),
+                SubscriptionMode.MANUAL,
+                new WorkflowSettings(null, null, Duration.ofMillis(1), 3, null),
+                trigger("area.manual", "first"),
+                reaction("first", "test.echo", Map.of("n", 1), "flaky"),
+                reaction("flaky", "test.flaky", Map.of("failures", 1), null));
+        UUID executionId =
+                intake.accept(workflow.subscriptionId(), "event", Map.of()).orElseThrow();
+
+        runner.run(queue.claim("worker-test").orElseThrow());
+        assertThat(executions.findById(executionId).orElseThrow().getStatus()).isEqualTo(ExecutionStatus.RUNNING);
+        assertThat(jobs.findByExecutionId(executionId).orElseThrow().getStatus())
+                .isEqualTo(JobStatus.PENDING);
+
+        makeDue(executionId);
+        ClaimedJob retry = queue.claim("worker-test").orElseThrow();
+        assertThat(retry.attempt()).isEqualTo(2);
+        runner.run(retry);
+
+        Execution execution = executions.findById(executionId).orElseThrow();
+        assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.SUCCEEDED);
+        assertThat(steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(executionId))
+                .extracting(ExecutionStep::getNodeKey, ExecutionStep::getAttempt, ExecutionStep::getStatus)
+                .containsExactly(
+                        tuple("trigger", 1, StepStatus.SUCCEEDED),
+                        tuple("first", 1, StepStatus.SUCCEEDED),
+                        tuple("flaky", 1, StepStatus.FAILED),
+                        tuple("flaky", 2, StepStatus.SUCCEEDED));
+        assertThat(FakeRunners.CALLS).extracting(call -> call.nodeKey()).containsExactly("first", "flaky", "flaky");
+    }
+
+    @Test
+    void lastAttemptFailsTheExecution() {
+        TestWorkflow workflow = workflow(
+                user(),
+                SubscriptionMode.MANUAL,
+                new WorkflowSettings(null, null, Duration.ofMillis(1), 2, null),
+                trigger("area.manual", "flaky"),
+                reaction("flaky", "test.flaky", Map.of("failures", 5), null));
+        UUID executionId =
+                intake.accept(workflow.subscriptionId(), "event", Map.of()).orElseThrow();
+
+        runner.run(queue.claim("worker-test").orElseThrow());
+        makeDue(executionId);
+        runner.run(queue.claim("worker-test").orElseThrow());
+
+        Execution execution = executions.findById(executionId).orElseThrow();
+        assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.FAILED);
+        assertThat(execution.getError()).isEqualTo("flaky: Service unavailable");
+        assertThat(FakeRunners.FLAKY_CALLS.get()).isEqualTo(2);
+    }
+
+    @Test
+    void runUsesTheVersionItWasCreatedWith() {
+        TestWorkflow workflow =
+                workflow(user(), trigger("area.manual", "send"), reaction("send", "test.echo", Map.of("v", 1), null));
+        UUID executionId =
+                intake.accept(workflow.subscriptionId(), "event", Map.of()).orElseThrow();
+        newVersion(
+                workflow.workflowId(),
+                WorkflowSettings.EMPTY,
+                trigger("area.manual", "send"),
+                reaction("send", "test.echo", Map.of("v", 2), null));
+
+        runner.run(queue.claim("worker-test").orElseThrow());
+
+        assertThat(executions.findById(executionId).orElseThrow().getWorkflowVersionId())
+                .isEqualTo(workflow.versionId());
+        assertThat(FakeRunners.CALLS)
+                .singleElement()
+                .satisfies(call -> assertThat(call.config()).containsEntry("v", 1));
+    }
+
+    @Test
+    void stepsLeftRunningByAStoppedWorkerAreMarkedFailedOnRetry() {
+        TestWorkflow workflow =
+                workflow(user(), trigger("area.manual", "send"), reaction("send", "test.echo", Map.of(), null));
+        UUID executionId =
+                intake.accept(workflow.subscriptionId(), "event", Map.of()).orElseThrow();
+        ClaimedJob crashed = queue.claim("worker-a").orElseThrow();
+        steps.save(new ExecutionStep(executionId, "send", crashed.attempt()));
+        Job job = jobs.findById(crashed.jobId()).orElseThrow();
+        job.setLockedUntil(Instant.now().minusSeconds(1));
+        jobs.save(job);
+
+        runner.run(queue.claim("worker-b").orElseThrow());
+
+        assertThat(executions.findById(executionId).orElseThrow().getStatus()).isEqualTo(ExecutionStatus.SUCCEEDED);
+        assertThat(steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(executionId))
+                .filteredOn(step -> step.getNodeKey().equals("send"))
+                .extracting(ExecutionStep::getAttempt, ExecutionStep::getStatus)
+                .containsExactlyInAnyOrder(tuple(1, StepStatus.FAILED), tuple(2, StepStatus.SUCCEEDED));
+    }
+
+    private void makeDue(UUID executionId) {
+        Job job = jobs.findByExecutionId(executionId).orElseThrow();
+        job.setAvailableAt(Instant.now().minusSeconds(1));
+        jobs.save(job);
+    }
+}
