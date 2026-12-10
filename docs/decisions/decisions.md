@@ -32,7 +32,7 @@ project's selection documents.
 | D11 | Additional features | Selected from the catalogue | List recorded in `docs/feature-selection.md` |
 | D12 | Authentication and service access | Requirement | Local authentication, OIDC and delegated service access |
 | D13 | Build and run | Requirement | Reproducible build with Docker Compose |
-| D14 | Work queue technology | Open | Worker architecture is confirmed, queue mechanism is not |
+| D14 | Work queue technology | Implemented (#92), to confirm with the team | PostgreSQL `execution.jobs` table, `SKIP LOCKED` claims, leases, bounded retries |
 | D15 | Git branch and review policy | Adopted | Required GitHub Actions workflows must pass, one approval into `dev`, three from `dev` into `main` |
 | D16 | Service integration | Proposed | Server-side connectors; hook worker detects events and executor invokes reactions |
 
@@ -293,12 +293,30 @@ container per module is not required.
 
 ## D14. Work queue technology
 
-**Status: open.**
+**Status: implemented in #92, to confirm with the team.**
 
-The architecture decision includes workers but does not select Redis, a SQL-backed
-queue or a job library. The choice must fit PostgreSQL, recovery after failure,
-deduplication and the demonstration requirements. Do not treat the
-PostgreSQL-backed queue in old documents as a decision.
+The queue is the `execution.jobs` table (meeting of 07/12). Issue #92 implements
+this policy:
+
+- A worker claims one due job with `SELECT ... FOR UPDATE SKIP LOCKED`, so two
+  workers never take the same job and a locked row is skipped instead of waited
+  for.
+- The claim sets `locked_by` and `locked_until` (the lease). The worker extends the
+  lease after each step. A job whose lease expired, because its worker stopped, is
+  claimed again: a restart does not lose accepted work.
+- Every later change of the job checks that the worker still holds it, so a worker
+  that lost its lease changes nothing.
+- A retryable step failure (timeout, unavailable service) puts the job back after
+  `retryBackoff * 2^(attempt - 1)`, until `maxAttempts`. Other failures end the
+  execution as failed at once.
+- A retry reuses the steps that already succeeded and does not run them again. A
+  reaction interrupted after its side effect but before its step was saved can
+  still run twice: reactions with side effects should be idempotent where the
+  service allows it.
+- The lease, backoff, attempt limit, step timeout and schedule interval are
+  per-workflow settings, saved with each version (`workflow_versions.settings`).
+  Missing values use the server defaults `area.workflow.*`. The poll interval and
+  concurrency of a worker are process settings (`area.worker.*`).
 
 ## D15. Git branch and review policy
 
