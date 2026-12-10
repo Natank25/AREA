@@ -137,7 +137,11 @@ public abstract class EngineIntegrationTest {
             String whenFalse) {
 
         public static NodeSpec trigger(String typeKey, String next) {
-            return new NodeSpec("trigger", NodeKind.TRIGGER, typeKey, Map.of(), next, null, null);
+            return trigger(typeKey, Map.of(), next);
+        }
+
+        public static NodeSpec trigger(String typeKey, Map<String, Object> config, String next) {
+            return new NodeSpec("trigger", NodeKind.TRIGGER, typeKey, config, next, null, null);
         }
 
         public static NodeSpec reaction(String key, String typeKey, Map<String, Object> config, String next) {

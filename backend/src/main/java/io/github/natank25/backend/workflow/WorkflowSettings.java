@@ -12,13 +12,11 @@ import java.util.List;
  * @param lease how long a worker holds a job before another worker may take it over (default 2 min)
  * @param retryBackoff delay before the first retry, doubled for each later retry (default 30 s)
  * @param maxAttempts number of times a job is run before the execution fails (default 3)
- * @param scheduleInterval time between two runs of a scheduled trigger (default 1 h)
  */
-public record WorkflowSettings(
-        Duration stepTimeout, Duration lease, Duration retryBackoff, Integer maxAttempts, Duration scheduleInterval) {
+public record WorkflowSettings(Duration stepTimeout, Duration lease, Duration retryBackoff, Integer maxAttempts) {
 
     /** Every field left to the database default. */
-    public static final WorkflowSettings DEFAULTS = new WorkflowSettings(null, null, null, null, null);
+    public static final WorkflowSettings DEFAULTS = new WorkflowSettings(null, null, null, null);
 
     /** Lists the problems of these settings, one message per field. Empty when they are valid. */
     public List<String> validate() {
@@ -26,7 +24,6 @@ public record WorkflowSettings(
         requirePositive(errors, "stepTimeout", stepTimeout);
         requirePositive(errors, "lease", lease);
         requirePositive(errors, "retryBackoff", retryBackoff);
-        requirePositive(errors, "scheduleInterval", scheduleInterval);
         if (maxAttempts != null && maxAttempts < 1) {
             errors.add("maxAttempts must be at least 1");
         }

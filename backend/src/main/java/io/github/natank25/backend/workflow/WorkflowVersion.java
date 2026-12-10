@@ -56,11 +56,6 @@ public class WorkflowVersion {
     @Column(nullable = false, updatable = false)
     private Integer maxAttempts;
 
-    @Generated(event = EventType.INSERT, writable = true)
-    @JdbcTypeCode(SqlTypes.INTERVAL_SECOND)
-    @Column(nullable = false, updatable = false)
-    private Duration scheduleInterval;
-
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -80,7 +75,6 @@ public class WorkflowVersion {
         this.lease = settings.lease();
         this.retryBackoff = settings.retryBackoff();
         this.maxAttempts = settings.maxAttempts();
-        this.scheduleInterval = settings.scheduleInterval();
     }
 
     public UUID getId() {
@@ -97,7 +91,7 @@ public class WorkflowVersion {
 
     /** The settings of this version. Every field is set once the version is saved. */
     public WorkflowSettings getSettings() {
-        return new WorkflowSettings(stepTimeout, lease, retryBackoff, maxAttempts, scheduleInterval);
+        return new WorkflowSettings(stepTimeout, lease, retryBackoff, maxAttempts);
     }
 
     public Instant getCreatedAt() {

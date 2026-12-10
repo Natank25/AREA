@@ -76,7 +76,7 @@ class WorkflowEntityTests extends DatabaseTest {
     void versionSettingsRoundTripAndMissingOnesTakeTheDatabaseDefaults() {
         UUID userId = users.save(new User("settings")).getId();
         Workflow workflow = workflows.save(new Workflow(userId, "Digest"));
-        WorkflowSettings settings = new WorkflowSettings(Duration.ofSeconds(10), null, null, 5, Duration.ofDays(1));
+        WorkflowSettings settings = new WorkflowSettings(Duration.ofSeconds(10), null, null, 5);
         UUID versionId = versions.save(new WorkflowVersion(workflow.getId(), 1, settings))
                 .getId();
         UUID plainId = versions.save(new WorkflowVersion(workflow.getId(), 2)).getId();
@@ -85,10 +85,10 @@ class WorkflowEntityTests extends DatabaseTest {
         reload();
 
         assertThat(versions.findById(versionId).orElseThrow().getSettings())
-                .isEqualTo(new WorkflowSettings(
-                        Duration.ofSeconds(10), Duration.ofMinutes(2), Duration.ofSeconds(30), 5, Duration.ofDays(1)));
+                .isEqualTo(
+                        new WorkflowSettings(Duration.ofSeconds(10), Duration.ofMinutes(2), Duration.ofSeconds(30), 5));
         assertThat(versions.findById(plainId).orElseThrow().getSettings())
-                .isEqualTo(new WorkflowSettings(
-                        Duration.ofSeconds(30), Duration.ofMinutes(2), Duration.ofSeconds(30), 3, Duration.ofHours(1)));
+                .isEqualTo(
+                        new WorkflowSettings(Duration.ofSeconds(30), Duration.ofMinutes(2), Duration.ofSeconds(30), 3));
     }
 }

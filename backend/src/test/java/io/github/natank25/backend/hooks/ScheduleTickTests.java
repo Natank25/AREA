@@ -9,6 +9,7 @@ import io.github.natank25.backend.workflow.WorkflowSettings;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -24,8 +25,8 @@ class ScheduleTickTests extends EngineIntegrationTest {
         TestWorkflow workflow = workflow(
                 user(),
                 SubscriptionMode.SCHEDULE,
-                new WorkflowSettings(null, null, null, null, Duration.ofHours(1)),
-                trigger("timer.every", null));
+                WorkflowSettings.DEFAULTS,
+                trigger("timer.every", Map.of("every", "PT1H"), null));
         setNextRunAt(workflow, nextRunAt);
         return workflow;
     }
@@ -75,14 +76,19 @@ class ScheduleTickTests extends EngineIntegrationTest {
     }
 
     @Test
-    void missedRunsAreSkipped() {
-        Instant scheduled = Instant.parse("2026-01-01T00:00:00Z");
-        Instant now = Instant.parse("2026-01-01T05:30:00Z");
+    void scheduleWithAnInvalidTriggerConfigStops() {
+        Instant due = Instant.now().minusSeconds(5).truncatedTo(ChronoUnit.MICROS);
+        TestWorkflow workflow = workflow(
+                user(),
+                SubscriptionMode.SCHEDULE,
+                WorkflowSettings.DEFAULTS,
+                trigger("timer.every", Map.of("every", "soon"), null));
+        setNextRunAt(workflow, due);
 
-        assertThat(ScheduleTick.nextRun(scheduled, Duration.ofHours(1), now))
-                .isEqualTo(Instant.parse("2026-01-01T06:00:00Z"));
-        assertThat(ScheduleTick.nextRun(scheduled, Duration.ofHours(1), scheduled))
-                .isEqualTo(Instant.parse("2026-01-01T01:00:00Z"));
+        assertThat(tick.fireNext()).isTrue();
+
+        assertThat(executionsOf(workflow)).isEqualTo(1);
+        assertThat(nextRunAt(workflow)).isNull();
     }
 
     private void setNextRunAt(TestWorkflow workflow, Instant nextRunAt) {

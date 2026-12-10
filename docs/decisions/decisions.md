@@ -313,7 +313,7 @@ this policy:
   reaction interrupted after its side effect but before its step was saved can
   still run twice: reactions with side effects should be idempotent where the
   service allows it.
-- The lease, backoff, attempt limit, step timeout and schedule interval are
+- The lease, backoff, attempt limit and step timeout are
   per-workflow settings, saved as columns of each version. A value left out when
   saving takes the database default (`V3__workflow_settings.sql`). The poll interval and
   concurrency of a worker are process settings (`area.worker.*`).

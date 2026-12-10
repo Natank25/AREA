@@ -144,16 +144,14 @@ class WorkflowSchemaTests extends DatabaseTest {
     void versionSettingsHaveDatabaseDefaults() {
         assertThat(jdbc.queryForMap("""
             SELECT step_timeout::text AS step_timeout, lease::text AS lease,
-                   retry_backoff::text AS retry_backoff, max_attempts,
-                   schedule_interval::text AS schedule_interval
+                   retry_backoff::text AS retry_backoff, max_attempts
             FROM workflow.workflow_versions WHERE id = ?
             """, versionId))
                 .containsExactly(
                         Map.entry("step_timeout", "00:00:30"),
                         Map.entry("lease", "00:02:00"),
                         Map.entry("retry_backoff", "00:00:30"),
-                        Map.entry("max_attempts", 3),
-                        Map.entry("schedule_interval", "01:00:00"));
+                        Map.entry("max_attempts", 3));
     }
 
     @Test

@@ -9,8 +9,7 @@ class WorkflowSettingsTests {
 
     @Test
     void validateReportsEachInvalidField() {
-        WorkflowSettings settings =
-                new WorkflowSettings(Duration.ZERO, Duration.ofSeconds(-1), null, 0, Duration.ofMinutes(1));
+        WorkflowSettings settings = new WorkflowSettings(Duration.ZERO, Duration.ofSeconds(-1), null, 0);
 
         assertThat(settings.validate())
                 .containsExactly(
@@ -20,12 +19,7 @@ class WorkflowSettingsTests {
     @Test
     void defaultsAndPositiveValuesAreValid() {
         assertThat(WorkflowSettings.DEFAULTS.validate()).isEmpty();
-        assertThat(new WorkflowSettings(
-                                Duration.ofSeconds(1),
-                                Duration.ofMinutes(1),
-                                Duration.ofSeconds(1),
-                                1,
-                                Duration.ofDays(1))
+        assertThat(new WorkflowSettings(Duration.ofSeconds(1), Duration.ofMinutes(1), Duration.ofSeconds(1), 1)
                         .validate())
                 .isEmpty();
     }

@@ -28,7 +28,7 @@ Exactly one runtime profile (`api` or `worker`) must be active. A custom profile
 
 - Virtual threads are enabled with `spring.threads.virtual.enabled=true`.
 - The effective scheduler concurrency limit is `spring.task.scheduling.simple.concurrency-limit=8`; `spring.task.scheduling.pool.size` does not configure the virtual-thread scheduler.
-- The worker polls the job queue every `area.worker.poll-interval` (default `PT1S`) and runs up to `area.worker.concurrency` jobs at once (default `4`). It also fires the scheduled triggers that are due. Per-workflow settings (step timeout, lease, retries, schedule interval) are columns of `workflow.workflow_versions` with database defaults.
+- The worker polls the job queue every `area.worker.poll-interval` (default `PT1S`) and runs up to `area.worker.concurrency` jobs at once (default `4`). It also fires the scheduled triggers that are due; each `ScheduledTrigger` (such as `timer.every`) computes its next run from its node config. Per-workflow settings (step timeout, lease, retries) are columns of `workflow.workflow_versions` with database defaults.
 - The management server listens separately on port `8081` and exposes health and info; liveness and readiness probes are enabled. The worker's main application port must remain internal and unpublished in deployments; publish only the management port for health checks.
 - Flyway runs only in the `api` profile. The worker validates the schema at startup, so it must start after the API has applied the migrations (Compose waits for the API to be healthy).
 - The API profile enables OpenAPI and Swagger UI. The worker disables both documentation endpoints and retains Spring Security's default behavior.

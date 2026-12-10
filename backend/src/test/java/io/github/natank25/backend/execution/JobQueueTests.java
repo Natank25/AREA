@@ -47,7 +47,7 @@ class JobQueueTests extends EngineIntegrationTest {
 
     @Test
     void claimLocksTheJobForTheLeaseOfTheWorkflow() {
-        TestWorkflow workflow = workflow(new WorkflowSettings(null, Duration.ofMinutes(7), null, null, null));
+        TestWorkflow workflow = workflow(new WorkflowSettings(null, Duration.ofMinutes(7), null, null));
         UUID executionId = queue(workflow, 1).getFirst();
 
         ClaimedJob claimed = queue.claim("worker-a").orElseThrow();
@@ -139,7 +139,7 @@ class JobQueueTests extends EngineIntegrationTest {
 
     @Test
     void retryPutsTheJobBackAfterTheBackoff() {
-        queue(workflow(new WorkflowSettings(null, null, Duration.ofMinutes(1), null, null)), 1);
+        queue(workflow(new WorkflowSettings(null, null, Duration.ofMinutes(1), null)), 1);
         ClaimedJob claimed = queue.claim("worker-a").orElseThrow();
 
         assertThat(queue.retryLater(claimed)).isTrue();

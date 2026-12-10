@@ -26,7 +26,7 @@ Exceptions:
 | `catalog` | `services` | Enabled or disabled state of each service (`timer`, `area`, `google`). Triggers and reactions are defined in code. |
 | `connections` | `service_connections` | A user's access to a service. Tokens are `bytea`, encrypted by the application. One per user and service. |
 | `workflow` | `workflows` | A user's workflow, its enabled flag and its current version. |
-| | `workflow_versions` | Saved versions, which never change. An execution keeps the version it started with. Its execution settings are columns with database defaults: `step_timeout` (30 s), `lease` (2 min), `retry_backoff` (30 s), `max_attempts` (3) and `schedule_interval` (1 h). A version saved without a value gets the default, so clients always read complete settings. |
+| | `workflow_versions` | Saved versions, which never change. An execution keeps the version it started with. Its execution settings are columns with database defaults: `step_timeout` (30 s), `lease` (2 min), `retry_backoff` (30 s), and `max_attempts` (3). A version saved without a value gets the default, so clients always read complete settings. When a scheduled trigger fires is part of its node `config` (for example `timer.every` with `{"every": "PT1H"}`), not a setting. |
 | | `nodes` | One row per node of a version. See the rules below. |
 | | `templates` | Shareable workflow definitions (ENG-TEMPLATES). |
 | `hooks` | `subscriptions` | What a workflow's trigger listens to: `poll`, `webhook`, `schedule` or `manual`. It holds the polling state and the next run time. |

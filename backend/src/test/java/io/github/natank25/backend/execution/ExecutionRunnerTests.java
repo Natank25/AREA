@@ -186,7 +186,7 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
         TestWorkflow workflow = workflow(
                 user(),
                 SubscriptionMode.MANUAL,
-                new WorkflowSettings(Duration.ofMillis(200), null, null, 1, null),
+                new WorkflowSettings(Duration.ofMillis(200), null, null, 1),
                 trigger("area.manual", "slow"),
                 reaction("slow", "test.slow", Map.of("millis", 5000), null));
 
@@ -203,7 +203,7 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
         TestWorkflow workflow = workflow(
                 user(),
                 SubscriptionMode.MANUAL,
-                new WorkflowSettings(null, null, Duration.ofMillis(1), 3, null),
+                new WorkflowSettings(null, null, Duration.ofMillis(1), 3),
                 trigger("area.manual", "first"),
                 reaction("first", "test.echo", Map.of("n", 1), "flaky"),
                 reaction("flaky", "test.flaky", Map.of("failures", 1), null));
@@ -237,7 +237,7 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
         TestWorkflow workflow = workflow(
                 user(),
                 SubscriptionMode.MANUAL,
-                new WorkflowSettings(null, null, Duration.ofMillis(1), 2, null),
+                new WorkflowSettings(null, null, Duration.ofMillis(1), 2),
                 trigger("area.manual", "flaky"),
                 reaction("flaky", "test.flaky", Map.of("failures", 5), null));
         UUID executionId =
