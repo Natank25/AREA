@@ -1,5 +1,7 @@
 package io.github.natank25.backend.execution;
 
+import io.github.natank25.backend.connectors.ConditionRunner;
+import io.github.natank25.backend.connectors.ReactionRunner;
 import io.github.natank25.backend.connectors.StepContext;
 import io.github.natank25.backend.connectors.StepException;
 import io.github.natank25.backend.hooks.OccurrenceRepository;
@@ -102,56 +104,173 @@ public class ExecutionRunner {
         walk(job, execution);
     }
 
+    /** Everything a run needs, loaded once before the walk. */
+    private record RunState(
+            ClaimedJob job,
+            Execution execution,
+            UUID ownerId,
+            Map<String, Object> payload,
+            Map<String, Node> graph,
+            Map<String, ExecutionStep> succeeded,
+            Map<String, Map<String, Object>> outputs) {
+
+        /** The node the walk starts from, or null when the version has none. */
+        Node trigger() {
+            return graph.values().stream()
+                    .filter(node -> node.getKind() == NodeKind.TRIGGER)
+                    .findFirst()
+                    .orElse(null);
+        }
+    }
+
+    /** What happened at a node: the walk goes on (with the condition result, if any) or stops. */
+    private record StepOutcome(boolean stop, Boolean branch) {
+
+        static final StepOutcome STOP = new StepOutcome(true, null);
+
+        static StepOutcome next(Boolean branch) {
+            return new StepOutcome(false, branch);
+        }
+    }
+
+    /** Follows the path from the trigger until a node has no successor, then marks the run as succeeded. */
     private void walk(ClaimedJob job, Execution execution) {
-        UUID ownerId = ownerOf(execution);
-        Map<String, Object> payload = occurrences
+        RunState run = loadRun(job, execution);
+        Node current = run.trigger();
+        int visited = 0;
+        while (current != null) {
+            if (++visited > run.graph().size()) {
+                fail(job, execution, keyOf(current) + ": the path loops");
+                return;
+            }
+            StepOutcome outcome = visit(run, current);
+            if (outcome.stop()) {
+                return;
+            }
+            current = run.graph().get(successor(current, outcome.branch()));
+        }
+        succeed(job, execution);
+    }
+
+    private RunState loadRun(ClaimedJob job, Execution execution) {
+        Map<String, ExecutionStep> succeeded = succeededSteps(execution.getId());
+        Map<String, Map<String, Object>> outputs = new HashMap<>();
+        succeeded.forEach((key, step) -> outputs.put(key, step.getOutput() == null ? Map.of() : step.getOutput()));
+        return new RunState(
+                job, execution, ownerOf(execution), payloadOf(execution), graphOf(execution), succeeded, outputs);
+    }
+
+    /** The data of the occurrence that started the run: the trigger's output. */
+    private Map<String, Object> payloadOf(Execution execution) {
+        return occurrences
                 .findById(execution.getOccurrenceId())
                 .map(occurrence -> occurrence.getPayload())
                 .orElse(Map.of());
-        Map<String, Node> graph = nodes.findByIdVersionId(execution.getWorkflowVersionId()).stream()
-                .collect(Collectors.toMap(node -> node.getId().getNodeKey(), Function.identity()));
-        Map<String, ExecutionStep> done =
-                steps.findByExecutionIdAndStatus(execution.getId(), StepStatus.SUCCEEDED).stream()
-                        .collect(Collectors.toMap(ExecutionStep::getNodeKey, Function.identity(), (a, b) -> a));
-        Map<String, Map<String, Object>> outputs = new HashMap<>();
-        done.forEach((key, step) -> outputs.put(key, step.getOutput() == null ? Map.of() : step.getOutput()));
+    }
 
-        Node current = graph.values().stream()
-                .filter(node -> node.getKind() == NodeKind.TRIGGER)
-                .findFirst()
-                .orElse(null);
-        int visited = 0;
-        while (current != null) {
-            String key = current.getId().getNodeKey();
-            if (++visited > graph.size()) {
-                fail(job, execution, key + ": the path loops");
-                return;
-            }
-            Boolean branch;
-            ExecutionStep previous = done.get(key);
-            if (previous != null) {
-                branch = previous.getConditionResult();
-            } else {
-                ExecutionStep step = steps.save(new ExecutionStep(execution.getId(), key, job.attempt()));
-                try {
-                    branch = runStep(job, execution, ownerId, current, payload, outputs, step);
-                } catch (StepException e) {
-                    recordFailure(step, e.getMessage());
-                    handleFailure(job, execution, key, e);
-                    return;
-                } catch (RuntimeException e) {
-                    LOG.warn("Step {} of execution {} failed unexpectedly", key, execution.getId(), e);
-                    recordFailure(step, "Unexpected error: " + e.getMessage());
-                    fail(job, execution, key + ": unexpected error");
-                    return;
-                }
-                if (!queue.heartbeat(job)) {
-                    LOG.warn("Worker {} lost job {}, stopping", job.workerId(), job.jobId());
-                    return;
-                }
-            }
-            current = graph.get(successor(current, branch));
+    /** The nodes of the version the run is pinned to, by node key. */
+    private Map<String, Node> graphOf(Execution execution) {
+        return nodes.findByIdVersionId(execution.getWorkflowVersionId()).stream()
+                .collect(Collectors.toMap(ExecutionRunner::keyOf, Function.identity()));
+    }
+
+    /** Steps that succeeded in earlier attempts, by node key. A retry reuses them instead of running them again. */
+    private Map<String, ExecutionStep> succeededSteps(UUID executionId) {
+        return steps.findByExecutionIdAndStatus(executionId, StepStatus.SUCCEEDED).stream()
+                .collect(Collectors.toMap(ExecutionStep::getNodeKey, Function.identity(), (a, b) -> a));
+    }
+
+    /** Reuses the result of a node that succeeded in an earlier attempt, or runs it now. */
+    private StepOutcome visit(RunState run, Node node) {
+        ExecutionStep previous = run.succeeded().get(keyOf(node));
+        if (previous != null) {
+            return StepOutcome.next(previous.getConditionResult());
         }
+        return execute(run, node);
+    }
+
+    /**
+     * Runs a node as a new step of this attempt. Stops the walk when the step fails (the failure is
+     * recorded and the job retried or failed) or when the worker no longer holds the job.
+     */
+    private StepOutcome execute(RunState run, Node node) {
+        String key = keyOf(node);
+        ExecutionStep step = steps.save(
+                new ExecutionStep(run.execution().getId(), key, run.job().attempt()));
+        Boolean branch;
+        try {
+            branch = runStep(run, node, step);
+        } catch (StepException e) {
+            recordFailure(step, e.getMessage());
+            handleFailure(run.job(), run.execution(), key, e);
+            return StepOutcome.STOP;
+        } catch (RuntimeException e) {
+            LOG.warn(
+                    "Step {} of execution {} failed unexpectedly",
+                    key,
+                    run.execution().getId(),
+                    e);
+            recordFailure(step, "Unexpected error: " + e.getMessage());
+            fail(run.job(), run.execution(), key + ": unexpected error");
+            return StepOutcome.STOP;
+        }
+        return keepsLease(run.job()) ? StepOutcome.next(branch) : StepOutcome.STOP;
+    }
+
+    /** Extends the lease after a step. False when another worker took the job over. */
+    private boolean keepsLease(ClaimedJob job) {
+        if (queue.heartbeat(job)) {
+            return true;
+        }
+        LOG.warn("Worker {} lost job {}, stopping", job.workerId(), job.jobId());
+        return false;
+    }
+
+    /** Runs one node and records its result. Returns the condition result, or null for other nodes. */
+    private Boolean runStep(RunState run, Node node, ExecutionStep step) throws StepException {
+        if (node.getKind() == NodeKind.TRIGGER) {
+            recordSuccess(run, step, run.payload());
+            return null;
+        }
+        StepContext context = prepareContext(run, node, step);
+        if (node.getKind() == NodeKind.CONDITION) {
+            boolean branch = evaluateCondition(run, node, context);
+            step.setConditionResult(branch);
+            recordSuccess(run, step, Map.of("result", branch));
+            return branch;
+        }
+        recordSuccess(run, step, runReaction(run, node, context));
+        return null;
+    }
+
+    /** Fills the node's references from earlier outputs and records the result as the step's input. */
+    private StepContext prepareContext(RunState run, Node node, ExecutionStep step) throws StepException {
+        Map<String, Object> config = ReferenceResolver.resolve(node.getConfig(), run.outputs());
+        step.setInput(config);
+        return new StepContext(run.execution().getId(), run.ownerId(), keyOf(node), config);
+    }
+
+    private boolean evaluateCondition(RunState run, Node node, StepContext context) throws StepException {
+        ConditionRunner condition = runners.condition(node.getTypeKey());
+        return withTimeout(run.job().settings().stepTimeout(), () -> condition.evaluate(context));
+    }
+
+    private Map<String, Object> runReaction(RunState run, Node node, StepContext context) throws StepException {
+        ReactionRunner reaction = runners.reaction(node.getTypeKey());
+        Map<String, Object> result = withTimeout(run.job().settings().stepTimeout(), () -> reaction.run(context));
+        return result == null ? Map.of() : result;
+    }
+
+    /** Saves the step as succeeded and makes its output available to the next steps. */
+    private void recordSuccess(RunState run, ExecutionStep step, Map<String, Object> output) {
+        step.setStatus(StepStatus.SUCCEEDED);
+        step.setOutput(output);
+        step.setFinishedAt(Instant.now());
+        steps.save(step);
+        run.outputs().put(step.getNodeKey(), output);
+    }
+
+    private void succeed(ClaimedJob job, Execution execution) {
         execution.setStatus(ExecutionStatus.SUCCEEDED);
         execution.setError(null);
         execution.setFinishedAt(Instant.now());
@@ -159,43 +278,8 @@ public class ExecutionRunner {
         queue.complete(job);
     }
 
-    /** Runs one node and records its result. Returns the condition result, or null for other nodes. */
-    private Boolean runStep(
-            ClaimedJob job,
-            Execution execution,
-            UUID ownerId,
-            Node node,
-            Map<String, Object> payload,
-            Map<String, Map<String, Object>> outputs,
-            ExecutionStep step)
-            throws StepException {
-        String key = node.getId().getNodeKey();
-        Map<String, Object> output;
-        Boolean branch = null;
-        if (node.getKind() == NodeKind.TRIGGER) {
-            output = payload;
-        } else {
-            Map<String, Object> config = ReferenceResolver.resolve(node.getConfig(), outputs);
-            step.setInput(config);
-            StepContext context = new StepContext(execution.getId(), ownerId, key, config);
-            Duration timeout = job.settings().stepTimeout();
-            if (node.getKind() == NodeKind.CONDITION) {
-                var condition = runners.condition(node.getTypeKey());
-                branch = withTimeout(timeout, () -> condition.evaluate(context));
-                step.setConditionResult(branch);
-                output = Map.of("result", branch);
-            } else {
-                var reaction = runners.reaction(node.getTypeKey());
-                Map<String, Object> result = withTimeout(timeout, () -> reaction.run(context));
-                output = result == null ? Map.of() : result;
-            }
-        }
-        step.setStatus(StepStatus.SUCCEEDED);
-        step.setOutput(output);
-        step.setFinishedAt(Instant.now());
-        steps.save(step);
-        outputs.put(key, output);
-        return branch;
+    private static String keyOf(Node node) {
+        return node.getId().getNodeKey();
     }
 
     private <T> T withTimeout(Duration timeout, Callable<T> call) throws StepException {
