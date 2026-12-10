@@ -1,5 +1,7 @@
 # AREA
 
+[![Backend CI](https://github.com/Natank25/AREA/actions/workflows/backend.yml/badge.svg)](https://github.com/Natank25/AREA/actions/workflows/backend.yml)
+
 ## Run the backend stack locally
 
 Requirements: Docker with the Compose plugin. From the repository root, create a local environment file and set a non-default PostgreSQL password:
