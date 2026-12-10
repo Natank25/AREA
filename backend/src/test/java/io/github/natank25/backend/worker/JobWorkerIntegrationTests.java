@@ -8,8 +8,11 @@ import io.github.natank25.backend.execution.ExecutionRepository;
 import io.github.natank25.backend.execution.ExecutionStatus;
 import io.github.natank25.backend.execution.ExecutionStepRepository;
 import io.github.natank25.backend.hooks.ManualTrigger;
+import io.github.natank25.backend.hooks.Subscription;
+import io.github.natank25.backend.hooks.SubscriptionMode;
 import io.github.natank25.backend.testsupport.EngineIntegrationTest;
 import io.github.natank25.backend.testsupport.FakeRunners;
+import io.github.natank25.backend.workflow.WorkflowSettings;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
@@ -53,6 +56,38 @@ class JobWorkerIntegrationTests extends EngineIntegrationTest {
                 .hasSize(2)
                 .first()
                 .satisfies(step -> assertThat(step.getOutput()).containsEntry("text", "status"));
+    }
+
+    @Test
+    void workerFiresADueScheduleAndRunsItsExecution() throws InterruptedException {
+        TestWorkflow workflow = workflow(
+                user(),
+                SubscriptionMode.SCHEDULE,
+                WorkflowSettings.EMPTY,
+                trigger("timer.every", "send"),
+                reaction("send", "test.echo", Map.of("at", "{{ trigger.scheduledAt }}"), null));
+        Subscription subscription =
+                subscriptions.findById(workflow.subscriptionId()).orElseThrow();
+        subscription.setNextRunAt(Instant.now().minusSeconds(1));
+        subscriptions.save(subscription);
+
+        UUID executionId = awaitExecution(workflow);
+
+        assertThat(awaitStatus(executionId)).isEqualTo(ExecutionStatus.SUCCEEDED);
+    }
+
+    private UUID awaitExecution(TestWorkflow workflow) throws InterruptedException {
+        Instant deadline = Instant.now().plus(Duration.ofSeconds(15));
+        while (Instant.now().isBefore(deadline)) {
+            var found = executions.findAll().stream()
+                    .filter(execution -> execution.getWorkflowVersionId().equals(workflow.versionId()))
+                    .findFirst();
+            if (found.isPresent()) {
+                return found.get().getId();
+            }
+            Thread.sleep(50);
+        }
+        throw new AssertionError("No execution was created");
     }
 
     private ExecutionStatus awaitStatus(UUID executionId) throws InterruptedException {
