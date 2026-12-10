@@ -59,6 +59,26 @@ class ApiRuntimeIntegrationTests {
     }
 
     @Test
+    void openApiServerUrlFollowsForwardedHeaders() throws Exception {
+        URI uri = URI.create("http://localhost:" + environment.getProperty("local.server.port") + "/api/openapi.json");
+        HttpRequest request = HttpRequest.newBuilder(uri)
+                .header("X-Forwarded-Proto", "https")
+                .header("X-Forwarded-Host", "area.example.com")
+                .header("X-Forwarded-Port", "443")
+                .GET()
+                .build();
+
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(JsonMapper.shared()
+                        .readTree(response.body())
+                        .at("/servers/0/url")
+                        .asString())
+                .isEqualTo("https://area.example.com");
+    }
+
+    @Test
     void flywayRecordsInitialMigration() {
         Integer appliedMigrations = jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM flyway_schema_history WHERE version = '1'", Integer.class);
