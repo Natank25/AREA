@@ -12,6 +12,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "management.server.port=0")
 @ActiveProfiles("api")
@@ -39,6 +41,26 @@ class ApiRuntimeIntegrationTests {
         assertThat(get("local.server.port", "/v3/api-docs").statusCode()).isEqualTo(200);
         assertThat(get("local.server.port", "/swagger-ui/index.html").statusCode())
                 .isEqualTo(200);
+    }
+
+    @Test
+    void openApiDocumentsPingMediaTypesAndSchemas() throws Exception {
+        JsonNode docs = JsonMapper.shared()
+                .readTree(get("local.server.port", "/v3/api-docs").body());
+        JsonNode responses = docs.at("/paths/~1api~1v1~1ping/get/responses");
+
+        assertThat(responses.at("/200/content/application~1json/schema/$ref").asString())
+                .isEqualTo("#/components/schemas/PingResponse");
+        assertThat(responses
+                        .at("/500/content/application~1problem+json/schema/$ref")
+                        .asString())
+                .isEqualTo("#/components/schemas/ProblemDetail");
+        assertThat(responses.has("400")).isFalse();
+        assertThat(docs.at("/components/schemas/PingResponse/properties/status/type")
+                        .asString())
+                .isEqualTo("string");
+        assertThat(docs.at("/components/schemas/ValidationProblemDetail").isMissingNode())
+                .isFalse();
     }
 
     @Test
