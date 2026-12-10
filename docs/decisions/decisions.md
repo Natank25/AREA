@@ -75,9 +75,9 @@ module, as recorded in the [database decision matrix](../database_decision_matri
 
 The choice of a single PostgreSQL database is recorded in the 1 December meeting
 notes and [persistence-selection.md](../persistence-selection.md). The database
-matrix records the module schema/role split. The detailed table schema,
-migrations, retention rules and production configuration remain to be defined.
-Table examples in older documents are not an adopted schema.
+matrix records the module schema/role split. The tables, roles and constraints
+are described in [the database schema](../architecture/database/schema.md).
+Retention rules and production configuration remain to be defined.
 
 ### Decision matrix
 
