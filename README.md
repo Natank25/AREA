@@ -10,7 +10,7 @@ Requirements: Docker with the Compose plugin. From the repository root, create a
 cp .env.example .env
 ```
 
-Edit `.env` as needed. `POSTGRES_DB`, `POSTGRES_USER`, and `POSTGRES_PASSWORD` are required; `API_PORT` and `MANAGEMENT_PORT` default to `8080` and `8081`. The `.env` file is ignored by Git.
+Edit `.env` as needed. `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD`, and `AREA_APP_DB_PASSWORD` (password of the `area_app` role used by the API and workers) are required; `API_PORT` and `MANAGEMENT_PORT` default to `8080` and `8081`. The `.env` file is ignored by Git.
 
 Build the backend image and start PostgreSQL, the API, and a worker:
 
