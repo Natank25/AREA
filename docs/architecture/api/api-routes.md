@@ -35,6 +35,9 @@ registration flow. Login returns a Bearer access token, send it in the
 
 Users need to connect services before workflows can use them. For OAuth
 connections, the authorize and callback routes redirect through the provider.
+`GET /connections` returns only the authenticated user's connections, including
+their service key, status, granted scopes and expiry, stored credentials are
+never included in the response.
 
 | Method | Route | Purpose | Access |
 |---|---|---|---|

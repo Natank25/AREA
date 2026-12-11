@@ -3,6 +3,9 @@ package io.github.natank25.backend;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.natank25.backend.auth.AuthService;
+import io.github.natank25.backend.connections.ConnectionStatus;
+import io.github.natank25.backend.connections.ServiceConnection;
+import io.github.natank25.backend.connections.ServiceConnectionRepository;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -27,6 +30,9 @@ class ApiRuntimeIntegrationTests {
 
     @Autowired
     private AuthService authService;
+
+    @Autowired
+    private ServiceConnectionRepository connectionRepository;
 
     @Autowired
     private org.springframework.core.env.Environment environment;
@@ -105,6 +111,7 @@ class ApiRuntimeIntegrationTests {
         JsonNode oidcLogin = docs.at("/paths/~1api~1v1~1auth~1oidc~1{provider}~1login/get");
         JsonNode oidcCallback = docs.at("/paths/~1api~1v1~1auth~1oidc~1{provider}~1callback/get");
         JsonNode meResponses = docs.at("/paths/~1api~1v1~1me/get/responses");
+        JsonNode connectionsResponses = docs.at("/paths/~1api~1v1~1connections/get/responses");
 
         assertThat(docs.at("/info/title").asString()).isEqualTo("AREA API");
         assertThat(docs.at("/info/version").asString()).isEqualTo("v1");
@@ -151,6 +158,11 @@ class ApiRuntimeIntegrationTests {
                 .isTrue();
         assertThat(meResponses.has("200")).isTrue();
         assertThat(meResponses.has("401")).isTrue();
+        assertThat(docs.at("/paths/~1api~1v1~1connections/get/security/0/bearerAuth")
+                        .isArray())
+                .isTrue();
+        assertThat(connectionsResponses.has("200")).isTrue();
+        assertThat(connectionsResponses.has("401")).isTrue();
         assertThat(oidcLogin.get("description").asString()).contains("authorization flow", "OAuth state");
         assertThat(oidcCallback.get("description").asString()).contains("ID-token validation", "provider tokens");
 
@@ -251,6 +263,50 @@ class ApiRuntimeIntegrationTests {
                         Integer.class,
                         first.user().getId()))
                 .isEqualTo(2);
+    }
+
+    @Test
+    void connectionsListsOnlyTheAuthenticatedUsersConnectionsWithoutCredentials() throws Exception {
+        String ownerName = "conn-" + java.util.UUID.randomUUID().toString().substring(0, 12);
+        String otherName = "conn-" + java.util.UUID.randomUUID().toString().substring(0, 12);
+        var owner = authService.register(ownerName, "correct-horse-battery");
+        var other = authService.register(otherName, "correct-horse-battery");
+        String token = authService.login(ownerName, "correct-horse-battery").token();
+
+        ServiceConnection ownerConnection = new ServiceConnection(owner.getId(), "google");
+        ownerConnection.setAccessToken("private-access-token".getBytes(StandardCharsets.UTF_8));
+        ownerConnection.setRefreshToken("private-refresh-token".getBytes(StandardCharsets.UTF_8));
+        ownerConnection.setScopes(java.util.List.of("gmail.readonly"));
+        ownerConnection.setStatus(ConnectionStatus.ACTIVE);
+        connectionRepository.save(ownerConnection);
+
+        ServiceConnection otherConnection = new ServiceConnection(other.getId(), "google");
+        otherConnection.setScopes(java.util.List.of("drive.readonly"));
+        connectionRepository.save(otherConnection);
+
+        URI apiUri = URI.create("http://localhost:" + environment.getProperty("local.server.port"));
+        HttpResponse<String> response = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/connections"))
+                        .header("Authorization", "Bearer " + token)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(response.headers().firstValue("Cache-Control")).contains("no-store");
+        JsonNode connections = JsonMapper.shared().readTree(response.body()).get("connections");
+        assertThat(connections.size()).isEqualTo(1);
+        assertThat(connections.get(0).get("serviceKey").asString()).isEqualTo("google");
+        assertThat(connections.get(0).get("status").asString()).isEqualTo("active");
+        assertThat(connections.get(0).get("scopes").get(0).asString()).isEqualTo("gmail.readonly");
+        assertThat(response.body()).doesNotContain("private-access-token", "private-refresh-token", "accessToken");
+
+        HttpResponse<String> unauthenticated = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/connections"))
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(unauthenticated.statusCode()).isEqualTo(401);
     }
 
     @Test

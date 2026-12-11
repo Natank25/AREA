@@ -11,6 +11,7 @@ public final class ApiRoutes {
     public static final String AUTH_LOGIN = "/api/v1/auth/login";
     public static final String AUTH_LOGOUT = "/api/v1/auth/logout";
     public static final String ME = "/api/v1/me";
+    public static final String CONNECTIONS = "/api/v1/connections";
     public static final String OIDC_LOGIN = "/api/v1/auth/oidc/{provider}/login";
     public static final String OIDC_CALLBACK = "/api/v1/auth/oidc/*/callback";
 
