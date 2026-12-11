@@ -57,31 +57,6 @@ connection, including its stored credentials, and is safe to repeat.
 The web client creates and edits workflows. The mobile client only lists them
 and changes their enabled state.
 
-`POST /workflows` requires an authenticated request with a JSON body containing
-`name` and `nodes`. Each node has a unique `key`, a lowercase `kind`
-(`trigger`, `reaction` or `condition`), a `typeKey`, an optional `config`
-object, and the successor field(s) appropriate to its kind (`nextNodeKey` for
-triggers and reactions; `trueNodeKey` and `falseNodeKey` for conditions).
-Creation saves version 1 atomically with the workflow. The definition must have
-one trigger, at least one reaction, at most one condition, no unreachable nodes,
-and no merging branches. Empty condition branches are valid.
-`GET /workflows` lists only the authenticated user's workflows, most recently
-updated first. `GET /workflows/{workflowId}` returns the workflow and its current
-definition; workflows owned by another user are reported as not found.
-`PUT /workflows/{workflowId}` replaces the full definition and creates a new
-immutable version, leaving existing executions on their original version.
-`DELETE /workflows/{workflowId}` deletes the workflow and its dependent data.
-All four routes require authentication.
-
-`POST /workflows/{workflowId}/enable` activates the workflow and its trigger
-subscription; `POST /workflows/{workflowId}/disable` pauses it. Currently,
-manual (`area.manual`) and implemented scheduled triggers can be enabled;
-disabled or unavailable services prevent activation. `POST /workflows/validate`
-accepts a `nodes` array and returns `valid` with any graph-structure errors
-without saving anything. `POST /workflows/{workflowId}/trigger` accepts an
-optional JSON object as the manual trigger payload and returns `202` with the
-queued `executionId`; the workflow must be enabled and use `area.manual`.
-
 | Method | Route | Purpose | Client |
 |---|---|---|---|
 | `GET` | `/workflows` | List the current user's workflows. | Web, mobile |
