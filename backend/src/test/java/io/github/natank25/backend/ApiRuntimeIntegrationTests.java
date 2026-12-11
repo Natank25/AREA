@@ -113,6 +113,7 @@ class ApiRuntimeIntegrationTests {
         JsonNode meResponses = docs.at("/paths/~1api~1v1~1me/get/responses");
         JsonNode connectionsResponses = docs.at("/paths/~1api~1v1~1connections/get/responses");
         JsonNode disconnectResponses = docs.at("/paths/~1api~1v1~1connections~1{service}/delete/responses");
+        JsonNode createWorkflow = docs.at("/paths/~1api~1v1~1workflows/post");
         JsonNode authorize = docs.at("/paths/~1api~1v1~1connections~1{service}~1authorize/get");
         JsonNode connectionCallback = docs.at("/paths/~1api~1v1~1connections~1{service}~1callback/get");
 
@@ -170,6 +171,12 @@ class ApiRuntimeIntegrationTests {
         assertThat(authorize.at("/security/0/bearerAuth").isArray()).isTrue();
         assertThat(connectionCallback.get("description").asString()).contains("consumed once", "encrypted");
         assertThat(disconnectResponses.has("204")).isTrue();
+        assertThat(createWorkflow.at("/security/0/bearerAuth").isArray()).isTrue();
+        assertThat(createWorkflow.at("/responses/201").isMissingNode()).isFalse();
+        assertThat(createWorkflow
+                        .at("/requestBody/content/application~1json/examples/Manual notification/value/nodes")
+                        .isArray())
+                .isTrue();
         assertThat(docs.at("/paths/~1api~1v1~1connections~1{service}/delete/security/0/bearerAuth")
                         .isArray())
                 .isTrue();
@@ -324,6 +331,83 @@ class ApiRuntimeIntegrationTests {
         HttpResponse<String> response = get("local.server.port", "/api/v1/connections/google/authorize");
 
         assertThat(response.statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void workflowCreationSavesTheInitialVersionForTheAuthenticatedOwner() throws Exception {
+        String username = "workflow-" + java.util.UUID.randomUUID().toString().substring(0, 12);
+        var user = authService.register(username, "correct-horse-battery");
+        String token = authService.login(username, "correct-horse-battery").token();
+        URI apiUri = URI.create("http://localhost:" + environment.getProperty("local.server.port"));
+        String definition = """
+            {
+              "name": "Notify me",
+              "nodes": [
+                {
+                  "key": "trigger",
+                  "kind": "trigger",
+                  "typeKey": "area.manual",
+                  "config": {},
+                  "nextNodeKey": "notify"
+                },
+                {
+                  "key": "notify",
+                  "kind": "reaction",
+                  "typeKey": "area.notify",
+                  "config": {"message": "Workflow started"}
+                }
+              ]
+            }
+            """;
+
+        HttpResponse<String> created = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/workflows"))
+                        .header("Authorization", "Bearer " + token)
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(definition, StandardCharsets.UTF_8))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertThat(created.statusCode()).isEqualTo(201);
+        JsonNode response = JsonMapper.shared().readTree(created.body());
+        java.util.UUID workflowId = java.util.UUID.fromString(response.get("id").asString());
+        java.util.UUID versionId =
+                java.util.UUID.fromString(response.get("currentVersionId").asString());
+        assertThat(response.get("name").asString()).isEqualTo("Notify me");
+        assertThat(response.get("version").asInt()).isEqualTo(1);
+        assertThat(response.get("createdAt").isString()).isTrue();
+        assertThat(response.get("updatedAt").isString()).isTrue();
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT owner_id FROM workflow.workflows WHERE id = ?", java.util.UUID.class, workflowId))
+                .isEqualTo(user.getId());
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT version FROM workflow.workflow_versions WHERE id = ?", Integer.class, versionId))
+                .isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM workflow.nodes WHERE version_id = ?", Integer.class, versionId))
+                .isEqualTo(2);
+
+        HttpResponse<String> invalid = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/workflows"))
+                        .header("Authorization", "Bearer " + token)
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString("""
+                            {"name":"Missing reaction","nodes":[{"key":"trigger","kind":"trigger","typeKey":"area.manual"}]}
+                            """, StandardCharsets.UTF_8))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(invalid.statusCode()).isEqualTo(400);
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM workflow.workflows WHERE owner_id = ?", Integer.class, user.getId()))
+                .isEqualTo(1);
+
+        HttpResponse<String> unauthenticated = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/workflows"))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(definition, StandardCharsets.UTF_8))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(unauthenticated.statusCode()).isEqualTo(401);
     }
 
     @Test

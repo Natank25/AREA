@@ -57,6 +57,15 @@ connection, including its stored credentials, and is safe to repeat.
 The web client creates and edits workflows. The mobile client only lists them
 and changes their enabled state.
 
+`POST /workflows` requires an authenticated request with a JSON body containing
+`name` and `nodes`. Each node has a unique `key`, a lowercase `kind`
+(`trigger`, `reaction` or `condition`), a `typeKey`, an optional `config`
+object, and the successor field(s) appropriate to its kind (`nextNodeKey` for
+triggers and reactions; `trueNodeKey` and `falseNodeKey` for conditions).
+Creation saves version 1 atomically with the workflow. The definition must have
+one trigger, at least one reaction, at most one condition, no unreachable nodes,
+and no merging branches. Empty condition branches are valid.
+
 | Method | Route | Purpose | Client |
 |---|---|---|---|
 | `GET` | `/workflows` | List the current user's workflows. | Web, mobile |

@@ -1,6 +1,7 @@
 package io.github.natank25.backend.api.config;
 
 import io.github.natank25.backend.auth.AuthException;
+import io.github.natank25.backend.workflow.InvalidWorkflowDefinitionException;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.NonNull;
@@ -33,6 +34,16 @@ public class ApiProblemDetailAdvice extends ResponseEntityExceptionHandler {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_PROBLEM_JSON);
         return handleExceptionInternal(exception, problem, headers, exception.getStatus(), request);
+    }
+
+    @ExceptionHandler(InvalidWorkflowDefinitionException.class)
+    public ResponseEntity<Object> handleInvalidWorkflow(
+            InvalidWorkflowDefinitionException exception, WebRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, exception.getMessage());
+        problem.setTitle("Invalid workflow");
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        return handleExceptionInternal(exception, problem, headers, HttpStatus.BAD_REQUEST, request);
     }
 
     @Override
