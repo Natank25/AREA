@@ -77,8 +77,10 @@ Traefik: (20x5 + 15x5 + 15x5 + 15x5 + 10x4 + 15x3 + 10x3) / 100 = 4.40.
 - One more container than "nginx does everything". We accept it for automatic HTTPS and the path to Kubernetes.
 - With the file provider, a new service needs a line in `dynamic.yml`. Docker labels would avoid it, but they need
   the Docker socket.
-- Open point: the spike removes `/api` before the request reaches the server. The other option is to serve the
-  Spring Boot routes under `/api`. To decide with the server owner before the OpenAPI work (#50).
+- Decision on `/api` (2026-12-08): Traefik keeps the `/api` prefix. The server serves its routes under `/api/v1`
+  (pull request #72). The spike removed `/api` with a `stripPrefix` middleware. The Compose stack does not use it (#78).
+  - Why: the paths in the OpenAPI description are the same as the paths that the browser calls.
+  - Cost: the server must know its prefix. A change of prefix needs a change in the server.
 - One member scored these matrices. The other members can add their own scores.
 
 ## Sources
