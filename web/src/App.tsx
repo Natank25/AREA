@@ -5,16 +5,16 @@
 ** App
 */
 
-import { Button } from '@/components/ui/button'
+import { Navigate, Route, Routes } from 'react-router'
+import SignIn from '@/pages/SignIn'
+import SignUp from '@/pages/SignUp'
 
 export default function App() {
-  return (
-    <main className="p-8">
-      <h1 className="mb-4 text-2xl font-bold">AREA</h1>
-      <Button>Sign in</Button>
-      <p className="mt-4 text-success">Run succeeded</p>
-      <p className="text-warning">Connection expires soon</p>
-      <p className="text-destructive">Run failed</p>
-    </main>
-  )
+	return (
+		<Routes>
+			<Route path="/sign-in" element={<SignIn />} />
+			<Route path="/sign-up" element={<SignUp />} />
+			<Route path="*" element={<Navigate to="/sign-in" replace />} />
+		</Routes>
+	)
 }
