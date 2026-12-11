@@ -1,3 +1,10 @@
+/*
+** EPITECH PROJECT, 2026
+** Area
+** File description:
+** main
+*/
+
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'

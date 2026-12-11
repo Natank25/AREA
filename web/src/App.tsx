@@ -5,6 +5,13 @@
 ** App
 */
 
+import { Button } from '@/components/ui/button'
+
 export default function App() {
-  return <h1>AREA</h1>
+  return (
+    <main className="p-8">
+      <h1 className="mb-4 text-2xl font-bold">AREA</h1>
+      <Button>Sign in</Button>
+    </main>
+  )
 }
