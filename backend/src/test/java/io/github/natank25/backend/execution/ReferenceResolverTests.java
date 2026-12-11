@@ -101,8 +101,8 @@ class ReferenceResolverTests {
         Map<String, Map<String, Object>> outputs =
                 Map.of("trigger", new HashMap<>(Map.of("sender", sender, "labels", labels)));
 
-        Map<String, Object> resolved = ReferenceResolver.resolve(
-                Map.of("whole", "{{ trigger }}", "labels", "{{ trigger.labels }}"), outputs);
+        Map<String, Object> resolved =
+                ReferenceResolver.resolve(Map.of("whole", "{{ trigger }}", "labels", "{{ trigger.labels }}"), outputs);
         ((Map<String, Object>) resolved.get("whole")).put("added", true);
         ((Map<String, Object>) ((Map<String, Object>) resolved.get("whole")).get("sender")).put("address", "x");
         ((List<Object>) resolved.get("labels")).add("changed");

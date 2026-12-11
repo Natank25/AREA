@@ -72,22 +72,29 @@ public class TimerTriggers {
         Instant now = Instant.now();
         AtomicReference<Due> picked = new AtomicReference<>();
         try {
-            return Boolean.TRUE.equals(transactions.execute(status -> subscriptions
-                    .findByModeAndNextRunAtLessThanEqualOrderByNextRunAt(SubscriptionMode.SCHEDULE, now, Limit.of(1))
-                    .stream()
-                    .findFirst()
-                    .map(subscription -> {
-                        picked.set(new Due(subscription.getId(), subscription.getNextRunAt()));
-                        fire(subscription, now);
-                        return true;
-                    })
-                    .orElse(false)));
+            return Boolean.TRUE.equals(transactions.execute(status ->
+                    subscriptions
+                            .findByModeAndNextRunAtLessThanEqualOrderByNextRunAt(
+                                    SubscriptionMode.SCHEDULE, now, Limit.of(1))
+                            .stream()
+                            .findFirst()
+                            .map(subscription -> {
+                                picked.set(new Due(subscription.getId(), subscription.getNextRunAt()));
+                                fire(subscription, now);
+                                return true;
+                            })
+                            .orElse(false)));
         } catch (RuntimeException e) {
             Due due = picked.get();
             if (due == null) {
                 throw e;
             }
-            LOG.warn("Could not fire subscription {} planned at {}; retrying in {}", due.id(), due.scheduledAt(), RETRY_DELAY, e);
+            LOG.warn(
+                    "Could not fire subscription {} planned at {}; retrying in {}",
+                    due.id(),
+                    due.scheduledAt(),
+                    RETRY_DELAY,
+                    e);
             postpone(due, now.plus(RETRY_DELAY));
             return true;
         }

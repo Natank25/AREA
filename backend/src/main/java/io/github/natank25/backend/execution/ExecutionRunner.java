@@ -123,7 +123,8 @@ public class ExecutionRunner {
             if (job.attempt() > job.settings().maxAttempts()) {
                 holding(job, () -> {
                     markInterruptedSteps(execution.getId(), graph);
-                    return failNow(job, execution, "Gave up after " + job.settings().maxAttempts() + " attempts");
+                    return failNow(
+                            job, execution, "Gave up after " + job.settings().maxAttempts() + " attempts");
                 });
                 return;
             }
@@ -226,8 +227,7 @@ public class ExecutionRunner {
         Map<String, ExecutionStep> succeeded = succeededSteps(execution.getId());
         Map<String, Map<String, Object>> outputs = new HashMap<>();
         succeeded.forEach((key, step) -> outputs.put(key, step.getOutput() == null ? Map.of() : step.getOutput()));
-        return new RunState(
-                job, execution, ownerOf(execution), payloadOf(execution), graph, succeeded, outputs);
+        return new RunState(job, execution, ownerOf(execution), payloadOf(execution), graph, succeeded, outputs);
     }
 
     /** The data of the occurrence that started the run: the trigger's output. */
@@ -268,14 +268,19 @@ public class ExecutionRunner {
     private StepOutcome execute(RunState run, Node node) {
         String key = keyOf(node);
         ExecutionStep step = holding(
-                run.job(), () -> steps.save(new ExecutionStep(run.execution().getId(), key, run.job().attempt())));
+                run.job(),
+                () -> steps.save(new ExecutionStep(
+                        run.execution().getId(), key, run.job().attempt())));
         try {
             return StepOutcome.next(runStep(run, node, step));
         } catch (LeaseLostException e) {
             throw e;
         } catch (StepException | RuntimeException e) {
             if (stepExecutor.isShutdown()) {
-                LOG.info("Worker stopping, leaving step {} of execution {} to a later attempt", key, run.execution().getId());
+                LOG.info(
+                        "Worker stopping, leaving step {} of execution {} to a later attempt",
+                        key,
+                        run.execution().getId());
                 return StepOutcome.STOP;
             }
             return recordStepFailure(run, key, step, e);
@@ -291,7 +296,11 @@ public class ExecutionRunner {
             });
             return StepOutcome.STOP;
         }
-        LOG.warn("Step {} of execution {} failed unexpectedly", key, run.execution().getId(), error);
+        LOG.warn(
+                "Step {} of execution {} failed unexpectedly",
+                key,
+                run.execution().getId(),
+                error);
         holding(run.job(), () -> {
             recordFailure(step, "Unexpected error: " + error.getMessage());
             return failNow(run.job(), run.execution(), key + ": unexpected error");

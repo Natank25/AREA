@@ -218,7 +218,8 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
         Execution execution = runOnce(workflow, Map.of());
 
         assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.FAILED);
-        assertThat(jobs.findByExecutionId(execution.getId()).orElseThrow().getStatus()).isEqualTo(JobStatus.FAILED);
+        assertThat(jobs.findByExecutionId(execution.getId()).orElseThrow().getStatus())
+                .isEqualTo(JobStatus.FAILED);
         assertThat(FakeRunners.CALLS).hasSize(1);
     }
 
@@ -234,7 +235,8 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
         Execution execution = runOnce(workflow, Map.of());
 
         assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.RUNNING);
-        assertThat(jobs.findByExecutionId(execution.getId()).orElseThrow().getStatus()).isEqualTo(JobStatus.PENDING);
+        assertThat(jobs.findByExecutionId(execution.getId()).orElseThrow().getStatus())
+                .isEqualTo(JobStatus.PENDING);
         assertThat(steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(execution.getId()))
                 .extracting(ExecutionStep::getNodeKey, ExecutionStep::getStatus)
                 .containsExactly(tuple("trigger", StepStatus.SUCCEEDED), tuple("slow", StepStatus.FAILED));
@@ -363,7 +365,8 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
         Execution execution = executions.findById(executionId).orElseThrow();
         assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.FAILED);
         assertThat(execution.getError()).isEqualTo("send: not retried: the reaction may still have run");
-        assertThat(jobs.findByExecutionId(executionId).orElseThrow().getStatus()).isEqualTo(JobStatus.FAILED);
+        assertThat(jobs.findByExecutionId(executionId).orElseThrow().getStatus())
+                .isEqualTo(JobStatus.FAILED);
         assertThat(steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(executionId))
                 .extracting(ExecutionStep::getNodeKey, ExecutionStep::getStatus)
                 .containsExactly(tuple("send", StepStatus.FAILED));
@@ -376,7 +379,8 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
      */
     private UUID crashDuring(NodeSpec send) {
         TestWorkflow workflow = workflow(user(), trigger("area.manual", "send"), send);
-        UUID executionId = intake.accept(workflow.subscriptionId(), "event", Map.of()).orElseThrow();
+        UUID executionId =
+                intake.accept(workflow.subscriptionId(), "event", Map.of()).orElseThrow();
         ClaimedJob crashed = queue.claim("worker-a").orElseThrow();
         steps.save(new ExecutionStep(executionId, "send", crashed.attempt()));
         Job job = jobs.findById(crashed.jobId()).orElseThrow();
@@ -429,7 +433,8 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
 
     @Test
     void stoppedRunnerLeavesTheExecutionToALaterAttempt() {
-        UUID executionId = intake.accept(slowThenEcho(0).subscriptionId(), UUID.randomUUID().toString(), Map.of())
+        UUID executionId = intake.accept(
+                        slowThenEcho(0).subscriptionId(), UUID.randomUUID().toString(), Map.of())
                 .orElseThrow();
         ExecutionRunner stopped = separateRunner();
         stopped.stop();
@@ -437,12 +442,14 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
         stopped.run(queue.claim("worker-test").orElseThrow());
 
         assertLeftForALaterAttempt(executionId);
-        assertThat(steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(executionId)).isEmpty();
+        assertThat(steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(executionId))
+                .isEmpty();
     }
 
     @Test
     void stoppingDuringAStepDoesNotFailTheExecution() throws InterruptedException {
-        UUID executionId = intake.accept(slowThenEcho(10_000).subscriptionId(), UUID.randomUUID().toString(), Map.of())
+        UUID executionId = intake.accept(
+                        slowThenEcho(10_000).subscriptionId(), UUID.randomUUID().toString(), Map.of())
                 .orElseThrow();
         ExecutionRunner runner = separateRunner();
         ClaimedJob job = queue.claim("worker-test").orElseThrow();
@@ -467,7 +474,9 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
     @Test
     void stepLongerThanTheLeaseKeepsTheJob() throws InterruptedException {
         UUID executionId = intake.accept(
-                        slowStepWithShortLease(1_500).subscriptionId(), UUID.randomUUID().toString(), Map.of())
+                        slowStepWithShortLease(1_500).subscriptionId(),
+                        UUID.randomUUID().toString(),
+                        Map.of())
                 .orElseThrow();
         ClaimedJob job = queue.claim("worker-test").orElseThrow();
         List<UUID> takenByOthers = new CopyOnWriteArrayList<>();
@@ -489,13 +498,17 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
 
         assertThat(takenByOthers).doesNotContain(job.jobId());
         assertThat(executions.findById(executionId).orElseThrow().getStatus()).isEqualTo(ExecutionStatus.SUCCEEDED);
-        assertThat(FakeRunners.CALLS).filteredOn(call -> call.nodeKey().equals("slow")).hasSize(1);
+        assertThat(FakeRunners.CALLS)
+                .filteredOn(call -> call.nodeKey().equals("slow"))
+                .hasSize(1);
     }
 
     @Test
     void jobTakenOverDuringAStepRecordsNothing() throws InterruptedException {
         UUID executionId = intake.accept(
-                        slowStepWithShortLease(5_000).subscriptionId(), UUID.randomUUID().toString(), Map.of())
+                        slowStepWithShortLease(5_000).subscriptionId(),
+                        UUID.randomUUID().toString(),
+                        Map.of())
                 .orElseThrow();
         ClaimedJob job = queue.claim("worker-test").orElseThrow();
         Thread worker = Thread.ofVirtual().start(() -> runner.run(job));
@@ -518,7 +531,8 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
     void workerThatLostTheJobDoesNotRecordTheFailureOfItsStep() {
         TestWorkflow workflow =
                 workflow(user(), trigger("area.manual", "send"), reaction("send", "test.fail", Map.of(), null));
-        UUID executionId = intake.accept(workflow.subscriptionId(), "event", Map.of()).orElseThrow();
+        UUID executionId =
+                intake.accept(workflow.subscriptionId(), "event", Map.of()).orElseThrow();
         ClaimedJob job = queue.claim("worker-test").orElseThrow();
         FakeRunners.ON_CALL = context -> {
             Job taken = jobs.findById(job.jobId()).orElseThrow();
@@ -544,7 +558,8 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
     void executionCancelledDuringTheRunIsNotOverwritten() {
         TestWorkflow workflow =
                 workflow(user(), trigger("area.manual", "send"), reaction("send", "test.echo", Map.of(), null));
-        UUID executionId = intake.accept(workflow.subscriptionId(), "event", Map.of()).orElseThrow();
+        UUID executionId =
+                intake.accept(workflow.subscriptionId(), "event", Map.of()).orElseThrow();
         FakeRunners.ON_CALL = context -> {
             Execution cancelled = executions.findById(context.executionId()).orElseThrow();
             cancelled.setStatus(ExecutionStatus.CANCELLED);
@@ -555,7 +570,8 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
         runner.run(queue.claim("worker-test").orElseThrow());
 
         assertThat(executions.findById(executionId).orElseThrow().getStatus()).isEqualTo(ExecutionStatus.CANCELLED);
-        assertThat(jobs.findByExecutionId(executionId).orElseThrow().getStatus()).isEqualTo(JobStatus.RUNNING);
+        assertThat(jobs.findByExecutionId(executionId).orElseThrow().getStatus())
+                .isEqualTo(JobStatus.RUNNING);
 
         Job job = jobs.findByExecutionId(executionId).orElseThrow();
         job.setLockedUntil(Instant.now().minusSeconds(1));
@@ -563,6 +579,7 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
         runner.run(queue.claim("worker-test").orElseThrow());
 
         assertThat(executions.findById(executionId).orElseThrow().getStatus()).isEqualTo(ExecutionStatus.CANCELLED);
-        assertThat(jobs.findByExecutionId(executionId).orElseThrow().getStatus()).isEqualTo(JobStatus.FAILED);
+        assertThat(jobs.findByExecutionId(executionId).orElseThrow().getStatus())
+                .isEqualTo(JobStatus.FAILED);
     }
 }

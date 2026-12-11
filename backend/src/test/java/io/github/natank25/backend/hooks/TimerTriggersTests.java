@@ -128,8 +128,8 @@ class TimerTriggersTests extends EngineIntegrationTest {
     @Test
     void failingScheduleIsPostponedAndDoesNotBlockTheOthers() {
         Instant due = Instant.now().minusSeconds(10).truncatedTo(ChronoUnit.MICROS);
-        TestWorkflow broken = workflow(
-                user(), SubscriptionMode.SCHEDULE, WorkflowSettings.DEFAULTS, trigger(BROKEN, null));
+        TestWorkflow broken =
+                workflow(user(), SubscriptionMode.SCHEDULE, WorkflowSettings.DEFAULTS, trigger(BROKEN, null));
         setNextRunAt(broken, due);
         TestWorkflow healthy = hourly(due.plusSeconds(5));
 
