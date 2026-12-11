@@ -16,10 +16,12 @@ public interface ReactionRunner {
 
     /**
      * Whether running the reaction twice with the same input has the same effect as running it once.
-     * A call that reaches the step timeout may still complete after it is cancelled (a connector
-     * that ignores the interrupt, a request the service already received), so a timed-out reaction
-     * is retried only when it is idempotent; otherwise the execution fails. Other retryable failures
-     * are retried either way: the runner decides when it throws them.
+     * When the outcome of a call is unknown, the reaction is run again only when it is idempotent;
+     * otherwise the execution fails. The outcome is unknown when the call reaches the step timeout
+     * (it may still complete after it is cancelled: a connector that ignores the interrupt, a
+     * request the service already received) and when its worker crashed, stopped or lost the job
+     * during the call. Retryable failures are retried either way: the runner decides when it throws
+     * them.
      */
     default boolean idempotent() {
         return false;

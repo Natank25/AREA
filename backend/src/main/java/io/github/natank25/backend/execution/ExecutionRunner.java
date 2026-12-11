@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
@@ -46,21 +47,28 @@ import org.springframework.stereotype.Service;
  *       extended every third of the lease, so a step may run longer than the lease without another
  *       worker taking the job over. If the job was taken over anyway, the step is cancelled and its
  *       result is not recorded.
- *   <li>A step that times out is retried only when running it again is safe: always for a
- *       condition, and for a reaction that is {@linkplain ReactionRunner#idempotent() idempotent}.
- *       The cancelled call may still complete, so retrying another reaction could repeat its effect.
+ *   <li>A step whose outcome is unknown is run again only when that is safe: always for a trigger or
+ *       a condition, and for a reaction that is {@linkplain ReactionRunner#idempotent() idempotent}.
+ *       Otherwise the execution fails, since running the reaction again could repeat its effect.
+ *       The outcome is unknown when the step times out (the cancelled call may still complete), and
+ *       when the next attempt finds the step still running: its worker crashed, stopped, or lost the
+ *       job during the step.
  *   <li>A retryable failure puts the job back in the queue while attempts remain. A retry reuses the
  *       steps that already succeeded instead of running them again.
  *   <li>Any other failure, or the last attempt, ends the execution as failed with the step's error.
- *   <li>Once {@link #stop()} is called, a step that fails is left as it is: the step stays running,
- *       the execution is not changed and the job keeps its lease, so it is taken again once the lease
- *       expires. A failure caused by the worker stopping says nothing about the workflow.
+ *   <li>Once {@link #stop()} is called, no new step starts, and a step that fails is left as it is:
+ *       the step stays running, the execution is not changed and the job keeps its lease, so it is
+ *       taken again once the lease expires. A failure caused by the worker stopping says nothing
+ *       about the workflow; whether the step may run again is decided as above.
  * </ul>
  */
 @Service
 public class ExecutionRunner {
 
     private static final Logger LOG = LoggerFactory.getLogger(ExecutionRunner.class);
+
+    /** Why a step whose outcome is unknown is not run again. */
+    private static final String NOT_RERUN = "not retried: the reaction may still have run";
 
     private final JobQueue queue;
     private final ExecutionRepository executions;
@@ -110,25 +118,39 @@ public class ExecutionRunner {
             finishJob(job, execution);
             return;
         }
+        Map<String, Node> graph = graphOf(execution);
         try {
             if (job.attempt() > job.settings().maxAttempts()) {
                 holding(job, () -> {
-                    markInterruptedSteps(execution.getId());
+                    markInterruptedSteps(execution.getId(), graph);
                     return failNow(job, execution, "Gave up after " + job.settings().maxAttempts() + " attempts");
                 });
                 return;
             }
-            walk(job, holding(job, () -> {
-                markInterruptedSteps(execution.getId());
-                execution.setStatus(ExecutionStatus.RUNNING);
-                if (execution.getStartedAt() == null) {
-                    execution.setStartedAt(Instant.now());
-                }
-                return executions.save(execution);
-            }));
+            holding(job, () -> start(job, execution, graph)).ifPresent(started -> walk(job, started, graph));
         } catch (LeaseLostException e) {
             LOG.warn("Stopping job {} of worker {}: {}", job.jobId(), job.workerId(), e.getMessage());
         }
+    }
+
+    /**
+     * Marks the steps left running by an earlier attempt as failed, then the execution as running.
+     * Called while holding the job.
+     *
+     * @return the saved execution, or empty when a step left running is a reaction that is not safe
+     *     to run again: the execution is then failed
+     */
+    private Optional<Execution> start(ClaimedJob job, Execution execution, Map<String, Node> graph) {
+        Optional<String> unsafe = markInterruptedSteps(execution.getId(), graph);
+        if (unsafe.isPresent()) {
+            failNow(job, execution, unsafe.get() + ": " + NOT_RERUN);
+            return Optional.empty();
+        }
+        execution.setStatus(ExecutionStatus.RUNNING);
+        if (execution.getStartedAt() == null) {
+            execution.setStartedAt(Instant.now());
+        }
+        return Optional.of(executions.save(execution));
     }
 
     /**
@@ -177,11 +199,15 @@ public class ExecutionRunner {
     }
 
     /** Follows the path from the trigger until a node has no successor, then marks the run as succeeded. */
-    private void walk(ClaimedJob job, Execution execution) {
-        RunState run = loadRun(job, execution);
+    private void walk(ClaimedJob job, Execution execution, Map<String, Node> graph) {
+        RunState run = loadRun(job, execution, graph);
         Node current = run.trigger();
         int visited = 0;
         while (current != null) {
+            if (stepExecutor.isShutdown()) {
+                LOG.info("Worker stopping, leaving execution {} to a later attempt", execution.getId());
+                return;
+            }
             if (++visited > run.graph().size()) {
                 String error = keyOf(current) + ": the path loops";
                 holding(job, () -> failNow(job, execution, error));
@@ -196,12 +222,12 @@ public class ExecutionRunner {
         succeed(job, execution);
     }
 
-    private RunState loadRun(ClaimedJob job, Execution execution) {
+    private RunState loadRun(ClaimedJob job, Execution execution, Map<String, Node> graph) {
         Map<String, ExecutionStep> succeeded = succeededSteps(execution.getId());
         Map<String, Map<String, Object>> outputs = new HashMap<>();
         succeeded.forEach((key, step) -> outputs.put(key, step.getOutput() == null ? Map.of() : step.getOutput()));
         return new RunState(
-                job, execution, ownerOf(execution), payloadOf(execution), graphOf(execution), succeeded, outputs);
+                job, execution, ownerOf(execution), payloadOf(execution), graph, succeeded, outputs);
     }
 
     /** The data of the occurrence that started the run: the trigger's output. */
@@ -299,12 +325,12 @@ public class ExecutionRunner {
 
     private boolean evaluateCondition(RunState run, Node node, StepContext context) throws StepException {
         ConditionRunner condition = runners.condition(node.getTypeKey());
-        return withTimeout(run.job(), true, () -> condition.evaluate(context));
+        return withTimeout(run.job(), safeToRunAgain(node), () -> condition.evaluate(context));
     }
 
     private Map<String, Object> runReaction(RunState run, Node node, StepContext context) throws StepException {
         ReactionRunner reaction = runners.reaction(node.getTypeKey());
-        Map<String, Object> result = withTimeout(run.job(), reaction.idempotent(), () -> reaction.run(context));
+        Map<String, Object> result = withTimeout(run.job(), safeToRunAgain(node), () -> reaction.run(context));
         return result == null ? Map.of() : result;
     }
 
@@ -341,7 +367,7 @@ public class ExecutionRunner {
      * it runs.
      *
      * @param retryOnTimeout whether a timeout may be retried: false when the cancelled call could
-     *     still complete and its effect would be repeated
+     *     still complete and its effect would be repeated (see {@link #safeToRunAgain})
      *
      * @throws LeaseLostException when another worker took the job over; the step is cancelled
      */
@@ -363,8 +389,7 @@ public class ExecutionRunner {
             }
             future.cancel(true);
             if (!retryOnTimeout) {
-                throw StepException.permanent(
-                        "Timed out after " + timeout + " (not retried: the reaction may still have run)");
+                throw StepException.permanent("Timed out after " + timeout + " (" + NOT_RERUN + ")");
             }
             throw new StepException("Timed out after " + timeout, true);
         } catch (InterruptedException e) {
@@ -416,12 +441,37 @@ public class ExecutionRunner {
     }
 
     /**
-     * Steps left running by a worker that stopped are marked as failed before the retry. Called
-     * while holding the job.
+     * Steps left running by a worker that crashed, stopped or lost the job are marked as failed
+     * before the retry. Called while holding the job.
+     *
+     * @return the key of one of those steps that is not {@linkplain #safeToRunAgain safe to run
+     *     again}, if any
      */
-    private void markInterruptedSteps(UUID executionId) {
+    private Optional<String> markInterruptedSteps(UUID executionId, Map<String, Node> graph) {
+        Optional<String> unsafe = Optional.empty();
         for (ExecutionStep step : steps.findByExecutionIdAndStatus(executionId, StepStatus.RUNNING)) {
             recordFailure(step, "Interrupted: the worker stopped");
+            Node node = graph.get(step.getNodeKey());
+            if (unsafe.isEmpty() && node != null && !safeToRunAgain(node)) {
+                unsafe = Optional.of(step.getNodeKey());
+            }
+        }
+        return unsafe;
+    }
+
+    /**
+     * Whether running a node again after an unknown outcome cannot repeat an effect: true for a
+     * trigger, a condition and an idempotent reaction. A reaction of an unknown type is never run,
+     * so running it again is safe too.
+     */
+    private boolean safeToRunAgain(Node node) {
+        if (node.getKind() != NodeKind.REACTION) {
+            return true;
+        }
+        try {
+            return runners.reaction(node.getTypeKey()).idempotent();
+        } catch (StepException e) {
+            return true;
         }
     }
 

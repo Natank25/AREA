@@ -317,13 +317,15 @@ this policy:
   the other. The worker then stops, and the job is closed when it is claimed again.
 - A retryable step failure (unavailable service) puts the job back after
   `retryBackoff * 2^(attempt - 1)`, until `maxAttempts`. Other failures end the
-  execution as failed at once. A step timeout is retryable for conditions and for
-  reactions that declare themselves idempotent: the cancelled call may still
-  complete, so retrying another reaction could repeat its effect.
-- A retry reuses the steps that already succeeded and does not run them again. A
-  reaction interrupted after its side effect but before its step was saved can
-  still run twice: reactions with side effects should be idempotent where the
-  service allows it.
+  execution as failed at once.
+- A step whose outcome is unknown is run again only for triggers, conditions and
+  reactions that declare themselves idempotent; for any other reaction the
+  execution fails, since running it again could repeat its effect. The outcome is
+  unknown when the step times out (the cancelled call may still complete) and when
+  the next attempt finds the step still running, because its worker crashed,
+  stopped or lost the job during the step. Reactions with side effects should be
+  idempotent where the service allows it, so these cases are retried.
+- A retry reuses the steps that already succeeded and does not run them again.
 - The lease, backoff, attempt limit and step timeout are
   per-workflow settings, saved as columns of each version. A value left out when
   saving takes the database default (`V3__workflow_settings.sql`). The poll interval and

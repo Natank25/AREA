@@ -342,16 +342,8 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
     }
 
     @Test
-    void stepsLeftRunningByAStoppedWorkerAreMarkedFailedOnRetry() {
-        TestWorkflow workflow =
-                workflow(user(), trigger("area.manual", "send"), reaction("send", "test.echo", Map.of(), null));
-        UUID executionId =
-                intake.accept(workflow.subscriptionId(), "event", Map.of()).orElseThrow();
-        ClaimedJob crashed = queue.claim("worker-a").orElseThrow();
-        steps.save(new ExecutionStep(executionId, "send", crashed.attempt()));
-        Job job = jobs.findById(crashed.jobId()).orElseThrow();
-        job.setLockedUntil(Instant.now().minusSeconds(1));
-        jobs.save(job);
+    void idempotentReactionLeftRunningByAStoppedWorkerIsRunAgain() {
+        UUID executionId = crashDuring(reaction("send", "test.slow.idempotent", Map.of("millis", 0), null));
 
         runner.run(queue.claim("worker-b").orElseThrow());
 
@@ -360,6 +352,37 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
                 .filteredOn(step -> step.getNodeKey().equals("send"))
                 .extracting(ExecutionStep::getAttempt, ExecutionStep::getStatus)
                 .containsExactlyInAnyOrder(tuple(1, StepStatus.FAILED), tuple(2, StepStatus.SUCCEEDED));
+    }
+
+    @Test
+    void reactionLeftRunningByAStoppedWorkerIsNotRunAgainUnlessIdempotent() {
+        UUID executionId = crashDuring(reaction("send", "test.echo", Map.of(), null));
+
+        runner.run(queue.claim("worker-b").orElseThrow());
+
+        Execution execution = executions.findById(executionId).orElseThrow();
+        assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.FAILED);
+        assertThat(execution.getError()).isEqualTo("send: not retried: the reaction may still have run");
+        assertThat(jobs.findByExecutionId(executionId).orElseThrow().getStatus()).isEqualTo(JobStatus.FAILED);
+        assertThat(steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(executionId))
+                .extracting(ExecutionStep::getNodeKey, ExecutionStep::getStatus)
+                .containsExactly(tuple("send", StepStatus.FAILED));
+        assertThat(FakeRunners.CALLS).isEmpty();
+    }
+
+    /**
+     * Queues an execution whose worker crashed while running {@code send}: the step is left running
+     * and the lease has expired.
+     */
+    private UUID crashDuring(NodeSpec send) {
+        TestWorkflow workflow = workflow(user(), trigger("area.manual", "send"), send);
+        UUID executionId = intake.accept(workflow.subscriptionId(), "event", Map.of()).orElseThrow();
+        ClaimedJob crashed = queue.claim("worker-a").orElseThrow();
+        steps.save(new ExecutionStep(executionId, "send", crashed.attempt()));
+        Job job = jobs.findById(crashed.jobId()).orElseThrow();
+        job.setLockedUntil(Instant.now().minusSeconds(1));
+        jobs.save(job);
+        return executionId;
     }
 
     private void makeDue(UUID executionId) {
@@ -414,9 +437,7 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
         stopped.run(queue.claim("worker-test").orElseThrow());
 
         assertLeftForALaterAttempt(executionId);
-        assertThat(steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(executionId))
-                .extracting(ExecutionStep::getNodeKey, ExecutionStep::getStatus)
-                .containsExactly(tuple("trigger", StepStatus.SUCCEEDED), tuple("slow", StepStatus.RUNNING));
+        assertThat(steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(executionId)).isEmpty();
     }
 
     @Test
@@ -433,13 +454,10 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
 
         assertThat(worker.isAlive()).isFalse();
         assertLeftForALaterAttempt(executionId);
-        // test.slow ignores the interrupt and returns; the next step cannot start on the stopped runner
+        // test.slow ignores the interrupt and returns; the next step does not start on the stopped runner
         assertThat(steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(executionId))
                 .extracting(ExecutionStep::getNodeKey, ExecutionStep::getStatus)
-                .containsExactly(
-                        tuple("trigger", StepStatus.SUCCEEDED),
-                        tuple("slow", StepStatus.SUCCEEDED),
-                        tuple("echo", StepStatus.RUNNING));
+                .containsExactly(tuple("trigger", StepStatus.SUCCEEDED), tuple("slow", StepStatus.SUCCEEDED));
     }
 
     private TestWorkflow slowStepWithShortLease(int millis) {
