@@ -1,4 +1,4 @@
-package io.github.natank25.backend.api;
+package io.github.natank25.backend.api.config;
 
 import io.github.natank25.backend.auth.AuthException;
 import java.util.List;

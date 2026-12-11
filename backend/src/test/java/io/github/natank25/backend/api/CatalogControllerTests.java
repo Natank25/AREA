@@ -6,6 +6,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import io.github.natank25.backend.api.catalog.CatalogController;
+import io.github.natank25.backend.api.config.ApiSecurityConfiguration;
 import io.github.natank25.backend.catalog.CatalogDefinitionRegistry;
 import io.github.natank25.backend.catalog.CatalogService;
 import io.github.natank25.backend.catalog.CatalogServiceRepository;

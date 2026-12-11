@@ -1,4 +1,4 @@
-package io.github.natank25.backend.api;
+package io.github.natank25.backend.api.auth;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;

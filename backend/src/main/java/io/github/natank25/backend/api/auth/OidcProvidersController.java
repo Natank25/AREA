@@ -1,6 +1,7 @@
-package io.github.natank25.backend.api;
+package io.github.natank25.backend.api.auth;
 
-import io.github.natank25.backend.api.OidcProvidersResponse.Provider;
+import io.github.natank25.backend.api.auth.OidcProvidersResponse.Provider;
+import io.github.natank25.backend.api.config.ApiRoutes;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;

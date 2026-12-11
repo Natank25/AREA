@@ -1,5 +1,8 @@
-package io.github.natank25.backend.api;
+package io.github.natank25.backend.api.config;
 
+import io.github.natank25.backend.api.auth.OidcClientRegistrationRepository;
+import io.github.natank25.backend.api.auth.OidcLoginFailureHandler;
+import io.github.natank25.backend.api.auth.OidcLoginSuccessHandler;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.beans.factory.ObjectProvider;
@@ -20,7 +23,7 @@ import org.springframework.security.web.context.NullSecurityContextRepository;
 @Configuration(proxyBeanMethods = false)
 @EnableWebSecurity
 @Profile("api")
-class ApiSecurityConfiguration {
+public class ApiSecurityConfiguration {
 
     private static final OAuth2AuthorizedClientRepository NO_AUTHORIZED_CLIENT_STORAGE =
             new OAuth2AuthorizedClientRepository() {

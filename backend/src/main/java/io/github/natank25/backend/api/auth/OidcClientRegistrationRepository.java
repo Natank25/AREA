@@ -1,4 +1,4 @@
-package io.github.natank25.backend.api;
+package io.github.natank25.backend.api.auth;
 
 import java.util.Iterator;
 import java.util.Map;
@@ -6,7 +6,8 @@ import java.util.Optional;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
 
-final class OidcClientRegistrationRepository implements ClientRegistrationRepository, Iterable<ClientRegistration> {
+public final class OidcClientRegistrationRepository
+        implements ClientRegistrationRepository, Iterable<ClientRegistration> {
 
     private final Map<String, ClientRegistration> registrations;
 

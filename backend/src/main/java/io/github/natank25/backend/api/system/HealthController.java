@@ -1,5 +1,6 @@
-package io.github.natank25.backend.api;
+package io.github.natank25.backend.api.system;
 
+import io.github.natank25.backend.api.config.ApiRoutes;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.ExampleObject;

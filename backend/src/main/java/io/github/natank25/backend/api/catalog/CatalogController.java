@@ -1,5 +1,6 @@
-package io.github.natank25.backend.api;
+package io.github.natank25.backend.api.catalog;
 
+import io.github.natank25.backend.api.config.ApiRoutes;
 import io.github.natank25.backend.catalog.CatalogDefinitionRegistry;
 import io.github.natank25.backend.catalog.CatalogResponse;
 import io.github.natank25.backend.catalog.CatalogServiceRepository;

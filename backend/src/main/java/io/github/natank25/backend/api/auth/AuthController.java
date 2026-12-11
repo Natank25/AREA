@@ -1,5 +1,6 @@
-package io.github.natank25.backend.api;
+package io.github.natank25.backend.api.auth;
 
+import io.github.natank25.backend.api.config.ApiRoutes;
 import io.github.natank25.backend.auth.AuthException;
 import io.github.natank25.backend.auth.AuthService;
 import io.github.natank25.backend.auth.User;

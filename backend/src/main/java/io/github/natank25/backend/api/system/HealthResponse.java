@@ -1,4 +1,4 @@
-package io.github.natank25.backend.api;
+package io.github.natank25.backend.api.system;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
