@@ -33,9 +33,37 @@ validated.
 
 ## Natan
 
-How do we store hooks and actions in a modular way, so that users can create their own actions and reactions?
+How do we store actions and reactions in a modular way, so that users can create
+their own actions and reactions?
 
-Source: open questions in `meetings-notes/Meeting-report-31-november.md`. Options and costs to write by Natan.
+"Their own" means new trigger and reaction types, such as an incoming webhook or
+a call to the user's own API, not only workflows built from ours. The server must
+never evaluate user-supplied code.
+
+### Storing the nodes
+
+`workflow.nodes` stores one row per node: `kind`, `type_key`, `config jsonb` and
+the successor columns. The graph rules are the same for every type, so the
+database enforces them (foreign keys between successors, one trigger per
+version, immutable versions). The parameters differ for every type, so they go
+in `jsonb`.
+
+### Types created by users
+
+A custom type is data: a JSON Schema for its parameters, templates for its
+behaviour (URL, headers, body) and its output keys. It is stored in versioned
+rows (`catalog.custom_types`). A node uses it as `custom.<version id>`, and the
+registry sends every `custom.` key to one generic runner per kind. Outgoing
+calls use HTTPS only, block private addresses and are not retried when their
+outcome is unknown. Webhooks use a random URL and a secret.
+
+**Why:** users get named, reusable types with checked outputs without running
+their code. The node table, the executor and the registry pattern stay as they
+are. Built-in and custom types describe their outputs the same way, so the
+catalogue (D10) and the reference check (Sacha's question) need one code path.
+
+**Still to do:** validate `config` on save, make every type declare its
+parameters and outputs, and agree on the custom types design as a team.
 
 ## Quentin
 

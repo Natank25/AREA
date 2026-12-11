@@ -26,14 +26,14 @@ Exceptions:
 | `catalog` | `services` | Enabled or disabled state of each service (`timer`, `area`, `google`). Triggers and reactions are defined in code. |
 | `connections` | `service_connections` | A user's access to a service. Tokens are `bytea`, encrypted by the application. One per user and service. |
 | `workflow` | `workflows` | A user's workflow, its enabled flag and its current version. |
-| | `workflow_versions` | Saved versions, which never change. An execution keeps the version it started with. |
+| | `workflow_versions` | Saved versions, which never change. An execution keeps the version it started with. Its execution settings are columns with database defaults: `step_timeout` (30 s), `lease` (2 min), `retry_backoff` (30 s), and `max_attempts` (3). A version saved without a value gets the default, so clients always read complete settings. When a scheduled trigger fires is part of its node `config` (for example `timer.every` with `{"every": "PT1H"}`), not a setting. |
 | | `nodes` | One row per node of a version. See the rules below. |
 | | `templates` | Shareable workflow definitions (ENG-TEMPLATES). |
 | `hooks` | `subscriptions` | What a workflow's trigger listens to: `poll`, `webhook`, `schedule` or `manual`. It holds the polling state and the next run time. |
 | | `occurrences` | Events received. `UNIQUE(subscription_id, external_event_id)`, so a repeated delivery is rejected (D9). |
-| `execution` | `executions` | One run per occurrence (`occurrence_id` is unique). |
+| `execution` | `executions` | One run per occurrence (`occurrence_id` is unique). `version` is an optimistic lock, so an update from an older read (a worker that lost its job, or a cancel racing the worker's last write) is refused instead of overwriting (`V4__execution_version.sql`). |
 | | `execution_steps` | Result of each node, including the condition result. |
-| | `jobs` | Work queue, one job per execution. The locking and retry policy is still open (D14). |
+| | `jobs` | Work queue, one job per execution. Claimed with `SKIP LOCKED` and a lease, retried with a backoff (D14). |
 | `admin` | `audit_events` | Administrative changes. Rows can only be added. |
 
 ## Workflow rules enforced by the database

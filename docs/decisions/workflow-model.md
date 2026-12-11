@@ -37,9 +37,20 @@ use values from earlier steps through references such as `{{ trigger.subject }}`
 The server must reject a reference to an undeclared value when the workflow is
 saved.
 
-Substitution passes data; it must never evaluate user-supplied code. The exact
-reference format, handling of missing values and type conversion remain to be
-defined.
+Substitution passes data; it must never evaluate user-supplied code. The rules
+implemented by the execution engine (#92):
+
+- A reference is `{{ nodeKey.field.subfield }}`, with optional spaces inside the
+  braces. `nodeKey` is the key of an earlier node; a list item is reached by its
+  index, such as `{{ trigger.labels.0 }}`.
+- The trigger's output is the occurrence payload. A condition's output is
+  `{"result": true|false}`. A reaction's output is what its runner returns.
+- A string that is a single reference takes the value with its JSON type. A
+  reference inside a longer text is converted to text; objects and arrays become
+  JSON.
+- A reference with no value, or a `null` value, fails the step with an error naming
+  the reference. The step is not retried.
+- Text brought in by a value is never scanned again for references.
 
 ## History and versions
 
