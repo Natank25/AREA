@@ -25,7 +25,6 @@ registration flow. Login returns a Bearer access token, send it in the
 | Method | Route | Purpose | Access |
 |---|---|---|---|
 | `POST` | `/auth/register` | Create and immediately activate an account with a username and password. | Public |
-| `POST` | `/auth/confirm` | Confirm a newly registered account using its confirmation token. | Public |
 | `POST` | `/auth/login` | Sign in with a username and password. | Public |
 | `POST` | `/auth/logout` | Sign out or revoke the current session/token. | Authenticated |
 | `GET` | `/auth/oidc/{provider}/login` | Start sign-in with an OIDC provider. | Public |
