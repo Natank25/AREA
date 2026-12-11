@@ -92,6 +92,7 @@ class ApiRuntimeIntegrationTests {
                 .readTree(get("local.server.port", "/api/openapi.json").body());
         JsonNode responses = docs.at("/paths/~1api~1v1~1ping/get/responses");
         JsonNode healthResponses = docs.at("/paths/~1api~1v1~1health/get/responses");
+        JsonNode catalogResponses = docs.at("/paths/~1api~1v1~1catalog/get/responses");
 
         assertThat(responses.at("/200/content/application~1json/schema/$ref").asString())
                 .isEqualTo("#/components/schemas/PingResponse");
@@ -110,6 +111,10 @@ class ApiRuntimeIntegrationTests {
                         .asString())
                 .isEqualTo("#/components/schemas/HealthResponse");
         assertThat(healthResponses.has("503")).isTrue();
+        assertThat(catalogResponses
+                        .at("/200/content/application~1json/schema/$ref")
+                        .asString())
+                .isEqualTo("#/components/schemas/CatalogResponse");
     }
 
     @Test
@@ -120,6 +125,22 @@ class ApiRuntimeIntegrationTests {
         assertThat(JsonMapper.shared().readTree(response.body()).get("status").asString())
                 .isEqualTo("UP");
         assertThat(response.body()).doesNotContain("components", "details");
+    }
+
+    @Test
+    void catalogListsConfirmedServicesAndTheirCapabilities() throws Exception {
+        HttpResponse<String> response = get("local.server.port", "/api/v1/catalog");
+        JsonNode catalog = JsonMapper.shared().readTree(response.body());
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(catalog.at("/services").size()).isEqualTo(3);
+        assertThat(catalog.at("/services/0/key").asString()).isEqualTo("area");
+        assertThat(catalog.at("/services/1/key").asString()).isEqualTo("google");
+        assertThat(catalog.at("/services/1/triggers/0/key").asString()).isEqualTo("google.mail_received");
+        assertThat(catalog.at("/services/1/reactions/0/key").asString()).isEqualTo("google.send_mail");
+        assertThat(catalog.at("/services/2/triggers/0/key").asString()).isEqualTo("timer.scheduled");
+        assertThat(catalog.at("/conditions").isArray()).isTrue();
+        assertThat(catalog.at("/loops").isArray()).isTrue();
     }
 
     @Test
