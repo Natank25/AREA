@@ -108,6 +108,7 @@ public class ExecutionRunner {
             return;
         }
         if (job.attempt() > job.settings().maxAttempts()) {
+            markInterruptedSteps(execution.getId());
             fail(job, execution, "Gave up after " + job.settings().maxAttempts() + " attempts");
             return;
         }

@@ -3,6 +3,7 @@ package io.github.natank25.backend.execution;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -90,5 +91,24 @@ class ReferenceResolverTests {
                 .isInstanceOf(MissingReferenceException.class)
                 .satisfies(e -> assertThat(((MissingReferenceException) e).isRetryable())
                         .isFalse());
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void wholeReferenceIsACopyOfTheEarlierOutput() throws Exception {
+        Map<String, Object> sender = new HashMap<>(Map.of("address", "ops@example.com"));
+        List<Object> labels = new ArrayList<>(List.of("inbox"));
+        Map<String, Map<String, Object>> outputs =
+                Map.of("trigger", new HashMap<>(Map.of("sender", sender, "labels", labels)));
+
+        Map<String, Object> resolved = ReferenceResolver.resolve(
+                Map.of("whole", "{{ trigger }}", "labels", "{{ trigger.labels }}"), outputs);
+        ((Map<String, Object>) resolved.get("whole")).put("added", true);
+        ((Map<String, Object>) ((Map<String, Object>) resolved.get("whole")).get("sender")).put("address", "x");
+        ((List<Object>) resolved.get("labels")).add("changed");
+
+        assertThat(outputs.get("trigger")).doesNotContainKey("added");
+        assertThat(sender).containsEntry("address", "ops@example.com");
+        assertThat(labels).containsExactly("inbox");
     }
 }

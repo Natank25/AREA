@@ -316,6 +316,31 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
     }
 
     @Test
+    void stepsLeftRunningOnTheLastAttemptAreMarkedFailedWhenGivingUp() {
+        TestWorkflow workflow = workflow(
+                user(),
+                SubscriptionMode.MANUAL,
+                new WorkflowSettings(null, null, null, 1),
+                trigger("area.manual", "send"),
+                reaction("send", "test.echo", Map.of(), null));
+        UUID executionId =
+                intake.accept(workflow.subscriptionId(), "event", Map.of()).orElseThrow();
+        ClaimedJob crashed = queue.claim("worker-a").orElseThrow();
+        steps.save(new ExecutionStep(executionId, "send", crashed.attempt()));
+        Job job = jobs.findById(crashed.jobId()).orElseThrow();
+        job.setLockedUntil(Instant.now().minusSeconds(1));
+        jobs.save(job);
+
+        runner.run(queue.claim("worker-b").orElseThrow());
+
+        assertThat(executions.findById(executionId).orElseThrow().getError()).isEqualTo("Gave up after 1 attempts");
+        assertThat(steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(executionId))
+                .extracting(ExecutionStep::getNodeKey, ExecutionStep::getStatus, ExecutionStep::getError)
+                .containsExactly(tuple("send", StepStatus.FAILED, "Interrupted: the worker stopped"));
+        assertThat(FakeRunners.CALLS).isEmpty();
+    }
+
+    @Test
     void stepsLeftRunningByAStoppedWorkerAreMarkedFailedOnRetry() {
         TestWorkflow workflow =
                 workflow(user(), trigger("area.manual", "send"), reaction("send", "test.echo", Map.of(), null));

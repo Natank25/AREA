@@ -65,7 +65,7 @@ public final class ReferenceResolver {
             throws MissingReferenceException {
         Matcher matcher = REFERENCE.matcher(text);
         if (matcher.matches()) {
-            return lookup(matcher.group(), matcher.group(1), outputs);
+            return copyOf(lookup(matcher.group(), matcher.group(1), outputs));
         }
         StringBuilder result = new StringBuilder();
         while (matcher.find()) {
@@ -87,6 +87,24 @@ public final class ReferenceResolver {
             throw new MissingReferenceException(reference);
         }
         return current;
+    }
+
+    /**
+     * A deep copy of a map or list taken from an earlier step's output, so the step that receives it
+     * cannot change what other steps read. Other values are immutable and returned as they are.
+     */
+    private static Object copyOf(Object value) {
+        if (value instanceof Map<?, ?> map) {
+            Map<Object, Object> copy = new LinkedHashMap<>();
+            map.forEach((key, item) -> copy.put(key, copyOf(item)));
+            return copy;
+        }
+        if (value instanceof List<?> list) {
+            List<Object> copy = new ArrayList<>(list.size());
+            list.forEach(item -> copy.add(copyOf(item)));
+            return copy;
+        }
+        return value;
     }
 
     private static Object child(Object parent, String name) {

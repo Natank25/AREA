@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import io.github.natank25.backend.execution.ExecutionRepository;
 import io.github.natank25.backend.testsupport.EngineIntegrationTest;
+import io.github.natank25.backend.workflow.Workflow;
 import io.github.natank25.backend.workflow.WorkflowNotFoundException;
 import io.github.natank25.backend.workflow.WorkflowSettings;
 import java.util.Map;
@@ -66,5 +67,18 @@ class ManualTriggerTests extends EngineIntegrationTest {
         assertThatThrownBy(() -> manualTrigger.fire(owner, scheduled.workflowId(), Map.of()))
                 .isInstanceOf(WorkflowNotTriggerableException.class)
                 .hasMessageContaining("not manual");
+    }
+
+    @Test
+    void workflowWithoutASavedVersionCannotBeTriggered() {
+        UUID owner = user();
+        TestWorkflow unsaved = workflow(owner, trigger("area.manual", null));
+        Workflow workflow = workflows.findById(unsaved.workflowId()).orElseThrow();
+        workflow.setCurrentVersionId(null);
+        workflows.save(workflow);
+
+        assertThatThrownBy(() -> manualTrigger.fire(owner, unsaved.workflowId(), Map.of()))
+                .isInstanceOf(WorkflowNotTriggerableException.class)
+                .hasMessageContaining("no saved version");
     }
 }
