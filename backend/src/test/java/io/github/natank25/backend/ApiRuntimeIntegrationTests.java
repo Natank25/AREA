@@ -39,6 +39,13 @@ class ApiRuntimeIntegrationTests {
     @Test
     void openApiAndSwaggerUiAreServedUnderApiPrefix() throws Exception {
         assertThat(get("local.server.port", "/api/openapi.json").statusCode()).isEqualTo(200);
+        HttpResponse<String> openApi = get("local.server.port", "/api/v1/openapi");
+        assertThat(openApi.statusCode()).isEqualTo(200);
+        assertThat(JsonMapper.shared()
+                        .readTree(openApi.body())
+                        .at("/paths/~1api~1v1~1ping")
+                        .isMissingNode())
+                .isFalse();
 
         HttpResponse<String> docs = get("local.server.port", "/api/docs");
         assertThat(docs.statusCode()).isEqualTo(302);
