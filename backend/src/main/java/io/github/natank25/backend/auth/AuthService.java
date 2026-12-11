@@ -7,6 +7,7 @@ import java.security.SecureRandom;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
+import java.util.UUID;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -22,12 +23,17 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final SessionRepository sessionRepository;
+    private final OidcIdentityRepository oidcIdentityRepository;
     private final PasswordEncoder passwordEncoder;
 
     public AuthService(
-            UserRepository userRepository, SessionRepository sessionRepository, PasswordEncoder passwordEncoder) {
+            UserRepository userRepository,
+            SessionRepository sessionRepository,
+            OidcIdentityRepository oidcIdentityRepository,
+            PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.sessionRepository = sessionRepository;
+        this.oidcIdentityRepository = oidcIdentityRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -66,6 +72,29 @@ public class AuthService {
     }
 
     @Transactional
+    public LoginResult loginWithOidc(String provider, String subject) {
+        OidcIdentity identity = oidcIdentityRepository
+                .findByProviderAndSubject(provider, subject)
+                .orElse(null);
+        User user;
+        if (identity == null) {
+            user = new User(
+                    "oidc_" + UUID.randomUUID().toString().replace("-", "").substring(0, 26));
+            user.setConfirmedAt(Instant.now());
+            user = userRepository.saveAndFlush(user);
+            oidcIdentityRepository.saveAndFlush(new OidcIdentity(user.getId(), provider, subject));
+        } else {
+            user = userRepository
+                    .findById(identity.getUserId())
+                    .orElseThrow(() -> new IllegalStateException("OIDC identity has no linked account"));
+        }
+        if (user.getDisabledAt() != null) {
+            throw new AuthException(HttpStatus.FORBIDDEN, "This account is disabled");
+        }
+        return createSession(user);
+    }
+
+    @Transactional
     public void logout(String token) {
         Session session = sessionRepository
                 .findByTokenHash(hashToken(token))
@@ -81,6 +110,13 @@ public class AuthService {
         byte[] bytes = new byte[32];
         SECURE_RANDOM.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    }
+
+    private LoginResult createSession(User user) {
+        Instant expiresAt = Instant.now().plus(SESSION_LIFETIME);
+        String token = newSessionToken();
+        sessionRepository.save(new Session(user.getId(), hashToken(token), expiresAt));
+        return new LoginResult(user, token, expiresAt);
     }
 
     private static String hashToken(String token) {

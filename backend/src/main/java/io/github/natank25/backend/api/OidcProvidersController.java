@@ -51,6 +51,7 @@ public class OidcProvidersController {
     })
     public OidcProvidersResponse providers() {
         return new OidcProvidersResponse(properties.getProviders().entrySet().stream()
+                .filter(entry -> entry.getValue().isConfigured())
                 .map(entry -> new Provider(entry.getKey(), entry.getValue().getName()))
                 .sorted(Comparator.comparing(Provider::key))
                 .toList());

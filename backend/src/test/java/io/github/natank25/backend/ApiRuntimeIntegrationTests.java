@@ -2,6 +2,7 @@ package io.github.natank25.backend;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.natank25.backend.auth.AuthService;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
@@ -23,6 +24,9 @@ class ApiRuntimeIntegrationTests {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private AuthService authService;
 
     @Autowired
     private org.springframework.core.env.Environment environment;
@@ -98,6 +102,8 @@ class ApiRuntimeIntegrationTests {
         JsonNode registerResponses = docs.at("/paths/~1api~1v1~1auth~1register/post/responses");
         JsonNode loginResponses = docs.at("/paths/~1api~1v1~1auth~1login/post/responses");
         JsonNode logoutResponses = docs.at("/paths/~1api~1v1~1auth~1logout/post/responses");
+        JsonNode oidcLogin = docs.at("/paths/~1api~1v1~1auth~1oidc~1{provider}~1login/get");
+        JsonNode oidcCallback = docs.at("/paths/~1api~1v1~1auth~1oidc~1{provider}~1callback/get");
 
         assertThat(docs.at("/info/title").asString()).isEqualTo("AREA API");
         assertThat(docs.at("/info/version").asString()).isEqualTo("v1");
@@ -140,6 +146,8 @@ class ApiRuntimeIntegrationTests {
         assertThat(docs.at("/paths/~1api~1v1~1auth~1logout/post/security/0/bearerAuth")
                         .isArray())
                 .isTrue();
+        assertThat(oidcLogin.get("description").asString()).contains("authorization flow", "OAuth state");
+        assertThat(oidcCallback.get("description").asString()).contains("ID-token validation", "provider tokens");
 
         assertThat(responses.at("/200/content/application~1json/schema/$ref").asString())
                 .isEqualTo("#/components/schemas/PingResponse");
@@ -209,6 +217,38 @@ class ApiRuntimeIntegrationTests {
     }
 
     @Test
+    void oidcLoginRejectsUnknownProviderWithoutAuthentication() throws Exception {
+        HttpResponse<String> response = get("local.server.port", "/api/v1/auth/oidc/unknown/login");
+
+        assertThat(response.statusCode()).isEqualTo(404);
+        assertThat(response.body()).contains("OIDC provider is not configured");
+    }
+
+    @Test
+    void oidcIdentityCreatesAccountAndReusesItOnFollowingSignIns() {
+        String provider = "test-provider";
+        String subject = java.util.UUID.randomUUID().toString();
+
+        AuthService.LoginResult first = authService.loginWithOidc(provider, subject);
+        AuthService.LoginResult second = authService.loginWithOidc(provider, subject);
+
+        assertThat(second.user().getId()).isEqualTo(first.user().getId());
+        assertThat(first.user().getUsername()).startsWith("oidc_");
+        assertThat(first.user().getPasswordHash()).isNull();
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM auth.oidc_identities WHERE provider = ? AND subject = ?",
+                        Integer.class,
+                        provider,
+                        subject))
+                .isEqualTo(1);
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM auth.sessions WHERE user_id = ?",
+                        Integer.class,
+                        first.user().getId()))
+                .isEqualTo(2);
+    }
+
+    @Test
     void registrationLoginAndLogoutManageAHashedSession() throws Exception {
         String username = "auth-" + java.util.UUID.randomUUID().toString().substring(0, 12);
         String credentials = "{\"username\":\"" + username + "\",\"password\":\"correct-horse-battery\"}";
@@ -256,6 +296,7 @@ class ApiRuntimeIntegrationTests {
                 HttpResponse.BodyHandlers.ofString());
         assertThat(login.statusCode()).isEqualTo(200);
         JsonNode loginBody = JsonMapper.shared().readTree(login.body());
+        assertThat(login.headers().firstValue("Cache-Control")).contains("no-store");
         String token = loginBody.get("accessToken").asString();
         assertThat(loginBody.get("tokenType").asString()).isEqualTo("Bearer");
         assertThat(token).isNotBlank();

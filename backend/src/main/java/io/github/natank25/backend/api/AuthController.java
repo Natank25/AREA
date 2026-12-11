@@ -17,6 +17,7 @@ import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -199,9 +200,14 @@ public class AuthController {
                                     }
                                     """)))
     })
-    public LoginResponse login(@Valid @RequestBody CredentialsRequest credentials) {
+    public ResponseEntity<LoginResponse> login(@Valid @RequestBody CredentialsRequest credentials) {
         AuthService.LoginResult result = authService.login(credentials.username(), credentials.password());
-        return new LoginResponse(result.token(), "Bearer", result.expiresAt(), UserResponse.from(result.user()));
+        LoginResponse body =
+                new LoginResponse(result.token(), "Bearer", result.expiresAt(), UserResponse.from(result.user()));
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .header("Pragma", "no-cache")
+                .body(body);
     }
 
     @PostMapping(ApiRoutes.AUTH_LOGOUT)

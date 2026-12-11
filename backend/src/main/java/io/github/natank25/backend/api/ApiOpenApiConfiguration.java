@@ -40,7 +40,9 @@ class ApiOpenApiConfiguration {
                 """));
             openApi.setTags(List.of(
                     new Tag().name("System").description("API availability and OpenAPI specification."),
-                    new Tag().name("Authentication").description("Local accounts and identity-provider discovery."),
+                    new Tag()
+                            .name("Authentication")
+                            .description("Local accounts, sessions and identity-provider sign-in."),
                     new Tag().name("Catalog").description("Available workflow services and node capabilities.")));
             if (openApi.getComponents() == null) {
                 openApi.setComponents(new Components());

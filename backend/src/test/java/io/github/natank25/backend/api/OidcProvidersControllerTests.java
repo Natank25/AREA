@@ -17,7 +17,13 @@ import org.springframework.test.web.servlet.MockMvc;
         value = OidcProvidersController.class,
         properties = {
             "area.auth.oidc.providers.google.name=Google",
-            "area.auth.oidc.providers.example.name=Example Identity"
+            "area.auth.oidc.providers.google.issuer-uri=https://accounts.google.com",
+            "area.auth.oidc.providers.google.client-id=google-test-client",
+            "area.auth.oidc.providers.google.client-secret=google-test-secret",
+            "area.auth.oidc.providers.example.name=Example Identity",
+            "area.auth.oidc.providers.example.issuer-uri=https://identity.example.test",
+            "area.auth.oidc.providers.example.client-id=example-test-client",
+            "area.auth.oidc.providers.example.client-secret=example-test-secret"
         })
 @Import({ApiSecurityConfiguration.class, OidcProvidersProperties.class})
 @ActiveProfiles("api")
