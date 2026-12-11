@@ -1,5 +1,6 @@
 package io.github.natank25.backend.api;
 
+import io.github.natank25.backend.auth.AuthException;
 import java.util.List;
 import java.util.Map;
 import org.jspecify.annotations.NonNull;
@@ -24,6 +25,15 @@ import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExcep
 public class ApiProblemDetailAdvice extends ResponseEntityExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(ApiProblemDetailAdvice.class);
+
+    @ExceptionHandler(AuthException.class)
+    public ResponseEntity<Object> handleAuthException(AuthException exception, WebRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(exception.getStatus(), exception.getMessage());
+        problem.setTitle(exception.getStatus().getReasonPhrase());
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        return handleExceptionInternal(exception, problem, headers, exception.getStatus(), request);
+    }
 
     @Override
     protected ResponseEntity<Object> handleMethodArgumentNotValid(

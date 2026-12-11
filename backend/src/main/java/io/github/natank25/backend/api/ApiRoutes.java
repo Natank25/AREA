@@ -7,6 +7,9 @@ public final class ApiRoutes {
     public static final String CATALOG = "/api/v1/catalog";
     public static final String OIDC_PROVIDERS = "/api/v1/oidc/providers";
     public static final String OPENAPI = "/api/v1/openapi";
+    public static final String AUTH_REGISTER = "/api/v1/auth/register";
+    public static final String AUTH_LOGIN = "/api/v1/auth/login";
+    public static final String AUTH_LOGOUT = "/api/v1/auth/logout";
 
     private ApiRoutes() {}
 }

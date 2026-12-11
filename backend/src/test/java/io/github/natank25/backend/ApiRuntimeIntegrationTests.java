@@ -6,6 +6,7 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -94,6 +95,9 @@ class ApiRuntimeIntegrationTests {
         JsonNode healthResponses = docs.at("/paths/~1api~1v1~1health/get/responses");
         JsonNode catalogResponses = docs.at("/paths/~1api~1v1~1catalog/get/responses");
         JsonNode oidcProvidersResponses = docs.at("/paths/~1api~1v1~1oidc~1providers/get/responses");
+        JsonNode registerResponses = docs.at("/paths/~1api~1v1~1auth~1register/post/responses");
+        JsonNode loginResponses = docs.at("/paths/~1api~1v1~1auth~1login/post/responses");
+        JsonNode logoutResponses = docs.at("/paths/~1api~1v1~1auth~1logout/post/responses");
 
         assertThat(responses.at("/200/content/application~1json/schema/$ref").asString())
                 .isEqualTo("#/components/schemas/PingResponse");
@@ -120,6 +124,10 @@ class ApiRuntimeIntegrationTests {
                         .at("/200/content/application~1json/schema/$ref")
                         .asString())
                 .isEqualTo("#/components/schemas/OidcProvidersResponse");
+        assertThat(registerResponses.has("201")).isTrue();
+        assertThat(loginResponses.has("200")).isTrue();
+        assertThat(logoutResponses.has("204")).isTrue();
+        assertThat(logoutResponses.has("401")).isTrue();
     }
 
     @Test
@@ -156,6 +164,89 @@ class ApiRuntimeIntegrationTests {
         assertThat(response.statusCode()).isEqualTo(200);
         assertThat(providers.at("/providers").isArray()).isTrue();
         assertThat(providers.at("/providers").isEmpty()).isTrue();
+    }
+
+    @Test
+    void registrationLoginAndLogoutManageAHashedSession() throws Exception {
+        String username = "auth-" + java.util.UUID.randomUUID().toString().substring(0, 12);
+        String credentials = "{\"username\":\"" + username + "\",\"password\":\"correct-horse-battery\"}";
+        URI apiUri = URI.create("http://localhost:" + environment.getProperty("local.server.port"));
+
+        HttpResponse<String> registration = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/auth/register"))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(credentials, StandardCharsets.UTF_8))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(registration.statusCode()).isEqualTo(201);
+        JsonNode registeredUser = JsonMapper.shared().readTree(registration.body());
+        assertThat(registeredUser.get("username").asString()).isEqualTo(username);
+        assertThat(registration.body()).doesNotContain("password", "token");
+        java.util.UUID userId =
+                java.util.UUID.fromString(registeredUser.get("id").asString());
+        String passwordHash =
+                jdbcTemplate.queryForObject("SELECT password_hash FROM auth.users WHERE id = ?", String.class, userId);
+        assertThat(passwordHash).startsWith("$2a$").doesNotContain("correct-horse-battery");
+
+        HttpResponse<String> duplicateRegistration = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/auth/register"))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(credentials, StandardCharsets.UTF_8))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(duplicateRegistration.statusCode()).isEqualTo(409);
+
+        HttpResponse<String> invalidLogin = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/auth/login"))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(
+                                "{\"username\":\"" + username + "\",\"password\":\"wrong-password\"}",
+                                StandardCharsets.UTF_8))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(invalidLogin.statusCode()).isEqualTo(401);
+
+        HttpResponse<String> login = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/auth/login"))
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(credentials, StandardCharsets.UTF_8))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(login.statusCode()).isEqualTo(200);
+        JsonNode loginBody = JsonMapper.shared().readTree(login.body());
+        String token = loginBody.get("accessToken").asString();
+        assertThat(loginBody.get("tokenType").asString()).isEqualTo("Bearer");
+        assertThat(token).isNotBlank();
+        String tokenHash = jdbcTemplate.queryForObject(
+                "SELECT token_hash FROM auth.sessions WHERE user_id = ?", String.class, userId);
+        assertThat(tokenHash).isNotEqualTo(token);
+        assertThat(loginBody.at("/user/username").asString()).isEqualTo(username);
+
+        HttpResponse<String> unauthenticatedLogout = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/auth/logout"))
+                        .POST(HttpRequest.BodyPublishers.noBody())
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(unauthenticatedLogout.statusCode()).isEqualTo(401);
+
+        HttpResponse<String> logout = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/auth/logout"))
+                        .header("Authorization", "Bearer " + token)
+                        .POST(HttpRequest.BodyPublishers.noBody())
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(logout.statusCode()).isEqualTo(204);
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT revoked_at IS NOT NULL FROM auth.sessions WHERE user_id = ?", Boolean.class, userId))
+                .isTrue();
+
+        HttpResponse<String> repeatedLogout = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/auth/logout"))
+                        .header("Authorization", "Bearer " + token)
+                        .POST(HttpRequest.BodyPublishers.noBody())
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(repeatedLogout.statusCode()).isEqualTo(401);
     }
 
     @Test
