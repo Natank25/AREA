@@ -122,6 +122,8 @@ class ApiRuntimeIntegrationTests {
         JsonNode disableWorkflow = docs.at("/paths/~1api~1v1~1workflows~1{workflowId}~1disable/post");
         JsonNode validateWorkflow = docs.at("/paths/~1api~1v1~1workflows~1validate/post");
         JsonNode triggerWorkflow = docs.at("/paths/~1api~1v1~1workflows~1{workflowId}~1trigger/post");
+        JsonNode workflowExecutions = docs.at("/paths/~1api~1v1~1workflows~1{workflowId}~1executions/get");
+        JsonNode executionDetail = docs.at("/paths/~1api~1v1~1executions~1{executionId}/get");
         JsonNode authorize = docs.at("/paths/~1api~1v1~1connections~1{service}~1authorize/get");
         JsonNode connectionCallback = docs.at("/paths/~1api~1v1~1connections~1{service}~1callback/get");
 
@@ -193,6 +195,10 @@ class ApiRuntimeIntegrationTests {
         assertThat(disableWorkflow.at("/responses/200").isMissingNode()).isFalse();
         assertThat(validateWorkflow.at("/responses/200").isMissingNode()).isFalse();
         assertThat(triggerWorkflow.at("/responses/202").isMissingNode()).isFalse();
+        assertThat(workflowExecutions.at("/security/0/bearerAuth").isArray()).isTrue();
+        assertThat(workflowExecutions.at("/responses/200").isMissingNode()).isFalse();
+        assertThat(executionDetail.at("/security/0/bearerAuth").isArray()).isTrue();
+        assertThat(executionDetail.at("/responses/404").isMissingNode()).isFalse();
         assertThat(docs.at("/paths/~1api~1v1~1connections~1{service}/delete/security/0/bearerAuth")
                         .isArray())
                 .isTrue();
@@ -673,6 +679,100 @@ class ApiRuntimeIntegrationTests {
                         Boolean.class,
                         java.util.UUID.fromString(scheduledId)))
                 .isTrue();
+    }
+
+    @Test
+    void executionHistoryRoutesReturnRunsOnlyToTheirOwner() throws Exception {
+        String ownerName =
+                "exec-owner-" + java.util.UUID.randomUUID().toString().substring(0, 8);
+        String otherName =
+                "exec-other-" + java.util.UUID.randomUUID().toString().substring(0, 8);
+        authService.register(ownerName, "correct-horse-battery");
+        authService.register(otherName, "correct-horse-battery");
+        String ownerToken =
+                authService.login(ownerName, "correct-horse-battery").token();
+        String otherToken =
+                authService.login(otherName, "correct-horse-battery").token();
+        URI apiUri = URI.create("http://localhost:" + environment.getProperty("local.server.port"));
+        String definition = """
+            {
+              "name": "Execution history",
+              "nodes": [
+                {"key":"trigger","kind":"trigger","typeKey":"area.manual","nextNodeKey":"notify"},
+                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"hello"}}
+              ]
+            }
+            """;
+        HttpResponse<String> created = httpClient.send(
+                jsonRequest(apiUri.resolve("/api/v1/workflows"), ownerToken, "POST", definition),
+                HttpResponse.BodyHandlers.ofString());
+        String workflowId =
+                JsonMapper.shared().readTree(created.body()).get("id").asString();
+        HttpResponse<String> enabled = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/workflows/" + workflowId + "/enable"))
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .POST(HttpRequest.BodyPublishers.noBody())
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(enabled.statusCode()).isEqualTo(200);
+        HttpResponse<String> started = httpClient.send(
+                jsonRequest(
+                        apiUri.resolve("/api/v1/workflows/" + workflowId + "/trigger"),
+                        ownerToken,
+                        "POST",
+                        "{\"message\":\"run input\"}"),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(started.statusCode()).isEqualTo(202);
+        String executionId =
+                JsonMapper.shared().readTree(started.body()).get("executionId").asString();
+
+        HttpResponse<String> listed = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/workflows/" + workflowId + "/executions"))
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(listed.statusCode()).isEqualTo(200);
+        assertThat(listed.headers().firstValue("Cache-Control")).contains("no-store");
+        JsonNode executions = JsonMapper.shared().readTree(listed.body()).get("executions");
+        assertThat(executions.size()).isEqualTo(1);
+        assertThat(executions.get(0).get("id").asString()).isEqualTo(executionId);
+        assertThat(executions.get(0).get("workflowId").asString()).isEqualTo(workflowId);
+        assertThat(executions.get(0).get("status").asString()).isEqualTo("QUEUED");
+
+        HttpResponse<String> detail = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/executions/" + executionId))
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(detail.statusCode()).isEqualTo(200);
+        assertThat(detail.headers().firstValue("Cache-Control")).contains("no-store");
+        JsonNode detailBody = JsonMapper.shared().readTree(detail.body());
+        assertThat(detailBody.at("/execution/id").asString()).isEqualTo(executionId);
+        assertThat(detailBody.at("/execution/status").asString()).isEqualTo("QUEUED");
+        assertThat(detailBody.get("steps").isArray()).isTrue();
+
+        HttpResponse<String> otherWorkflowRuns = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/workflows/" + workflowId + "/executions"))
+                        .header("Authorization", "Bearer " + otherToken)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(otherWorkflowRuns.statusCode()).isEqualTo(404);
+        HttpResponse<String> otherExecution = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/executions/" + executionId))
+                        .header("Authorization", "Bearer " + otherToken)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(otherExecution.statusCode()).isEqualTo(404);
+        HttpResponse<String> unauthenticated = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/executions/" + executionId))
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(unauthenticated.statusCode()).isEqualTo(401);
     }
 
     private HttpRequest jsonRequest(URI uri, String token, String method, String body) {

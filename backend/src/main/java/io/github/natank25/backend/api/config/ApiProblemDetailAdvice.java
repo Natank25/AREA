@@ -1,6 +1,7 @@
 package io.github.natank25.backend.api.config;
 
 import io.github.natank25.backend.auth.AuthException;
+import io.github.natank25.backend.execution.ExecutionNotFoundException;
 import io.github.natank25.backend.hooks.WorkflowNotTriggerableException;
 import io.github.natank25.backend.workflow.InvalidWorkflowDefinitionException;
 import io.github.natank25.backend.workflow.WorkflowNotFoundException;
@@ -50,6 +51,15 @@ public class ApiProblemDetailAdvice extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(WorkflowNotFoundException.class)
     public ResponseEntity<Object> handleWorkflowNotFound(WorkflowNotFoundException exception, WebRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+        problem.setTitle("Not Found");
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        return handleExceptionInternal(exception, problem, headers, HttpStatus.NOT_FOUND, request);
+    }
+
+    @ExceptionHandler(ExecutionNotFoundException.class)
+    public ResponseEntity<Object> handleExecutionNotFound(ExecutionNotFoundException exception, WebRequest request) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
         problem.setTitle("Not Found");
         HttpHeaders headers = new HttpHeaders();
