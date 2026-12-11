@@ -36,8 +36,12 @@ registration flow. Login returns a Bearer access token, send it in the
 Users need to connect services before workflows can use them. For OAuth
 connections, the authorize and callback routes redirect through the provider.
 `GET /connections` returns only the authenticated user's connections, including
-their service key, status, granted scopes and expiry, stored credentials are
-never included in the response.
+their service key, status, granted scopes and expiry. Stored credentials are
+never included in the response. Authorize/callback routes use separately
+configured provider endpoints, one-time OAuth state, and PKCE. Provider tokens
+are encrypted at rest using the configured connections encryption key.
+The callback URI must be registered with the provider and exactly match the
+configured HTTPS `redirect-uri`.
 
 | Method | Route | Purpose | Access |
 |---|---|---|---|

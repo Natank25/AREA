@@ -22,7 +22,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
@@ -33,10 +35,15 @@ public class ConnectionsController {
 
     private final AuthService authService;
     private final ServiceConnectionRepository connectionRepository;
+    private final ConnectionOAuthService connectionOAuthService;
 
-    public ConnectionsController(AuthService authService, ServiceConnectionRepository connectionRepository) {
+    public ConnectionsController(
+            AuthService authService,
+            ServiceConnectionRepository connectionRepository,
+            ConnectionOAuthService connectionOAuthService) {
         this.authService = authService;
         this.connectionRepository = connectionRepository;
+        this.connectionOAuthService = connectionOAuthService;
     }
 
     @GetMapping(value = ApiRoutes.CONNECTIONS, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -112,6 +119,91 @@ public class ConnectionsController {
                 .body(new ConnectionsResponse(connections));
     }
 
+    @GetMapping(value = ApiRoutes.CONNECTION_AUTHORIZE, produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            summary = "Start authorization for a connected service",
+            description = """
+                Requires an active AREA Bearer token and redirects to the OAuth provider
+                configured for this service. A one-time state value and PKCE challenge
+                protect the callback. OAuth credentials and provider tokens are not exposed.
+                """,
+            tags = "Connections",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponses({
+        @ApiResponse(
+                responseCode = "302",
+                description = "Redirect to the service provider",
+                headers =
+                        @io.swagger.v3.oas.annotations.headers.Header(
+                                name = "Location",
+                                description = "Provider authorization URL")),
+        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked AREA access token"),
+        @ApiResponse(
+                responseCode = "404",
+                description = "Service or OAuth configuration is unavailable",
+                content =
+                        @Content(
+                                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                examples = @ExampleObject(value = """
+                                    {
+                                      "type": "about:blank",
+                                      "title": "Not Found",
+                                      "status": 404,
+                                      "detail": "OAuth authorization is not configured for this service"
+                                    }
+                                    """)))
+    })
+    public ResponseEntity<Void> authorize(
+            @PathVariable String service,
+            @RequestHeader(name = "Authorization", required = false) String authorization) {
+        User user = authService.currentUser(bearerToken(authorization));
+        ConnectionOAuthService.ConnectionAuthorization request = connectionOAuthService.start(user.getId(), service);
+        return ResponseEntity.status(HttpStatus.FOUND)
+                .header("Location", request.location())
+                .cacheControl(CacheControl.noStore())
+                .header("Pragma", "no-cache")
+                .build();
+    }
+
+    @GetMapping(value = ApiRoutes.CONNECTION_CALLBACK, produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(summary = "Complete service authorization", description = """
+        Provider callback. The OAuth state is validated and consumed once, then the
+        authorization code is exchanged using PKCE. The service connection is saved
+        with encrypted credentials; only non-secret connection details are returned.
+        """, tags = "Connections")
+    @ApiResponses({
+        @ApiResponse(
+                responseCode = "200",
+                description = "Service authorized",
+                content =
+                        @Content(
+                                mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                schema = @Schema(implementation = ConnectionResponse.class),
+                                examples = @ExampleObject(value = """
+                                    {
+                                      "serviceKey": "google",
+                                      "status": "active",
+                                      "scopes": ["gmail.readonly"],
+                                      "expiresAt": "2026-12-31T12:00:00Z"
+                                    }
+                                    """))),
+        @ApiResponse(
+                responseCode = "400",
+                description = "Invalid state, expired authorization or provider cancellation"),
+        @ApiResponse(responseCode = "502", description = "The provider token exchange failed")
+    })
+    public ResponseEntity<ConnectionResponse> callback(
+            @PathVariable String service,
+            @RequestParam(required = false) String code,
+            @RequestParam(required = false) String state,
+            @RequestParam(required = false) String error) {
+        ServiceConnection connection = connectionOAuthService.complete(service, code, state, error);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .header("Pragma", "no-cache")
+                .body(ConnectionResponse.from(connection));
+    }
+
     private static String bearerToken(String authorization) {
         if (authorization == null
                 || !authorization.startsWith(BEARER_PREFIX)
@@ -138,7 +230,7 @@ public class ConnectionsController {
             @Schema(description = "Credential expiration time, or null when it does not expire")
             Instant expiresAt) {
 
-        private static ConnectionResponse from(ServiceConnection connection) {
+        static ConnectionResponse from(ServiceConnection connection) {
             return new ConnectionResponse(
                     connection.getServiceKey(),
                     connection.getStatus().name().toLowerCase(Locale.ROOT),

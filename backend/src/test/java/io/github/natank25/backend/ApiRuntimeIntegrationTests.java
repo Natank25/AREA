@@ -112,6 +112,8 @@ class ApiRuntimeIntegrationTests {
         JsonNode oidcCallback = docs.at("/paths/~1api~1v1~1auth~1oidc~1{provider}~1callback/get");
         JsonNode meResponses = docs.at("/paths/~1api~1v1~1me/get/responses");
         JsonNode connectionsResponses = docs.at("/paths/~1api~1v1~1connections/get/responses");
+        JsonNode authorize = docs.at("/paths/~1api~1v1~1connections~1{service}~1authorize/get");
+        JsonNode connectionCallback = docs.at("/paths/~1api~1v1~1connections~1{service}~1callback/get");
 
         assertThat(docs.at("/info/title").asString()).isEqualTo("AREA API");
         assertThat(docs.at("/info/version").asString()).isEqualTo("v1");
@@ -163,6 +165,9 @@ class ApiRuntimeIntegrationTests {
                 .isTrue();
         assertThat(connectionsResponses.has("200")).isTrue();
         assertThat(connectionsResponses.has("401")).isTrue();
+        assertThat(authorize.get("description").asString()).contains("PKCE", "one-time state");
+        assertThat(authorize.at("/security/0/bearerAuth").isArray()).isTrue();
+        assertThat(connectionCallback.get("description").asString()).contains("consumed once", "encrypted");
         assertThat(oidcLogin.get("description").asString()).contains("authorization flow", "OAuth state");
         assertThat(oidcCallback.get("description").asString()).contains("ID-token validation", "provider tokens");
 
@@ -307,6 +312,21 @@ class ApiRuntimeIntegrationTests {
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
         assertThat(unauthenticated.statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void serviceAuthorizationRequiresAccountAuthentication() throws Exception {
+        HttpResponse<String> response = get("local.server.port", "/api/v1/connections/google/authorize");
+
+        assertThat(response.statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void serviceCallbackRejectsMissingOrUnknownOauthState() throws Exception {
+        HttpResponse<String> response = get("local.server.port", "/api/v1/connections/google/callback?code=example");
+
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(response.body()).contains("Invalid or expired OAuth state");
     }
 
     @Test

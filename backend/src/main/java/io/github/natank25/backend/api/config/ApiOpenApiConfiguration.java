@@ -43,6 +43,7 @@ class ApiOpenApiConfiguration {
                     new Tag()
                             .name("Authentication")
                             .description("Local accounts, sessions and identity-provider sign-in."),
+                    new Tag().name("Connections").description("OAuth authorization and connected services."),
                     new Tag().name("Catalog").description("Available workflow services and node capabilities.")));
             if (openApi.getComponents() == null) {
                 openApi.setComponents(new Components());
