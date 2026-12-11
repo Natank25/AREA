@@ -15,7 +15,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
@@ -24,7 +23,6 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
-import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
@@ -73,7 +71,6 @@ public class ExecutionRunner {
     private final NodeRepository nodes;
     private final RunnerRegistry runners;
     private final ExecutorService stepExecutor = Executors.newVirtualThreadPerTaskExecutor();
-    private final AtomicBoolean stopping = new AtomicBoolean();
 
     public ExecutionRunner(
             JobQueue queue,
@@ -100,7 +97,6 @@ public class ExecutionRunner {
      */
     @PreDestroy
     public void stop() {
-        stopping.set(true);
         stepExecutor.shutdownNow();
     }
 
@@ -114,40 +110,40 @@ public class ExecutionRunner {
             finishJob(job, execution);
             return;
         }
-        if (job.attempt() > job.settings().maxAttempts()) {
-            holding(job, () -> {
-                markInterruptedSteps(execution.getId());
-                return failNow(job, execution, "Gave up after " + job.settings().maxAttempts() + " attempts");
-            });
-            return;
-        }
-        holding(job, () -> {
+        try {
+            if (job.attempt() > job.settings().maxAttempts()) {
+                holding(job, () -> {
                     markInterruptedSteps(execution.getId());
-                    execution.setStatus(ExecutionStatus.RUNNING);
-                    if (execution.getStartedAt() == null) {
-                        execution.setStartedAt(Instant.now());
-                    }
-                    return executions.save(execution);
-                })
-                .ifPresent(started -> walk(job, started));
+                    return failNow(job, execution, "Gave up after " + job.settings().maxAttempts() + " attempts");
+                });
+                return;
+            }
+            walk(job, holding(job, () -> {
+                markInterruptedSteps(execution.getId());
+                execution.setStatus(ExecutionStatus.RUNNING);
+                if (execution.getStartedAt() == null) {
+                    execution.setStartedAt(Instant.now());
+                }
+                return executions.save(execution);
+            }));
+        } catch (LeaseLostException e) {
+            LOG.warn("Stopping job {} of worker {}: {}", job.jobId(), job.workerId(), e.getMessage());
+        }
     }
 
     /**
-     * Runs {@code write} in one transaction, only while this worker holds the job.
+     * Runs {@code write} in one transaction, only while this worker holds the job, and extends the
+     * lease.
      *
-     * @return the result of {@code write}, or empty, with nothing written, when another worker took
-     *     the job over or another writer changed the execution since it was read
+     * @throws LeaseLostException with nothing written, when another worker took the job over or
+     *     another writer changed the execution since it was read
      */
-    private <T> Optional<T> holding(ClaimedJob job, Supplier<T> write) {
+    private <T> T holding(ClaimedJob job, Supplier<T> write) {
         try {
-            Optional<T> result = queue.whileHolding(job, write);
-            if (result.isEmpty()) {
-                LOG.warn("Worker {} lost job {}, stopping", job.workerId(), job.jobId());
-            }
-            return result;
+            return queue.whileHolding(job, write)
+                    .orElseThrow(() -> new LeaseLostException("another worker took the job over"));
         } catch (OptimisticLockingFailureException e) {
-            LOG.warn("Execution {} was changed by another writer, stopping job {}", job.executionId(), job.jobId());
-            return Optional.empty();
+            throw new LeaseLostException("another writer changed the execution");
         }
     }
 
@@ -187,7 +183,8 @@ public class ExecutionRunner {
         int visited = 0;
         while (current != null) {
             if (++visited > run.graph().size()) {
-                fail(job, execution, keyOf(current) + ": the path loops");
+                String error = keyOf(current) + ": the path loops";
+                holding(job, () -> failNow(job, execution, error));
                 return;
             }
             StepOutcome outcome = visit(run, current);
@@ -237,30 +234,26 @@ public class ExecutionRunner {
     }
 
     /**
-     * Runs a node as a new step of this attempt. Stops the walk when the step fails (the failure is
-     * recorded and the job retried or failed) or when the worker no longer holds the job.
+     * Runs a node as a new step of this attempt. Stops the walk when the step fails: the failure is
+     * recorded and the job retried or failed.
+     *
+     * @throws LeaseLostException when the worker no longer holds the job
      */
     private StepOutcome execute(RunState run, Node node) {
         String key = keyOf(node);
         ExecutionStep step = holding(
-                        run.job(), () -> steps.save(new ExecutionStep(run.execution().getId(), key, run.job().attempt())))
-                .orElse(null);
-        if (step == null) {
-            return StepOutcome.STOP;
-        }
-        Boolean branch;
+                run.job(), () -> steps.save(new ExecutionStep(run.execution().getId(), key, run.job().attempt())));
         try {
-            branch = runStep(run, node, step);
+            return StepOutcome.next(runStep(run, node, step));
         } catch (LeaseLostException e) {
-            return StepOutcome.STOP;
+            throw e;
         } catch (StepException | RuntimeException e) {
-            if (stopping.get()) {
+            if (stepExecutor.isShutdown()) {
                 LOG.info("Worker stopping, leaving step {} of execution {} to a later attempt", key, run.execution().getId());
                 return StepOutcome.STOP;
             }
             return recordStepFailure(run, key, step, e);
         }
-        return keepsLease(run.job()) ? StepOutcome.next(branch) : StepOutcome.STOP;
     }
 
     /** Records why a step failed, then retries the job or fails the execution. */
@@ -278,15 +271,6 @@ public class ExecutionRunner {
             return failNow(run.job(), run.execution(), key + ": unexpected error");
         });
         return StepOutcome.STOP;
-    }
-
-    /** Extends the lease after a step. False when another worker took the job over. */
-    private boolean keepsLease(ClaimedJob job) {
-        if (queue.heartbeat(job)) {
-            return true;
-        }
-        LOG.warn("Worker {} lost job {}, stopping", job.workerId(), job.jobId());
-        return false;
     }
 
     /** Runs one node and records its result. Returns the condition result, or null for other nodes. */
@@ -325,7 +309,8 @@ public class ExecutionRunner {
     }
 
     /**
-     * Saves the step as succeeded and makes its output available to the next steps.
+     * Saves the step as succeeded, which also extends the lease, and makes its output available to
+     * the next steps.
      *
      * @throws LeaseLostException when the worker no longer holds the job; nothing is saved
      */
@@ -333,7 +318,7 @@ public class ExecutionRunner {
         step.setStatus(StepStatus.SUCCEEDED);
         step.setOutput(output);
         step.setFinishedAt(Instant.now());
-        holding(run.job(), () -> steps.save(step)).orElseThrow(LeaseLostException::new);
+        holding(run.job(), () -> steps.save(step));
         run.outputs().put(step.getNodeKey(), output);
     }
 
@@ -366,28 +351,22 @@ public class ExecutionRunner {
         long deadline = System.nanoTime() + timeout.toNanos();
         Future<T> future = stepExecutor.submit(call);
         try {
-            while (true) {
-                long leftMillis = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());
-                if (leftMillis <= 0) {
-                    throw new TimeoutException();
-                }
+            for (long left; (left = millisUntil(deadline)) > 0; ) {
                 try {
-                    return future.get(Math.min(leftMillis, beatMillis), TimeUnit.MILLISECONDS);
+                    return future.get(Math.min(left, beatMillis), TimeUnit.MILLISECONDS);
                 } catch (TimeoutException e) {
-                    if (deadline - System.nanoTime() > 0 && !queue.heartbeat(job)) {
+                    if (millisUntil(deadline) > 0 && !queue.heartbeat(job)) {
                         future.cancel(true);
-                        LOG.warn("Worker {} lost job {} during a step, stopping", job.workerId(), job.jobId());
-                        throw new LeaseLostException();
+                        throw new LeaseLostException("another worker took the job over during a step");
                     }
                 }
             }
-        } catch (TimeoutException e) {
             future.cancel(true);
             if (!retryOnTimeout) {
-                throw new StepException(
-                        "Timed out after " + timeout + " (not retried: the reaction may still have run)", false, e);
+                throw StepException.permanent(
+                        "Timed out after " + timeout + " (not retried: the reaction may still have run)");
             }
-            throw StepException.retryable("Timed out after " + timeout, e);
+            throw new StepException("Timed out after " + timeout, true);
         } catch (InterruptedException e) {
             future.cancel(true);
             Thread.currentThread().interrupt();
@@ -398,6 +377,10 @@ public class ExecutionRunner {
             }
             throw new StepException(String.valueOf(e.getCause().getMessage()), false, e.getCause());
         }
+    }
+
+    private static long millisUntil(long deadlineNanos) {
+        return TimeUnit.NANOSECONDS.toMillis(deadlineNanos - System.nanoTime());
     }
 
     private static String successor(Node node, Boolean branch) {
@@ -414,10 +397,6 @@ public class ExecutionRunner {
             return queue.retryLater(job);
         }
         return failNow(job, execution, key + ": " + e.getMessage());
-    }
-
-    private void fail(ClaimedJob job, Execution execution, String error) {
-        holding(job, () -> failNow(job, execution, error));
     }
 
     /** Ends the execution as failed and the job with it. Called while holding the job. */
@@ -468,11 +447,14 @@ public class ExecutionRunner {
         }
     }
 
-    /** The worker no longer holds the job: another worker took it over, or the execution changed. */
+    /**
+     * The worker no longer holds the job: another worker took it over, or the execution changed. The
+     * run stops without writing; {@link #run} logs why.
+     */
     private static final class LeaseLostException extends RuntimeException {
 
-        LeaseLostException() {
-            super(null, null, false, false);
+        LeaseLostException(String reason) {
+            super(reason, null, false, false);
         }
     }
 }

@@ -52,16 +52,15 @@ public class JobQueue {
     /** Extends the lease. Returns false when the worker no longer holds the job. */
     @Transactional
     public boolean heartbeat(ClaimedJob claimed) {
-        return update(
-                claimed,
-                job -> job.setLockedUntil(Instant.now().plus(claimed.settings().lease())));
+        return update(claimed, job -> extendLease(job, claimed));
     }
 
     /**
      * Runs {@code write} in one transaction with the check that the worker still holds the job, the
-     * job's row staying locked until the commit. Every write of a run goes through here, so a worker
-     * that lost the job writes nothing, and the other job changes made by {@code write} (such as
-     * {@link #complete}) commit together with it.
+     * job's row staying locked until the commit, and extends the lease. Every write of a run goes
+     * through here, so a worker that lost the job writes nothing, each write also serves as a
+     * heartbeat, and the other job changes made by {@code write} (such as {@link #complete}) commit
+     * together with it.
      *
      * @param write returns a non-null result
      * @return the result of {@code write}, or empty, with nothing written, when the worker no longer
@@ -69,10 +68,10 @@ public class JobQueue {
      */
     @Transactional
     public <T> Optional<T> whileHolding(ClaimedJob claimed, Supplier<T> write) {
-        if (jobs.findByIdAndLockedByAndAttempts(claimed.jobId(), claimed.workerId(), claimed.attempt()).isEmpty()) {
-            return Optional.empty();
-        }
-        return Optional.of(write.get());
+        return held(claimed).map(job -> {
+            extendLease(job, claimed);
+            return write.get();
+        });
     }
 
     /** Marks the job as done. */
@@ -102,9 +101,18 @@ public class JobQueue {
     }
 
     private boolean update(ClaimedJob claimed, Consumer<Job> change) {
-        Optional<Job> job = jobs.findByIdAndLockedByAndAttempts(claimed.jobId(), claimed.workerId(), claimed.attempt());
+        Optional<Job> job = held(claimed);
         job.ifPresent(change);
         return job.isPresent();
+    }
+
+    /** The job, locked, if the worker still holds it. */
+    private Optional<Job> held(ClaimedJob claimed) {
+        return jobs.findByIdAndLockedByAndAttempts(claimed.jobId(), claimed.workerId(), claimed.attempt());
+    }
+
+    private static void extendLease(Job job, ClaimedJob claimed) {
+        job.setLockedUntil(Instant.now().plus(claimed.settings().lease()));
     }
 
     private static void release(Job job, JobStatus status) {

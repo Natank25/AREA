@@ -40,7 +40,6 @@ public class ExecutionWorker {
     private final ExecutionRunner runner;
     private final Semaphore slots;
     private final Duration shutdownGrace;
-    private volatile boolean stopping;
     private final ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
     private final String workerId =
             hostName() + "-" + UUID.randomUUID().toString().substring(0, 8);
@@ -55,7 +54,7 @@ public class ExecutionWorker {
     /** Claims jobs while a slot is free and starts each one; returns when the queue is empty. */
     @Scheduled(fixedDelayString = "#{@areaProperties.worker.pollInterval.toMillis()}")
     public void runQueuedJobs() {
-        while (!stopping && slots.tryAcquire()) {
+        while (!executor.isShutdown() && slots.tryAcquire()) {
             Optional<ClaimedJob> job;
             try {
                 job = queue.claim(workerId);
@@ -79,7 +78,6 @@ public class ExecutionWorker {
     /** Stops claiming jobs, waits for the running ones up to the grace period, then interrupts the rest. */
     @PreDestroy
     void shutdown() throws InterruptedException {
-        stopping = true;
         executor.shutdown();
         if (executor.awaitTermination(shutdownGrace.toMillis(), TimeUnit.MILLISECONDS)) {
             return;

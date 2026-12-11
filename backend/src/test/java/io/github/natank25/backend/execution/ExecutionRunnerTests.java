@@ -5,6 +5,7 @@ import static io.github.natank25.backend.testsupport.EngineIntegrationTest.NodeS
 import static io.github.natank25.backend.testsupport.EngineIntegrationTest.NodeSpec.trigger;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
+import static org.awaitility.Awaitility.await;
 
 import io.github.natank25.backend.connectors.area.ContainsCondition;
 import io.github.natank25.backend.hooks.OccurrenceIntake;
@@ -373,10 +374,14 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
     }
 
     private TestWorkflow slowThenEcho(int millis) {
+        return slowThenEcho(millis, WorkflowSettings.DEFAULTS);
+    }
+
+    private TestWorkflow slowThenEcho(int millis, WorkflowSettings settings) {
         return workflow(
                 user(),
                 SubscriptionMode.MANUAL,
-                WorkflowSettings.DEFAULTS,
+                settings,
                 trigger("area.manual", "slow"),
                 reaction("slow", "test.slow", Map.of("millis", millis), "echo"),
                 reaction("echo", "test.echo", Map.of(), null));
@@ -390,6 +395,13 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
         assertThat(steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(executionId))
                 .noneMatch(step -> step.getStatus() == StepStatus.FAILED);
         assertThat(FakeRunners.CALLS).noneMatch(call -> call.nodeKey().equals("echo"));
+    }
+
+    private void awaitStep(UUID executionId, String nodeKey) {
+        await().atMost(Duration.ofSeconds(5))
+                .pollInterval(Duration.ofMillis(20))
+                .until(() -> steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(executionId).stream()
+                        .anyMatch(step -> step.getNodeKey().equals(nodeKey)));
     }
 
     @Test
@@ -414,12 +426,7 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
         ExecutionRunner runner = separateRunner();
         ClaimedJob job = queue.claim("worker-test").orElseThrow();
         Thread worker = Thread.ofVirtual().start(() -> runner.run(job));
-        Instant deadline = Instant.now().plusSeconds(5);
-        while (steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(executionId).stream()
-                        .noneMatch(step -> step.getNodeKey().equals("slow"))
-                && Instant.now().isBefore(deadline)) {
-            Thread.sleep(20);
-        }
+        awaitStep(executionId, "slow");
 
         runner.stop();
         worker.join(Duration.ofSeconds(5));
@@ -436,22 +443,7 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
     }
 
     private TestWorkflow slowStepWithShortLease(int millis) {
-        return workflow(
-                user(),
-                SubscriptionMode.MANUAL,
-                new WorkflowSettings(Duration.ofSeconds(10), Duration.ofMillis(300), null, 1),
-                trigger("area.manual", "slow"),
-                reaction("slow", "test.slow", Map.of("millis", millis), "echo"),
-                reaction("echo", "test.echo", Map.of(), null));
-    }
-
-    private void awaitStep(UUID executionId, String nodeKey) throws InterruptedException {
-        Instant deadline = Instant.now().plusSeconds(5);
-        while (steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(executionId).stream()
-                        .noneMatch(step -> step.getNodeKey().equals(nodeKey))
-                && Instant.now().isBefore(deadline)) {
-            Thread.sleep(20);
-        }
+        return slowThenEcho(millis, new WorkflowSettings(Duration.ofSeconds(10), Duration.ofMillis(300), null, 1));
     }
 
     @Test
