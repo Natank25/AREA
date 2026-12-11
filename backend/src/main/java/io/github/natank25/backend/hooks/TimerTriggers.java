@@ -120,9 +120,7 @@ public class TimerTriggers {
         return workflows
                 .findById(subscription.getWorkflowId())
                 .map(Workflow::getCurrentVersionId)
-                .flatMap(versionId -> nodes.findByIdVersionId(versionId).stream()
-                        .filter(node -> node.getKind() == NodeKind.TRIGGER)
-                        .findFirst());
+                .flatMap(versionId -> nodes.findFirstByIdVersionIdAndKind(versionId, NodeKind.TRIGGER));
     }
 
     private record Due(UUID id, Instant scheduledAt) {}

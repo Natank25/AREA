@@ -24,7 +24,7 @@ public final class ReferenceResolver {
     private static final Pattern REFERENCE =
             Pattern.compile("\\{\\{\\s*([A-Za-z][A-Za-z0-9_]{0,63}(?:\\.[A-Za-z0-9_]+)*)\\s*}}");
 
-    private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final JsonMapper JSON = JsonMapper.shared();
 
     private ReferenceResolver() {}
 

@@ -29,7 +29,7 @@ public class OccurrenceIntake {
 
     private static final Logger LOG = LoggerFactory.getLogger(OccurrenceIntake.class);
 
-    private static final JsonMapper JSON = JsonMapper.builder().build();
+    private static final JsonMapper JSON = JsonMapper.shared();
 
     private final SubscriptionRepository subscriptions;
     private final OccurrenceRepository occurrences;
@@ -86,7 +86,7 @@ public class OccurrenceIntake {
     }
 
     /** True when the workflow is enabled, has a version and uses no service disabled by an admin. */
-    public boolean canStart(Workflow workflow) {
+    private boolean canStart(Workflow workflow) {
         if (!workflow.isEnabled() || workflow.getCurrentVersionId() == null) {
             return false;
         }

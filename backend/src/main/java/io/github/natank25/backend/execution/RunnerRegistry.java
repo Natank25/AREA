@@ -27,17 +27,17 @@ public class RunnerRegistry {
     }
 
     public ReactionRunner reaction(String typeKey) throws StepException {
-        ReactionRunner runner = reactions.get(typeKey);
-        if (runner == null) {
-            throw StepException.permanent("Unknown reaction type " + typeKey);
-        }
-        return runner;
+        return find(reactions, "reaction", typeKey);
     }
 
     public ConditionRunner condition(String typeKey) throws StepException {
-        ConditionRunner runner = conditions.get(typeKey);
+        return find(conditions, "condition", typeKey);
+    }
+
+    private static <R> R find(Map<String, R> runners, String kind, String typeKey) throws StepException {
+        R runner = runners.get(typeKey);
         if (runner == null) {
-            throw StepException.permanent("Unknown condition type " + typeKey);
+            throw StepException.permanent("Unknown " + kind + " type " + typeKey);
         }
         return runner;
     }
