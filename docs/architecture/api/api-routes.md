@@ -73,6 +73,15 @@ immutable version, leaving existing executions on their original version.
 `DELETE /workflows/{workflowId}` deletes the workflow and its dependent data.
 All four routes require authentication.
 
+`POST /workflows/{workflowId}/enable` activates the workflow and its trigger
+subscription; `POST /workflows/{workflowId}/disable` pauses it. Currently,
+manual (`area.manual`) and implemented scheduled triggers can be enabled;
+disabled or unavailable services prevent activation. `POST /workflows/validate`
+accepts a `nodes` array and returns `valid` with any graph-structure errors
+without saving anything. `POST /workflows/{workflowId}/trigger` accepts an
+optional JSON object as the manual trigger payload and returns `202` with the
+queued `executionId`; the workflow must be enabled and use `area.manual`.
+
 | Method | Route | Purpose | Client |
 |---|---|---|---|
 | `GET` | `/workflows` | List the current user's workflows. | Web, mobile |

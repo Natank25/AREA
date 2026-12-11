@@ -118,6 +118,10 @@ class ApiRuntimeIntegrationTests {
         JsonNode getWorkflow = docs.at("/paths/~1api~1v1~1workflows~1{workflowId}/get");
         JsonNode updateWorkflow = docs.at("/paths/~1api~1v1~1workflows~1{workflowId}/put");
         JsonNode deleteWorkflow = docs.at("/paths/~1api~1v1~1workflows~1{workflowId}/delete");
+        JsonNode enableWorkflow = docs.at("/paths/~1api~1v1~1workflows~1{workflowId}~1enable/post");
+        JsonNode disableWorkflow = docs.at("/paths/~1api~1v1~1workflows~1{workflowId}~1disable/post");
+        JsonNode validateWorkflow = docs.at("/paths/~1api~1v1~1workflows~1validate/post");
+        JsonNode triggerWorkflow = docs.at("/paths/~1api~1v1~1workflows~1{workflowId}~1trigger/post");
         JsonNode authorize = docs.at("/paths/~1api~1v1~1connections~1{service}~1authorize/get");
         JsonNode connectionCallback = docs.at("/paths/~1api~1v1~1connections~1{service}~1callback/get");
 
@@ -185,6 +189,10 @@ class ApiRuntimeIntegrationTests {
         assertThat(getWorkflow.at("/security/0/bearerAuth").isArray()).isTrue();
         assertThat(updateWorkflow.at("/responses/200").isMissingNode()).isFalse();
         assertThat(deleteWorkflow.at("/responses/204").isMissingNode()).isFalse();
+        assertThat(enableWorkflow.at("/security/0/bearerAuth").isArray()).isTrue();
+        assertThat(disableWorkflow.at("/responses/200").isMissingNode()).isFalse();
+        assertThat(validateWorkflow.at("/responses/200").isMissingNode()).isFalse();
+        assertThat(triggerWorkflow.at("/responses/202").isMissingNode()).isFalse();
         assertThat(docs.at("/paths/~1api~1v1~1connections~1{service}/delete/security/0/bearerAuth")
                         .isArray())
                 .isTrue();
@@ -534,6 +542,137 @@ class ApiRuntimeIntegrationTests {
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
         assertThat(missing.statusCode()).isEqualTo(404);
+    }
+
+    @Test
+    void workflowCanBeValidatedEnabledDisabledAndManuallyTriggered() throws Exception {
+        String username = "wf-ops-" + java.util.UUID.randomUUID().toString().substring(0, 8);
+        authService.register(username, "correct-horse-battery");
+        String token = authService.login(username, "correct-horse-battery").token();
+        URI apiUri = URI.create("http://localhost:" + environment.getProperty("local.server.port"));
+        Integer workflowCountBeforeValidation =
+                jdbcTemplate.queryForObject("SELECT COUNT(*) FROM workflow.workflows", Integer.class);
+        String definition = """
+            {
+              "name": "Manual workflow",
+              "nodes": [
+                {"key":"trigger","kind":"trigger","typeKey":"area.manual","nextNodeKey":"notify"},
+                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"hello"}}
+              ]
+            }
+            """;
+
+        HttpResponse<String> validDraft = httpClient.send(
+                jsonRequest(apiUri.resolve("/api/v1/workflows/validate"), token, "POST", """
+                    {"nodes":[
+                      {"key":"trigger","kind":"trigger","typeKey":"area.manual","nextNodeKey":"notify"},
+                      {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"hello"}}
+                    ]}
+                    """),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(validDraft.statusCode()).isEqualTo(200);
+        assertThat(JsonMapper.shared().readTree(validDraft.body()).get("valid").asBoolean())
+                .isTrue();
+        assertThat(jdbcTemplate.queryForObject("SELECT COUNT(*) FROM workflow.workflows", Integer.class))
+                .isEqualTo(workflowCountBeforeValidation);
+
+        HttpResponse<String> invalidDraft = httpClient.send(
+                jsonRequest(apiUri.resolve("/api/v1/workflows/validate"), token, "POST", """
+                    {"nodes":[{"key":"trigger","kind":"trigger","typeKey":"area.manual"}]}
+                    """),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(invalidDraft.statusCode()).isEqualTo(200);
+        JsonNode invalidBody = JsonMapper.shared().readTree(invalidDraft.body());
+        assertThat(invalidBody.get("valid").asBoolean()).isFalse();
+        assertThat(invalidBody.at("/errors/0").asString()).contains("reaction");
+
+        HttpResponse<String> created = httpClient.send(
+                jsonRequest(apiUri.resolve("/api/v1/workflows"), token, "POST", definition),
+                HttpResponse.BodyHandlers.ofString());
+        String workflowId =
+                JsonMapper.shared().readTree(created.body()).get("id").asString();
+        URI workflowUri = apiUri.resolve("/api/v1/workflows/" + workflowId);
+
+        HttpResponse<String> enabled = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve(workflowUri + "/enable"))
+                        .header("Authorization", "Bearer " + token)
+                        .POST(HttpRequest.BodyPublishers.noBody())
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(enabled.statusCode()).isEqualTo(200);
+        assertThat(JsonMapper.shared().readTree(enabled.body()).get("enabled").asBoolean())
+                .isTrue();
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT mode FROM hooks.subscriptions WHERE workflow_id = ?",
+                        String.class,
+                        java.util.UUID.fromString(workflowId)))
+                .isEqualTo("manual");
+
+        HttpResponse<String> triggered = httpClient.send(
+                jsonRequest(
+                        apiUri.resolve("/api/v1/workflows/" + workflowId + "/trigger"),
+                        token,
+                        "POST",
+                        "{\"source\":\"web\"}"),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(triggered.statusCode()).isEqualTo(202);
+        assertThat(JsonMapper.shared()
+                        .readTree(triggered.body())
+                        .get("executionId")
+                        .isString())
+                .isTrue();
+
+        HttpResponse<String> disabled = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve(workflowUri + "/disable"))
+                        .header("Authorization", "Bearer " + token)
+                        .POST(HttpRequest.BodyPublishers.noBody())
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(disabled.statusCode()).isEqualTo(200);
+        assertThat(JsonMapper.shared().readTree(disabled.body()).get("enabled").asBoolean())
+                .isFalse();
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT next_run_at IS NULL FROM hooks.subscriptions WHERE workflow_id = ?",
+                        Boolean.class,
+                        java.util.UUID.fromString(workflowId)))
+                .isTrue();
+
+        HttpResponse<String> triggerDisabled = httpClient.send(
+                jsonRequest(apiUri.resolve("/api/v1/workflows/" + workflowId + "/trigger"), token, "POST", "{}"),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(triggerDisabled.statusCode()).isEqualTo(409);
+
+        String scheduledDefinition = """
+            {
+              "name": "Scheduled workflow",
+              "nodes": [
+                {"key":"trigger","kind":"trigger","typeKey":"timer.every","config":{"every":"PT1H"},"nextNodeKey":"notify"},
+                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"hourly"}}
+              ]
+            }
+            """;
+        HttpResponse<String> scheduledCreated = httpClient.send(
+                jsonRequest(apiUri.resolve("/api/v1/workflows"), token, "POST", scheduledDefinition),
+                HttpResponse.BodyHandlers.ofString());
+        String scheduledId =
+                JsonMapper.shared().readTree(scheduledCreated.body()).get("id").asString();
+        HttpResponse<String> scheduleEnabled = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/workflows/" + scheduledId + "/enable"))
+                        .header("Authorization", "Bearer " + token)
+                        .POST(HttpRequest.BodyPublishers.noBody())
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(scheduleEnabled.statusCode()).isEqualTo(200);
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT mode FROM hooks.subscriptions WHERE workflow_id = ?",
+                        String.class,
+                        java.util.UUID.fromString(scheduledId)))
+                .isEqualTo("schedule");
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT next_run_at > now() FROM hooks.subscriptions WHERE workflow_id = ?",
+                        Boolean.class,
+                        java.util.UUID.fromString(scheduledId)))
+                .isTrue();
     }
 
     private HttpRequest jsonRequest(URI uri, String token, String method, String body) {

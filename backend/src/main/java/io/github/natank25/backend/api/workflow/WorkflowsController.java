@@ -4,6 +4,7 @@ import io.github.natank25.backend.api.config.ApiRoutes;
 import io.github.natank25.backend.auth.AuthException;
 import io.github.natank25.backend.auth.AuthService;
 import io.github.natank25.backend.auth.User;
+import io.github.natank25.backend.hooks.ManualTrigger;
 import io.github.natank25.backend.workflow.NodeKind;
 import io.github.natank25.backend.workflow.Workflow;
 import io.github.natank25.backend.workflow.WorkflowCreationService;
@@ -49,10 +50,18 @@ public class WorkflowsController {
 
     private final AuthService authService;
     private final WorkflowCreationService workflowCreationService;
+    private final WorkflowActivationService workflowActivationService;
+    private final ManualTrigger manualTrigger;
 
-    public WorkflowsController(AuthService authService, WorkflowCreationService workflowCreationService) {
+    public WorkflowsController(
+            AuthService authService,
+            WorkflowCreationService workflowCreationService,
+            WorkflowActivationService workflowActivationService,
+            ManualTrigger manualTrigger) {
         this.authService = authService;
         this.workflowCreationService = workflowCreationService;
+        this.workflowActivationService = workflowActivationService;
+        this.manualTrigger = manualTrigger;
     }
 
     @PostMapping(
@@ -246,6 +255,103 @@ public class WorkflowsController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping(value = ApiRoutes.WORKFLOW_ENABLE, produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            summary = "Enable a workflow",
+            description = """
+                Enables an owned workflow and creates or updates its trigger subscription.
+                Timer triggers are scheduled for their next configured run. Unsupported triggers
+                and disabled services prevent activation.
+                """,
+            tags = "Workflows",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Workflow enabled"),
+        @ApiResponse(responseCode = "400", description = "Invalid trigger configuration"),
+        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked access token"),
+        @ApiResponse(responseCode = "404", description = "Workflow not found"),
+        @ApiResponse(responseCode = "409", description = "Workflow cannot be enabled")
+    })
+    public ResponseEntity<WorkflowStateResponse> enable(
+            @PathVariable UUID workflowId,
+            @RequestHeader(name = "Authorization", required = false) String authorization) {
+        User user = authService.currentUser(bearerToken(authorization));
+        Workflow workflow = workflowActivationService.enable(user.getId(), workflowId);
+        return ResponseEntity.ok(state(workflow));
+    }
+
+    @PostMapping(value = ApiRoutes.WORKFLOW_DISABLE, produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            summary = "Disable a workflow",
+            description = "Disables the owned workflow and pauses its timer subscription.",
+            tags = "Workflows",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Workflow disabled"),
+        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked access token"),
+        @ApiResponse(responseCode = "404", description = "Workflow not found")
+    })
+    public ResponseEntity<WorkflowStateResponse> disable(
+            @PathVariable UUID workflowId,
+            @RequestHeader(name = "Authorization", required = false) String authorization) {
+        User user = authService.currentUser(bearerToken(authorization));
+        Workflow workflow = workflowActivationService.disable(user.getId(), workflowId);
+        return ResponseEntity.ok(state(workflow));
+    }
+
+    @PostMapping(
+            value = ApiRoutes.WORKFLOW_VALIDATE,
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            summary = "Validate a workflow draft",
+            description = "Validates the draft's node graph without saving a workflow, version or nodes.",
+            tags = "Workflows",
+            security = @SecurityRequirement(name = "bearerAuth"),
+            requestBody =
+                    @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                            required = true,
+                            content =
+                                    @Content(
+                                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                            schema = @Schema(implementation = ValidateWorkflowRequest.class))))
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Draft validation result"),
+        @ApiResponse(responseCode = "400", description = "Invalid request"),
+        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked access token")
+    })
+    public ResponseEntity<WorkflowValidationResponse> validate(
+            @Valid @RequestBody ValidateWorkflowRequest request,
+            @RequestHeader(name = "Authorization", required = false) String authorization) {
+        authService.currentUser(bearerToken(authorization));
+        List<String> errors = workflowCreationService.validate(nodeDefinitions(request.nodes()));
+        return ResponseEntity.ok(new WorkflowValidationResponse(errors.isEmpty(), errors));
+    }
+
+    @PostMapping(value = ApiRoutes.WORKFLOW_TRIGGER, produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            summary = "Trigger a manual workflow",
+            description = """
+                Starts an enabled workflow whose trigger is manual. An optional JSON object is
+                passed as the trigger output. The response identifies the queued execution.
+                """,
+            tags = "Workflows",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponses({
+        @ApiResponse(responseCode = "202", description = "Execution queued"),
+        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked access token"),
+        @ApiResponse(responseCode = "404", description = "Workflow not found"),
+        @ApiResponse(responseCode = "409", description = "Workflow is not currently triggerable")
+    })
+    public ResponseEntity<WorkflowTriggerResponse> trigger(
+            @PathVariable UUID workflowId,
+            @RequestBody(required = false) Map<String, Object> input,
+            @RequestHeader(name = "Authorization", required = false) String authorization) {
+        User user = authService.currentUser(bearerToken(authorization));
+        UUID executionId = manualTrigger.fire(user.getId(), workflowId, input == null ? Map.of() : input);
+        return ResponseEntity.accepted().body(new WorkflowTriggerResponse(executionId));
+    }
+
     private static List<NodeDefinition> nodeDefinitions(List<WorkflowNodeRequest> nodes) {
         return nodes.stream()
                 .map(node -> new NodeDefinition(
@@ -269,6 +375,10 @@ public class WorkflowsController {
                 summary.version(),
                 workflow.getCreatedAt(),
                 workflow.getUpdatedAt());
+    }
+
+    private static WorkflowStateResponse state(Workflow workflow) {
+        return new WorkflowStateResponse(workflow.getId(), workflow.isEnabled());
     }
 
     private static WorkflowDefinitionResponse definition(WorkflowDefinition definition) {
@@ -334,6 +444,18 @@ public class WorkflowsController {
 
             @Pattern(regexp = "^[A-Za-z][A-Za-z0-9_]{0,63}$")
             String falseNodeKey) {}
+
+    @Schema(description = "Node definition draft to validate without saving")
+    public record ValidateWorkflowRequest(@NotEmpty @Valid List<@NotNull @Valid WorkflowNodeRequest> nodes) {}
+
+    @Schema(description = "Result of validating a workflow draft")
+    public record WorkflowValidationResponse(boolean valid, List<String> errors) {}
+
+    @Schema(description = "Workflow enabled state")
+    public record WorkflowStateResponse(UUID id, boolean enabled) {}
+
+    @Schema(description = "Queued workflow execution")
+    public record WorkflowTriggerResponse(UUID executionId) {}
 
     @Schema(description = "Summary of the created workflow")
     public record WorkflowCreatedResponse(

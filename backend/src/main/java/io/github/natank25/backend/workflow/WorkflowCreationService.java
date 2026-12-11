@@ -28,7 +28,7 @@ public class WorkflowCreationService {
 
     @Transactional
     public Workflow create(UUID ownerId, String name, List<NodeDefinition> definition) {
-        validate(definition);
+        requireValid(definition);
 
         Workflow workflow = workflows.save(new Workflow(ownerId, name));
         WorkflowVersion version = versions.save(new WorkflowVersion(workflow.getId(), 1));
@@ -56,7 +56,7 @@ public class WorkflowCreationService {
 
     @Transactional
     public WorkflowDefinition update(UUID ownerId, UUID workflowId, String name, List<NodeDefinition> definition) {
-        validate(definition);
+        requireValid(definition);
         Workflow workflow = ownedWorkflow(ownerId, workflowId);
         int nextVersion = currentVersion(workflow).getVersion() + 1;
         WorkflowVersion version = versions.save(new WorkflowVersion(workflow.getId(), nextVersion));
@@ -65,6 +65,15 @@ public class WorkflowCreationService {
         workflow.setCurrentVersionId(version.getId());
         workflows.save(workflow);
         return new WorkflowDefinition(workflow, nextVersion, readNodes(version.getId()));
+    }
+
+    public List<String> validate(List<NodeDefinition> definition) {
+        try {
+            validateDefinition(definition);
+            return List.of();
+        } catch (InvalidWorkflowDefinitionException exception) {
+            return List.of(exception.getMessage());
+        }
     }
 
     @Transactional
@@ -129,7 +138,14 @@ public class WorkflowCreationService {
                 .toList());
     }
 
-    private static void validate(List<NodeDefinition> definition) {
+    private void requireValid(List<NodeDefinition> definition) {
+        List<String> errors = validate(definition);
+        if (!errors.isEmpty()) {
+            throw invalid(errors.getFirst());
+        }
+    }
+
+    private static void validateDefinition(List<NodeDefinition> definition) {
         Map<String, NodeDefinition> byKey = new HashMap<>();
         NodeDefinition trigger = null;
         int reactions = 0;

@@ -1,6 +1,7 @@
 package io.github.natank25.backend.api.config;
 
 import io.github.natank25.backend.auth.AuthException;
+import io.github.natank25.backend.hooks.WorkflowNotTriggerableException;
 import io.github.natank25.backend.workflow.InvalidWorkflowDefinitionException;
 import io.github.natank25.backend.workflow.WorkflowNotFoundException;
 import java.util.List;
@@ -54,6 +55,16 @@ public class ApiProblemDetailAdvice extends ResponseEntityExceptionHandler {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_PROBLEM_JSON);
         return handleExceptionInternal(exception, problem, headers, HttpStatus.NOT_FOUND, request);
+    }
+
+    @ExceptionHandler(WorkflowNotTriggerableException.class)
+    public ResponseEntity<Object> handleWorkflowNotTriggerable(
+            WorkflowNotTriggerableException exception, WebRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
+        problem.setTitle("Workflow cannot be triggered");
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        return handleExceptionInternal(exception, problem, headers, HttpStatus.CONFLICT, request);
     }
 
     @Override

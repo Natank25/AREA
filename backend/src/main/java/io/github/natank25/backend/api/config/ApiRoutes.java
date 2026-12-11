@@ -17,6 +17,10 @@ public final class ApiRoutes {
     public static final String CONNECTION = "/api/v1/connections/{service}";
     public static final String WORKFLOWS = "/api/v1/workflows";
     public static final String WORKFLOW = "/api/v1/workflows/{workflowId}";
+    public static final String WORKFLOW_ENABLE = "/api/v1/workflows/{workflowId}/enable";
+    public static final String WORKFLOW_DISABLE = "/api/v1/workflows/{workflowId}/disable";
+    public static final String WORKFLOW_VALIDATE = "/api/v1/workflows/validate";
+    public static final String WORKFLOW_TRIGGER = "/api/v1/workflows/{workflowId}/trigger";
     public static final String OIDC_LOGIN = "/api/v1/auth/oidc/{provider}/login";
     public static final String OIDC_CALLBACK = "/api/v1/auth/oidc/*/callback";
 
