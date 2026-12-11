@@ -302,8 +302,9 @@ this policy:
   workers never take the same job and a locked row is skipped instead of waited
   for.
 - The claim sets `locked_by` and `locked_until` (the lease). The worker extends the
-  lease after each step. A job whose lease expired, because its worker stopped, is
-  claimed again: a restart does not lose accepted work.
+  lease after each step, and every third of the lease while a step runs, so a step
+  may take longer than the lease. A job whose lease expired, because its worker
+  stopped, is claimed again: a restart does not lose accepted work.
 - Every later change of the job checks that the worker still holds it, so a worker
   that lost its lease changes nothing.
 - A retryable step failure (timeout, unavailable service) puts the job back after

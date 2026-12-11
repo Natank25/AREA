@@ -37,7 +37,10 @@ import org.springframework.stereotype.Service;
  * <ul>
  *   <li>A node without a successor ends the path, and the execution succeeds (D8).
  *   <li>Each step is saved in its own transaction, so the history shows progress during the run.
- *   <li>Each step runs with the step timeout of the workflow settings.
+ *   <li>Each step runs with the step timeout of the workflow settings. While it runs, the lease is
+ *       extended every third of the lease, so a step may run longer than the lease without another
+ *       worker taking the job over. If the job was taken over anyway, the step is cancelled and its
+ *       result is not recorded.
  *   <li>A retryable failure puts the job back in the queue while attempts remain. A retry reuses the
  *       steps that already succeeded instead of running them again.
  *   <li>Any other failure, or the last attempt, ends the execution as failed with the step's error.
@@ -210,6 +213,9 @@ public class ExecutionRunner {
         Boolean branch;
         try {
             branch = runStep(run, node, step);
+        } catch (LeaseLostException e) {
+            LOG.warn("Worker {} lost job {} during step {}, stopping", run.job().workerId(), run.job().jobId(), key);
+            return StepOutcome.STOP;
         } catch (StepException | RuntimeException e) {
             if (stopping.get()) {
                 LOG.info("Worker stopping, leaving step {} of execution {} to a later attempt", key, run.execution().getId());
@@ -268,12 +274,12 @@ public class ExecutionRunner {
 
     private boolean evaluateCondition(RunState run, Node node, StepContext context) throws StepException {
         ConditionRunner condition = runners.condition(node.getTypeKey());
-        return withTimeout(run.job().settings().stepTimeout(), () -> condition.evaluate(context));
+        return withTimeout(run.job(), () -> condition.evaluate(context));
     }
 
     private Map<String, Object> runReaction(RunState run, Node node, StepContext context) throws StepException {
         ReactionRunner reaction = runners.reaction(node.getTypeKey());
-        Map<String, Object> result = withTimeout(run.job().settings().stepTimeout(), () -> reaction.run(context));
+        Map<String, Object> result = withTimeout(run.job(), () -> reaction.run(context));
         return result == null ? Map.of() : result;
     }
 
@@ -298,10 +304,32 @@ public class ExecutionRunner {
         return node.getId().getNodeKey();
     }
 
-    private <T> T withTimeout(Duration timeout, Callable<T> call) throws StepException {
+    /**
+     * Runs a step within the step timeout, extending the job's lease every third of the lease while
+     * it runs.
+     *
+     * @throws LeaseLostException when another worker took the job over; the step is cancelled
+     */
+    private <T> T withTimeout(ClaimedJob job, Callable<T> call) throws StepException {
+        Duration timeout = job.settings().stepTimeout();
+        long beatMillis = Math.max(1, job.settings().lease().toMillis() / 3);
+        long deadline = System.nanoTime() + timeout.toNanos();
         Future<T> future = stepExecutor.submit(call);
         try {
-            return future.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+            while (true) {
+                long leftMillis = TimeUnit.NANOSECONDS.toMillis(deadline - System.nanoTime());
+                if (leftMillis <= 0) {
+                    throw new TimeoutException();
+                }
+                try {
+                    return future.get(Math.min(leftMillis, beatMillis), TimeUnit.MILLISECONDS);
+                } catch (TimeoutException e) {
+                    if (deadline - System.nanoTime() > 0 && !queue.heartbeat(job)) {
+                        future.cancel(true);
+                        throw new LeaseLostException();
+                    }
+                }
+            }
         } catch (TimeoutException e) {
             future.cancel(true);
             throw StepException.retryable("Timed out after " + timeout, e);
@@ -374,6 +402,14 @@ public class ExecutionRunner {
             queue.complete(job);
         } else {
             queue.fail(job);
+        }
+    }
+
+    /** The worker no longer holds the job: another worker took it over during a step. */
+    private static final class LeaseLostException extends RuntimeException {
+
+        LeaseLostException() {
+            super(null, null, false, false);
         }
     }
 }

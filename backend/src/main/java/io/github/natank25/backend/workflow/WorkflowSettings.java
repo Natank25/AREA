@@ -9,7 +9,8 @@ import java.util.List;
  * database default; a version read back always has every field set.
  *
  * @param stepTimeout longest time a single step may run (default 30 s)
- * @param lease how long a worker holds a job before another worker may take it over (default 2 min)
+ * @param lease how long a worker holds a job before another worker may take it over (default 2 min);
+ *     renewed after each step and every third of the lease while a step runs
  * @param retryBackoff delay before the first retry, doubled for each later retry (default 30 s)
  * @param maxAttempts number of times a job is run before the execution fails (default 3)
  */

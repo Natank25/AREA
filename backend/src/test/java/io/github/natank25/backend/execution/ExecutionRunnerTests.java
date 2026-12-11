@@ -17,6 +17,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -371,5 +373,74 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
                         tuple("trigger", StepStatus.SUCCEEDED),
                         tuple("slow", StepStatus.SUCCEEDED),
                         tuple("echo", StepStatus.RUNNING));
+    }
+
+    private TestWorkflow slowStepWithShortLease(int millis) {
+        return workflow(
+                user(),
+                SubscriptionMode.MANUAL,
+                new WorkflowSettings(Duration.ofSeconds(10), Duration.ofMillis(300), null, 1),
+                trigger("area.manual", "slow"),
+                reaction("slow", "test.slow", Map.of("millis", millis), "echo"),
+                reaction("echo", "test.echo", Map.of(), null));
+    }
+
+    private void awaitStep(UUID executionId, String nodeKey) throws InterruptedException {
+        Instant deadline = Instant.now().plusSeconds(5);
+        while (steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(executionId).stream()
+                        .noneMatch(step -> step.getNodeKey().equals(nodeKey))
+                && Instant.now().isBefore(deadline)) {
+            Thread.sleep(20);
+        }
+    }
+
+    @Test
+    void stepLongerThanTheLeaseKeepsTheJob() throws InterruptedException {
+        UUID executionId = intake.accept(
+                        slowStepWithShortLease(1_500).subscriptionId(), UUID.randomUUID().toString(), Map.of())
+                .orElseThrow();
+        ClaimedJob job = queue.claim("worker-test").orElseThrow();
+        List<UUID> takenByOthers = new CopyOnWriteArrayList<>();
+        AtomicBoolean running = new AtomicBoolean(true);
+        Thread other = Thread.ofVirtual().start(() -> {
+            while (running.get()) {
+                queue.claim("worker-other").ifPresent(claimed -> takenByOthers.add(claimed.jobId()));
+                try {
+                    Thread.sleep(50);
+                } catch (InterruptedException e) {
+                    return;
+                }
+            }
+        });
+
+        runner.run(job);
+        running.set(false);
+        other.join(Duration.ofSeconds(5));
+
+        assertThat(takenByOthers).doesNotContain(job.jobId());
+        assertThat(executions.findById(executionId).orElseThrow().getStatus()).isEqualTo(ExecutionStatus.SUCCEEDED);
+        assertThat(FakeRunners.CALLS).filteredOn(call -> call.nodeKey().equals("slow")).hasSize(1);
+    }
+
+    @Test
+    void jobTakenOverDuringAStepRecordsNothing() throws InterruptedException {
+        UUID executionId = intake.accept(
+                        slowStepWithShortLease(5_000).subscriptionId(), UUID.randomUUID().toString(), Map.of())
+                .orElseThrow();
+        ClaimedJob job = queue.claim("worker-test").orElseThrow();
+        Thread worker = Thread.ofVirtual().start(() -> runner.run(job));
+        awaitStep(executionId, "slow");
+
+        Job taken = jobs.findById(job.jobId()).orElseThrow();
+        taken.setLockedBy("worker-other");
+        jobs.save(taken);
+        worker.join(Duration.ofSeconds(3));
+
+        assertThat(worker.isAlive()).isFalse();
+        assertThat(executions.findById(executionId).orElseThrow().getStatus()).isEqualTo(ExecutionStatus.RUNNING);
+        assertThat(steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(executionId))
+                .extracting(ExecutionStep::getNodeKey, ExecutionStep::getStatus)
+                .containsExactly(tuple("trigger", StepStatus.SUCCEEDED), tuple("slow", StepStatus.RUNNING));
+        assertThat(FakeRunners.CALLS).noneMatch(call -> call.nodeKey().equals("echo"));
     }
 }
