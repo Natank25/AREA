@@ -29,7 +29,7 @@ project's selection documents.
 | D8 | Empty workflow branches | Adopted | Empty branches are allowed, a missing successor ends the path successfully |
 | D9 | Occurrence deduplication | Requirement / implementation open | Prevent repeat executions, mechanism not decided |
 | D10 | Client-server contract | Requirement | OpenAPI description and discoverable catalogue |
-| D11 | Additional features | Selected from the catalogue | List recorded in `docs/feature-selection.md` |
+| D11 | Additional features | Selected from the catalogue | List recorded in `docs/product/feature-selection.md` |
 | D12 | Authentication and service access | Requirement | Local authentication, OIDC and delegated service access |
 | D13 | Build and run | Requirement | Reproducible build with Docker Compose |
 | D14 | Work queue technology | Implemented (#92), to confirm with the team | PostgreSQL `execution.jobs` table, `SKIP LOCKED` claims, leases, bounded retries |
@@ -43,7 +43,7 @@ project's selection documents.
 `hook-worker` and `executor`.**
 
 The 1 December meeting notes confirm the modular-monolith architecture. The
-[architecture decision matrix](../architecture_decision_matrix.md) records the
+[architecture decision matrix](../../technology-choices/architecture-decision-matrix.md) records the
 one-codebase, one-image, three-process split. Modules organize server
 responsibilities, the hook worker and executor handle background work separately
 from client requests.
@@ -65,18 +65,18 @@ confirmed. Do not infer them from an old diagram or prototype.
 | Independent scaling | 10 | 2 | 4 | 5 |
 | **Weighted score (out of 5)** | **100** | **3.85** | **4.30** | **3.45** |
 
-Source: [architecture decision matrix](../architecture_decision_matrix.md).
+Source: [architecture decision matrix](../../technology-choices/architecture-decision-matrix.md).
 
 ## D2. Persistence
 
 **Status: confirmed**  
 **Decision: one PostgreSQL primary, with a separate schema and database role per
-module, as recorded in the [database decision matrix](../database_decision_matrix.md).**
+module, as recorded in the [database decision matrix](../../technology-choices/database-decision-matrix.md).**
 
 The choice of a single PostgreSQL database is recorded in the 1 December meeting
-notes and [persistence-selection.md](../persistence-selection.md). The database
+notes and [persistence-selection.md](../../technology-choices/persistence-selection.md). The database
 matrix records the module schema/role split. The tables, roles and constraints
-are described in [the database schema](../architecture/database/schema.md).
+are described in [the database schema](../database/schema.md).
 Retention rules and production configuration remain to be defined.
 
 ### Decision matrix
@@ -94,7 +94,7 @@ Retention rules and production configuration remain to be defined.
 | OAuth token refresh safety | 5 | 5 | 5 | 5 | 1 |
 | **Weighted score (out of 5)** | **100** | **4.50** | **3.60** | **2.85** | **1.80** |
 
-Source: [database decision matrix](../database_decision_matrix.md).
+Source: [database decision matrix](../../technology-choices/database-decision-matrix.md).
 
 ## D3. Server technology
 
@@ -121,7 +121,7 @@ equivalent testing.
 
 ## D4. Web client
 
-**Status: selected in `docs/frontend_decision_matrix.md`.**  
+**Status: selected in `docs/technology-choices/frontend-decision-matrix.md`.**  
 **Recorded choice: React, TypeScript and Vite, React Flow for the builder.**
 
 The web client creates and edits workflows. This choice is independent of the
@@ -140,11 +140,11 @@ server technology choice.
 | Setup in the spike | 10 | 5 | 5 | 5 |
 | **Weighted score (out of 5)** | **100** | **4.80** | **3.60** | **3.40** |
 
-Source: [web client decision matrix](../frontend_decision_matrix.md).
+Source: [web client decision matrix](../../technology-choices/frontend-decision-matrix.md).
 
 ## D5. Mobile client
 
-**Status: selected in `docs/mobile-application-selection.md`.**  
+**Status: selected in `docs/technology-choices/mobile-application-selection.md`.**  
 **Recorded choice: React Native with Expo.**
 
 Android is the required target, iOS is a bonus. The mobile app views workflows,
@@ -163,7 +163,7 @@ building remains web-only, as required by the brief.
 | Reproducible Android build | Expo prebuild / EAS or Gradle APK | Gradle APK | `flutter build apk` |
 | Team familiarity | Medium–high | Low–medium | Low |
 
-Source: [mobile application selection](../mobile-application-selection.md). This
+Source: [mobile application selection](../../technology-choices/mobile-application-selection.md). This
 is a qualitative comparison, not a weighted score.
 
 ## D6. Initial services, triggers and reactions
@@ -178,7 +178,7 @@ is a qualitative comparison, not a weighted score.
 
 The meeting notes list manual, scheduled and mail-received triggers, and
 notification and mail-sending reactions. Calendar, GitHub and Discord appear as
-ideas in `docs/product-scope.md`, not confirmed capabilities. Verify the Google
+ideas in `docs/product/product-scope.md`, not confirmed capabilities. Verify the Google
 mail provider and exact integrations before treating them as implemented.
 
 ## D7. Workflow structure
@@ -244,7 +244,7 @@ client interactions and errors, tests must detect discrepancies between the
 contract and implementation. The server also exposes a machine-readable
 catalogue of services, triggers, reactions, identifiers and parameters. The exact
 format and routes have not been finalized. The proposed route list is documented
-in [api-routes.md](../architecture/api/api-routes.md). It covers system and
+in [api-routes.md](../api/api-routes.md). It covers system and
 catalogue discovery, registration and sign-in, service connections, workflow
 management and manual triggering, execution history, and administration.
 Those paths are a starting point for the OpenAPI contract, not an adopted API
@@ -252,7 +252,7 @@ specification.
 
 ## D11. Additional features
 
-**Status: selected features are recorded in `docs/feature-selection.md`.**
+**Status: selected features are recorded in `docs/product/feature-selection.md`.**
 
 The selection document lists AI-EVAL, AI-NODE, ENG-ADMIN, ENG-EXT, ENG-TEMPLATES,
 SEC-GDPR, SYS-HEALTH and SYS-SECRETS. Keep this list and its acceptance scope
@@ -261,7 +261,7 @@ features outside this selection as confirmed.
 
 ENG-ADMIN includes an administration area for inspecting/disabling users and
 services, plus auditing state-changing administrative actions. Its proposed API
-routes are listed in [api-routes.md](../architecture/api/api-routes.md). AI-NODE
+routes are listed in [api-routes.md](../api/api-routes.md). AI-NODE
 is a workflow capability, its implementation language and runtime are not
 specified in the current decision documents.
 
@@ -280,7 +280,7 @@ linking, token storage and protection, revocation and retention periods remain t
 be decided and documented.
 
 The proposed API routes distinguish local username/password sign-in from OIDC
-sign-in. [api-routes.md](../architecture/api/api-routes.md).
+sign-in. [api-routes.md](../api/api-routes.md).
 
 ## D13. Build and deployment
 
