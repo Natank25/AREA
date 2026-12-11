@@ -1,5 +1,6 @@
 package io.github.natank25.backend.api.config;
 
+import io.github.natank25.backend.admin.AdminResourceNotFoundException;
 import io.github.natank25.backend.auth.AuthException;
 import io.github.natank25.backend.execution.ExecutionNotFoundException;
 import io.github.natank25.backend.hooks.WorkflowNotTriggerableException;
@@ -60,6 +61,16 @@ public class ApiProblemDetailAdvice extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ExecutionNotFoundException.class)
     public ResponseEntity<Object> handleExecutionNotFound(ExecutionNotFoundException exception, WebRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+        problem.setTitle("Not Found");
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        return handleExceptionInternal(exception, problem, headers, HttpStatus.NOT_FOUND, request);
+    }
+
+    @ExceptionHandler(AdminResourceNotFoundException.class)
+    public ResponseEntity<Object> handleAdminResourceNotFound(
+            AdminResourceNotFoundException exception, WebRequest request) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
         problem.setTitle("Not Found");
         HttpHeaders headers = new HttpHeaders();

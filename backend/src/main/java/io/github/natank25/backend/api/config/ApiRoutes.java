@@ -23,6 +23,11 @@ public final class ApiRoutes {
     public static final String WORKFLOW_TRIGGER = "/api/v1/workflows/{workflowId}/trigger";
     public static final String WORKFLOW_EXECUTIONS = "/api/v1/workflows/{workflowId}/executions";
     public static final String EXECUTION = "/api/v1/executions/{executionId}";
+    public static final String ADMIN_USERS = "/api/v1/admin/users";
+    public static final String ADMIN_USER = "/api/v1/admin/users/{userId}";
+    public static final String ADMIN_SERVICES = "/api/v1/admin/services";
+    public static final String ADMIN_SERVICE = "/api/v1/admin/services/{serviceId}";
+    public static final String ADMIN_AUDIT_EVENTS = "/api/v1/admin/audit-events";
     public static final String OIDC_LOGIN = "/api/v1/auth/oidc/{provider}/login";
     public static final String OIDC_CALLBACK = "/api/v1/auth/oidc/*/callback";
 

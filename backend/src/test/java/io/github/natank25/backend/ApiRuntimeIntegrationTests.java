@@ -124,6 +124,11 @@ class ApiRuntimeIntegrationTests {
         JsonNode triggerWorkflow = docs.at("/paths/~1api~1v1~1workflows~1{workflowId}~1trigger/post");
         JsonNode workflowExecutions = docs.at("/paths/~1api~1v1~1workflows~1{workflowId}~1executions/get");
         JsonNode executionDetail = docs.at("/paths/~1api~1v1~1executions~1{executionId}/get");
+        JsonNode adminUsers = docs.at("/paths/~1api~1v1~1admin~1users/get");
+        JsonNode adminUser = docs.at("/paths/~1api~1v1~1admin~1users~1{userId}/patch");
+        JsonNode adminServices = docs.at("/paths/~1api~1v1~1admin~1services/get");
+        JsonNode adminService = docs.at("/paths/~1api~1v1~1admin~1services~1{serviceId}/patch");
+        JsonNode adminAudit = docs.at("/paths/~1api~1v1~1admin~1audit-events/get");
         JsonNode authorize = docs.at("/paths/~1api~1v1~1connections~1{service}~1authorize/get");
         JsonNode connectionCallback = docs.at("/paths/~1api~1v1~1connections~1{service}~1callback/get");
 
@@ -199,6 +204,12 @@ class ApiRuntimeIntegrationTests {
         assertThat(workflowExecutions.at("/responses/200").isMissingNode()).isFalse();
         assertThat(executionDetail.at("/security/0/bearerAuth").isArray()).isTrue();
         assertThat(executionDetail.at("/responses/404").isMissingNode()).isFalse();
+        assertThat(adminUsers.at("/security/0/bearerAuth").isArray()).isTrue();
+        assertThat(adminUsers.at("/responses/403").isMissingNode()).isFalse();
+        assertThat(adminUser.at("/responses/200").isMissingNode()).isFalse();
+        assertThat(adminServices.at("/responses/200").isMissingNode()).isFalse();
+        assertThat(adminService.at("/responses/404").isMissingNode()).isFalse();
+        assertThat(adminAudit.at("/responses/200").isMissingNode()).isFalse();
         assertThat(docs.at("/paths/~1api~1v1~1connections~1{service}/delete/security/0/bearerAuth")
                         .isArray())
                 .isTrue();
@@ -773,6 +784,129 @@ class ApiRuntimeIntegrationTests {
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
         assertThat(unauthenticated.statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void adminRoutesRequireAdministratorAndAuditAccountAndServiceChanges() throws Exception {
+        String adminName = "admin-" + java.util.UUID.randomUUID().toString().substring(0, 8);
+        String userName = "managed-" + java.util.UUID.randomUUID().toString().substring(0, 8);
+        var administrator = authService.register(adminName, "correct-horse-battery");
+        var managedUser = authService.register(userName, "correct-horse-battery");
+        jdbcTemplate.update("UPDATE auth.users SET is_admin = true WHERE id = ?", administrator.getId());
+        String adminToken =
+                authService.login(adminName, "correct-horse-battery").token();
+        String userToken = authService.login(userName, "correct-horse-battery").token();
+        URI apiUri = URI.create("http://localhost:" + environment.getProperty("local.server.port"));
+
+        HttpResponse<String> denied = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/admin/users"))
+                        .header("Authorization", "Bearer " + userToken)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(denied.statusCode()).isEqualTo(403);
+
+        HttpResponse<String> listedUsers = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/admin/users"))
+                        .header("Authorization", "Bearer " + adminToken)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(listedUsers.statusCode()).isEqualTo(200);
+        assertThat(listedUsers.headers().firstValue("Cache-Control")).contains("no-store");
+        assertThat(listedUsers.body()).contains(userName, managedUser.getId().toString());
+        assertThat(listedUsers.body()).doesNotContain("passwordHash", "password_hash", "accessToken", "refreshToken");
+
+        HttpResponse<String> disabledUser = httpClient.send(
+                jsonRequest(
+                        apiUri.resolve("/api/v1/admin/users/" + managedUser.getId()),
+                        adminToken,
+                        "PATCH",
+                        "{\"disabled\":true}"),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(disabledUser.statusCode()).isEqualTo(200);
+        assertThat(JsonMapper.shared()
+                        .readTree(disabledUser.body())
+                        .get("disabled")
+                        .asBoolean())
+                .isTrue();
+        HttpResponse<String> disabledLogin = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/me"))
+                        .header("Authorization", "Bearer " + userToken)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(disabledLogin.statusCode()).isEqualTo(403);
+        HttpResponse<String> enabledUser = httpClient.send(
+                jsonRequest(
+                        apiUri.resolve("/api/v1/admin/users/" + managedUser.getId()),
+                        adminToken,
+                        "PATCH",
+                        "{\"disabled\":false}"),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(enabledUser.statusCode()).isEqualTo(200);
+        assertThat(JsonMapper.shared()
+                        .readTree(enabledUser.body())
+                        .get("disabled")
+                        .asBoolean())
+                .isFalse();
+
+        HttpResponse<String> listedServices = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/admin/services"))
+                        .header("Authorization", "Bearer " + adminToken)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(listedServices.statusCode()).isEqualTo(200);
+        assertThat(listedServices.body()).contains("timer", "google", "requiresOauth");
+        assertThat(listedServices.body()).doesNotContain("accessToken", "refreshToken", "clientSecret");
+
+        HttpResponse<String> disabledService = httpClient.send(
+                jsonRequest(
+                        apiUri.resolve("/api/v1/admin/services/google"), adminToken, "PATCH", "{\"disabled\":true}"),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(disabledService.statusCode()).isEqualTo(200);
+        assertThat(JsonMapper.shared()
+                        .readTree(disabledService.body())
+                        .get("disabled")
+                        .asBoolean())
+                .isTrue();
+        HttpResponse<String> enabledService = httpClient.send(
+                jsonRequest(
+                        apiUri.resolve("/api/v1/admin/services/google"), adminToken, "PATCH", "{\"disabled\":false}"),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(enabledService.statusCode()).isEqualTo(200);
+
+        HttpResponse<String> audit = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/admin/audit-events?page=0&size=100"))
+                        .header("Authorization", "Bearer " + adminToken)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(audit.statusCode()).isEqualTo(200);
+        assertThat(audit.headers().firstValue("Cache-Control")).contains("no-store");
+        JsonNode auditBody = JsonMapper.shared().readTree(audit.body());
+        assertThat(auditBody.at("/events").toString())
+                .contains("user.disable", "user.enable", "service.disable", "service.enable");
+        assertThat(auditBody.at("/events/0/actorId").asString())
+                .isEqualTo(administrator.getId().toString());
+
+        HttpResponse<String> invalidPage = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/admin/audit-events?size=101"))
+                        .header("Authorization", "Bearer " + adminToken)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(invalidPage.statusCode()).isEqualTo(400);
+
+        HttpResponse<String> missingUser = httpClient.send(
+                jsonRequest(
+                        apiUri.resolve("/api/v1/admin/users/" + java.util.UUID.randomUUID()),
+                        adminToken,
+                        "PATCH",
+                        "{\"disabled\":true}"),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(missingUser.statusCode()).isEqualTo(404);
     }
 
     private HttpRequest jsonRequest(URI uri, String token, String method, String body) {

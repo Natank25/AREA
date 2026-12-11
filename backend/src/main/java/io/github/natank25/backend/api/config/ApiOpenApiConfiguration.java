@@ -44,7 +44,8 @@ class ApiOpenApiConfiguration {
                             .name("Authentication")
                             .description("Local accounts, sessions and identity-provider sign-in."),
                     new Tag().name("Connections").description("OAuth authorization and connected services."),
-                    new Tag().name("Catalog").description("Available workflow services and node capabilities.")));
+                    new Tag().name("Catalog").description("Available workflow services and node capabilities."),
+                    new Tag().name("Administration").description("Admin-only account, service and audit operations.")));
             if (openApi.getComponents() == null) {
                 openApi.setComponents(new Components());
             }
