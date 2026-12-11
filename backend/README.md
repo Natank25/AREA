@@ -14,7 +14,7 @@ Run the application:
 ./gradlew bootRun
 ```
 
-The default runtime profile is `api`, so this starts the API skeleton. The `api` profile exposes `GET /api/v1/ping` and temporarily permits all requests; replace this clearly marked skeleton policy with real authentication and authorization before production use. Real API security remains a follow-up.
+The default runtime profile is `api`, so this starts the API skeleton. The `api` profile exposes `GET /api/v1/ping` and `GET /api/v1/health`; the health route returns only the aggregate health status and responds with `503` when it is not `UP`. Requests are temporarily permitted; replace this clearly marked skeleton policy with real authentication and authorization before production use. Real API security remains a follow-up.
 
 Start the worker explicitly:
 

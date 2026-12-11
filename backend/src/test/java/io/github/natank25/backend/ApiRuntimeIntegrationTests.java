@@ -91,6 +91,7 @@ class ApiRuntimeIntegrationTests {
         JsonNode docs = JsonMapper.shared()
                 .readTree(get("local.server.port", "/api/openapi.json").body());
         JsonNode responses = docs.at("/paths/~1api~1v1~1ping/get/responses");
+        JsonNode healthResponses = docs.at("/paths/~1api~1v1~1health/get/responses");
 
         assertThat(responses.at("/200/content/application~1json/schema/$ref").asString())
                 .isEqualTo("#/components/schemas/PingResponse");
@@ -104,6 +105,21 @@ class ApiRuntimeIntegrationTests {
                 .isEqualTo("string");
         assertThat(docs.at("/components/schemas/ValidationProblemDetail").isMissingNode())
                 .isFalse();
+        assertThat(healthResponses
+                        .at("/200/content/application~1json/schema/$ref")
+                        .asString())
+                .isEqualTo("#/components/schemas/HealthResponse");
+        assertThat(healthResponses.has("503")).isTrue();
+    }
+
+    @Test
+    void healthIsAvailableWithoutExposingComponentDetails() throws Exception {
+        HttpResponse<String> response = get("local.server.port", "/api/v1/health");
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(JsonMapper.shared().readTree(response.body()).get("status").asString())
+                .isEqualTo("UP");
+        assertThat(response.body()).doesNotContain("components", "details");
     }
 
     @Test
