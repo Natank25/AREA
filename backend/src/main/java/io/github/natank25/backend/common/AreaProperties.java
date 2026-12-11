@@ -27,6 +27,13 @@ public class AreaProperties {
         /** Number of jobs one worker runs at the same time. */
         private int concurrency = 4;
 
+        /**
+         * How long a stopping worker lets its running jobs finish. Jobs still running after that are
+         * left as they are and taken again once their lease expires. Keep it below the time the
+         * container is given to stop.
+         */
+        private Duration shutdownGrace = Duration.ofSeconds(5);
+
         public Duration getPollInterval() {
             return pollInterval;
         }
@@ -41,6 +48,14 @@ public class AreaProperties {
 
         public void setConcurrency(int concurrency) {
             this.concurrency = concurrency;
+        }
+
+        public Duration getShutdownGrace() {
+            return shutdownGrace;
+        }
+
+        public void setShutdownGrace(Duration shutdownGrace) {
+            this.shutdownGrace = shutdownGrace;
         }
     }
 }

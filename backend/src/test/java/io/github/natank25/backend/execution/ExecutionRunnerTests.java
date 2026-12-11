@@ -20,6 +20,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.config.AutowireCapableBeanFactory;
 import org.springframework.context.annotation.Import;
 
 @Import(FakeRunners.class)
@@ -45,6 +46,9 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
 
     @Autowired
     private JobRepository jobs;
+
+    @Autowired
+    private AutowireCapableBeanFactory beanFactory;
 
     @BeforeEach
     void resetRunners() {
@@ -299,5 +303,73 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
         Job job = jobs.findByExecutionId(executionId).orElseThrow();
         job.setAvailableAt(Instant.now().minusSeconds(1));
         jobs.save(job);
+    }
+
+    /** A runner of its own, so stopping it leaves the shared one working for the other tests. */
+    private ExecutionRunner separateRunner() {
+        return beanFactory.createBean(ExecutionRunner.class);
+    }
+
+    private TestWorkflow slowThenEcho(int millis) {
+        return workflow(
+                user(),
+                SubscriptionMode.MANUAL,
+                WorkflowSettings.DEFAULTS,
+                trigger("area.manual", "slow"),
+                reaction("slow", "test.slow", Map.of("millis", millis), "echo"),
+                reaction("echo", "test.echo", Map.of(), null));
+    }
+
+    private void assertLeftForALaterAttempt(UUID executionId) {
+        assertThat(executions.findById(executionId).orElseThrow().getStatus()).isEqualTo(ExecutionStatus.RUNNING);
+        Job job = jobs.findByExecutionId(executionId).orElseThrow();
+        assertThat(job.getStatus()).isEqualTo(JobStatus.RUNNING);
+        assertThat(job.getLockedBy()).isEqualTo("worker-test");
+        assertThat(steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(executionId))
+                .noneMatch(step -> step.getStatus() == StepStatus.FAILED);
+        assertThat(FakeRunners.CALLS).noneMatch(call -> call.nodeKey().equals("echo"));
+    }
+
+    @Test
+    void stoppedRunnerLeavesTheExecutionToALaterAttempt() {
+        UUID executionId = intake.accept(slowThenEcho(0).subscriptionId(), UUID.randomUUID().toString(), Map.of())
+                .orElseThrow();
+        ExecutionRunner stopped = separateRunner();
+        stopped.stop();
+
+        stopped.run(queue.claim("worker-test").orElseThrow());
+
+        assertLeftForALaterAttempt(executionId);
+        assertThat(steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(executionId))
+                .extracting(ExecutionStep::getNodeKey, ExecutionStep::getStatus)
+                .containsExactly(tuple("trigger", StepStatus.SUCCEEDED), tuple("slow", StepStatus.RUNNING));
+    }
+
+    @Test
+    void stoppingDuringAStepDoesNotFailTheExecution() throws InterruptedException {
+        UUID executionId = intake.accept(slowThenEcho(10_000).subscriptionId(), UUID.randomUUID().toString(), Map.of())
+                .orElseThrow();
+        ExecutionRunner runner = separateRunner();
+        ClaimedJob job = queue.claim("worker-test").orElseThrow();
+        Thread worker = Thread.ofVirtual().start(() -> runner.run(job));
+        Instant deadline = Instant.now().plusSeconds(5);
+        while (steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(executionId).stream()
+                        .noneMatch(step -> step.getNodeKey().equals("slow"))
+                && Instant.now().isBefore(deadline)) {
+            Thread.sleep(20);
+        }
+
+        runner.stop();
+        worker.join(Duration.ofSeconds(5));
+
+        assertThat(worker.isAlive()).isFalse();
+        assertLeftForALaterAttempt(executionId);
+        // test.slow ignores the interrupt and returns; the next step cannot start on the stopped runner
+        assertThat(steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(executionId))
+                .extracting(ExecutionStep::getNodeKey, ExecutionStep::getStatus)
+                .containsExactly(
+                        tuple("trigger", StepStatus.SUCCEEDED),
+                        tuple("slow", StepStatus.SUCCEEDED),
+                        tuple("echo", StepStatus.RUNNING));
     }
 }

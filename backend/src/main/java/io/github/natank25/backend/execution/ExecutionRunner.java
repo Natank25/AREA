@@ -23,6 +23,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
@@ -40,6 +41,9 @@ import org.springframework.stereotype.Service;
  *   <li>A retryable failure puts the job back in the queue while attempts remain. A retry reuses the
  *       steps that already succeeded instead of running them again.
  *   <li>Any other failure, or the last attempt, ends the execution as failed with the step's error.
+ *   <li>Once {@link #stop()} is called, a step that fails is left as it is: the step stays running,
+ *       the execution is not changed and the job keeps its lease, so it is taken again once the lease
+ *       expires. A failure caused by the worker stopping says nothing about the workflow.
  * </ul>
  */
 @Service
@@ -56,6 +60,7 @@ public class ExecutionRunner {
     private final NodeRepository nodes;
     private final RunnerRegistry runners;
     private final ExecutorService stepExecutor = Executors.newVirtualThreadPerTaskExecutor();
+    private final AtomicBoolean stopping = new AtomicBoolean();
 
     public ExecutionRunner(
             JobQueue queue,
@@ -76,8 +81,13 @@ public class ExecutionRunner {
         this.runners = runners;
     }
 
+    /**
+     * Stops the runner: steps in progress are interrupted and no new step starts. The runs that were
+     * in progress stop without recording a failure.
+     */
     @PreDestroy
-    void shutdown() {
+    public void stop() {
+        stopping.set(true);
         stepExecutor.shutdownNow();
     }
 
@@ -200,21 +210,27 @@ public class ExecutionRunner {
         Boolean branch;
         try {
             branch = runStep(run, node, step);
-        } catch (StepException e) {
+        } catch (StepException | RuntimeException e) {
+            if (stopping.get()) {
+                LOG.info("Worker stopping, leaving step {} of execution {} to a later attempt", key, run.execution().getId());
+                return StepOutcome.STOP;
+            }
+            return recordStepFailure(run, key, step, e);
+        }
+        return keepsLease(run.job()) ? StepOutcome.next(branch) : StepOutcome.STOP;
+    }
+
+    /** Records why a step failed, then retries the job or fails the execution. */
+    private StepOutcome recordStepFailure(RunState run, String key, ExecutionStep step, Exception error) {
+        if (error instanceof StepException e) {
             recordFailure(step, e.getMessage());
             handleFailure(run.job(), run.execution(), key, e);
             return StepOutcome.STOP;
-        } catch (RuntimeException e) {
-            LOG.warn(
-                    "Step {} of execution {} failed unexpectedly",
-                    key,
-                    run.execution().getId(),
-                    e);
-            recordFailure(step, "Unexpected error: " + e.getMessage());
-            fail(run.job(), run.execution(), key + ": unexpected error");
-            return StepOutcome.STOP;
         }
-        return keepsLease(run.job()) ? StepOutcome.next(branch) : StepOutcome.STOP;
+        LOG.warn("Step {} of execution {} failed unexpectedly", key, run.execution().getId(), error);
+        recordFailure(step, "Unexpected error: " + error.getMessage());
+        fail(run.job(), run.execution(), key + ": unexpected error");
+        return StepOutcome.STOP;
     }
 
     /** Extends the lease after a step. False when another worker took the job over. */
