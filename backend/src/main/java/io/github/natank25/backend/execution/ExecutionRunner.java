@@ -41,6 +41,9 @@ import org.springframework.stereotype.Service;
  *       extended every third of the lease, so a step may run longer than the lease without another
  *       worker taking the job over. If the job was taken over anyway, the step is cancelled and its
  *       result is not recorded.
+ *   <li>A step that times out is retried only when running it again is safe: always for a
+ *       condition, and for a reaction that is {@linkplain ReactionRunner#idempotent() idempotent}.
+ *       The cancelled call may still complete, so retrying another reaction could repeat its effect.
  *   <li>A retryable failure puts the job back in the queue while attempts remain. A retry reuses the
  *       steps that already succeeded instead of running them again.
  *   <li>Any other failure, or the last attempt, ends the execution as failed with the step's error.
@@ -274,12 +277,12 @@ public class ExecutionRunner {
 
     private boolean evaluateCondition(RunState run, Node node, StepContext context) throws StepException {
         ConditionRunner condition = runners.condition(node.getTypeKey());
-        return withTimeout(run.job(), () -> condition.evaluate(context));
+        return withTimeout(run.job(), true, () -> condition.evaluate(context));
     }
 
     private Map<String, Object> runReaction(RunState run, Node node, StepContext context) throws StepException {
         ReactionRunner reaction = runners.reaction(node.getTypeKey());
-        Map<String, Object> result = withTimeout(run.job(), () -> reaction.run(context));
+        Map<String, Object> result = withTimeout(run.job(), reaction.idempotent(), () -> reaction.run(context));
         return result == null ? Map.of() : result;
     }
 
@@ -308,9 +311,12 @@ public class ExecutionRunner {
      * Runs a step within the step timeout, extending the job's lease every third of the lease while
      * it runs.
      *
+     * @param retryOnTimeout whether a timeout may be retried: false when the cancelled call could
+     *     still complete and its effect would be repeated
+     *
      * @throws LeaseLostException when another worker took the job over; the step is cancelled
      */
-    private <T> T withTimeout(ClaimedJob job, Callable<T> call) throws StepException {
+    private <T> T withTimeout(ClaimedJob job, boolean retryOnTimeout, Callable<T> call) throws StepException {
         Duration timeout = job.settings().stepTimeout();
         long beatMillis = Math.max(1, job.settings().lease().toMillis() / 3);
         long deadline = System.nanoTime() + timeout.toNanos();
@@ -332,6 +338,10 @@ public class ExecutionRunner {
             }
         } catch (TimeoutException e) {
             future.cancel(true);
+            if (!retryOnTimeout) {
+                throw new StepException(
+                        "Timed out after " + timeout + " (not retried: the reaction may still have run)", false, e);
+            }
             throw StepException.retryable("Timed out after " + timeout, e);
         } catch (InterruptedException e) {
             future.cancel(true);

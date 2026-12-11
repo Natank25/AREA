@@ -19,6 +19,7 @@ import org.springframework.context.annotation.Bean;
  *   <li>{@code test.flaky} fails with a retryable error until it has been called {@code failures}
  *       times in total (its config), then echoes.
  *   <li>{@code test.slow} sleeps for {@code millis}.
+ *   <li>{@code test.slow.idempotent} does the same and declares itself idempotent.
  * </ul>
  */
 @TestConfiguration(proxyBeanMethods = false)
@@ -58,18 +59,34 @@ public class FakeRunners {
 
     @Bean
     ReactionRunner slowReaction() {
-        return reaction("test.slow", context -> {
-            try {
-                Thread.sleep(((Number) context.config().get("millis")).longValue());
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-            return Map.of();
-        });
+        return reaction("test.slow", FakeRunners::sleep);
+    }
+
+    @Bean
+    ReactionRunner slowIdempotentReaction() {
+        return reaction("test.slow.idempotent", true, FakeRunners::sleep);
+    }
+
+    private static Map<String, Object> sleep(StepContext context) {
+        try {
+            Thread.sleep(((Number) context.config().get("millis")).longValue());
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return Map.of();
     }
 
     private static ReactionRunner reaction(String typeKey, Body body) {
+        return reaction(typeKey, false, body);
+    }
+
+    private static ReactionRunner reaction(String typeKey, boolean idempotent, Body body) {
         return new ReactionRunner() {
+            @Override
+            public boolean idempotent() {
+                return idempotent;
+            }
+
             @Override
             public String typeKey() {
                 return typeKey;

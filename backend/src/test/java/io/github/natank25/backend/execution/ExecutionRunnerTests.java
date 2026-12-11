@@ -201,7 +201,42 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
 
         assertThat(Duration.between(start, Instant.now())).isLessThan(Duration.ofSeconds(4));
         assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.FAILED);
-        assertThat(execution.getError()).isEqualTo("slow: Timed out after PT0.2S");
+        assertThat(execution.getError())
+                .isEqualTo("slow: Timed out after PT0.2S (not retried: the reaction may still have run)");
+    }
+
+    @Test
+    void timedOutReactionIsNotRetriedUnlessIdempotent() {
+        TestWorkflow workflow = workflow(
+                user(),
+                SubscriptionMode.MANUAL,
+                new WorkflowSettings(Duration.ofMillis(200), null, Duration.ofMillis(1), 3),
+                trigger("area.manual", "slow"),
+                reaction("slow", "test.slow", Map.of("millis", 5000), null));
+
+        Execution execution = runOnce(workflow, Map.of());
+
+        assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.FAILED);
+        assertThat(jobs.findByExecutionId(execution.getId()).orElseThrow().getStatus()).isEqualTo(JobStatus.FAILED);
+        assertThat(FakeRunners.CALLS).hasSize(1);
+    }
+
+    @Test
+    void timedOutIdempotentReactionIsRetried() {
+        TestWorkflow workflow = workflow(
+                user(),
+                SubscriptionMode.MANUAL,
+                new WorkflowSettings(Duration.ofMillis(200), null, Duration.ofMillis(1), 3),
+                trigger("area.manual", "slow"),
+                reaction("slow", "test.slow.idempotent", Map.of("millis", 5000), null));
+
+        Execution execution = runOnce(workflow, Map.of());
+
+        assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.RUNNING);
+        assertThat(jobs.findByExecutionId(execution.getId()).orElseThrow().getStatus()).isEqualTo(JobStatus.PENDING);
+        assertThat(steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(execution.getId()))
+                .extracting(ExecutionStep::getNodeKey, ExecutionStep::getStatus)
+                .containsExactly(tuple("trigger", StepStatus.SUCCEEDED), tuple("slow", StepStatus.FAILED));
     }
 
     @Test

@@ -6,6 +6,9 @@ public interface ConditionRunner {
     /** The {@code type_key} of the condition nodes this runner handles. */
     String typeKey();
 
-    /** Returns which branch to follow. */
+    /**
+     * Returns which branch to follow. A condition has no side effects, so a condition that times out
+     * is retried.
+     */
     boolean evaluate(StepContext context) throws StepException;
 }

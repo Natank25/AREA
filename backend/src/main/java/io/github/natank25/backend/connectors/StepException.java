@@ -1,8 +1,9 @@
 package io.github.natank25.backend.connectors;
 
 /**
- * A step failed. A retryable failure (a timeout, a service that is unavailable) lets the engine run
- * the job again later; any other failure ends the execution as failed.
+ * A step failed. A retryable failure (a service that is unavailable, for example) lets the engine run
+ * the job again later; any other failure ends the execution as failed. A step timeout is retryable
+ * for conditions and for idempotent reactions only (see {@link ReactionRunner#idempotent()}).
  */
 public class StepException extends Exception {
 
