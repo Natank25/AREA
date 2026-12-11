@@ -64,4 +64,4 @@ The logo files are in [`../assets/logos/`](../assets/logos/).
 
 ## meetings/
 
-One report for each meeting, named with its date. The report `2026-11-31.md` keeps the date of its title: the author must confirm the real date.
+One report for each meeting, named with the date of the meeting. Armand wrote the report of the 30 November meeting on 1 December.
