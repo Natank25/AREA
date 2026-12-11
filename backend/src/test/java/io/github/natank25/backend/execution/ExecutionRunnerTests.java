@@ -59,7 +59,7 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
         FakeRunners.reset();
     }
 
-    /** The urgent-mail workflow of docs/product-scope.md: four reactions when urgent, one otherwise. */
+    /** The urgent-mail workflow of docs/product/product-scope.md: four reactions when urgent, one otherwise. */
     private TestWorkflow urgentMailWorkflow() {
         return workflow(
                 user(),

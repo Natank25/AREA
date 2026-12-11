@@ -2,7 +2,7 @@
 
 This charter applies to the web client (React) and to the mobile client (Kotlin, Jetpack Compose).
 Both clients use the same tokens, so they look like one product.
-Status: version 1, 2026-12-08. A PDF version of this charter is in `docs/graphic-charter.pdf`.
+Status: version 1, 2026-12-08. A PDF version of this charter is in `docs/design/graphic-charter.pdf`.
 
 ## 1. Principles
 

@@ -35,7 +35,7 @@ Code: `poc/infra/traefik`. Time to do it from scratch (estimate): about 30 minut
   - Cost: a new service needs a line in `dynamic.yml`, not only a label.
 - Strip `/api` or not: the spike removes it. Decision on 2026-12-08: keep `/api`, because the server serves its
   routes under `/api/v1` (pull request #72). The Compose stack does not use the `strip-api` middleware (#78).
-  See `docs/proxy_decision_matrix.md`.
+  See `docs/technology-choices/proxy-decision-matrix.md`.
 - The dashboard of Traefik is off (default). Do not turn it on with `insecure: true`.
 - When a route has a longer rule, Traefik checks it first. So `/api` wins over `/` with no priority setting.
 - The AI node (Python) does not need a route. Only the server calls it, on the internal network.
