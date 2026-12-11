@@ -110,15 +110,6 @@ response is cached.
 
 ## Administration
 
-All administration routes require an active session belonging to an administrator.
-User and service state changes accept `{"disabled": true}` or
-`{"disabled": false}`. Changes are recorded in the append-only audit log; a
-repeated request that does not change state does not create another audit event.
-User and service responses contain only account/service metadata and never
-credentials, access tokens or password hashes. Audit events are returned newest
-first and paginated with `page` (default `0`) and `size` (default `50`, maximum
-`100`).
-
 | Method | Route | Purpose |
 |---|---|---|
 | `GET` | `/admin/users` | Find and inspect users without revealing their credentials or service tokens. |
