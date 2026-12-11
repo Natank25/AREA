@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -137,5 +138,36 @@ class WorkflowSchemaTests extends DatabaseTest {
 
         assertThat(count("SELECT count(*) FROM workflow.nodes WHERE version_id = ?", versionId))
                 .isZero();
+    }
+
+    @Test
+    void versionSettingsHaveDatabaseDefaults() {
+        assertThat(jdbc.queryForMap("""
+            SELECT step_timeout::text AS step_timeout, lease::text AS lease,
+                   retry_backoff::text AS retry_backoff, max_attempts
+            FROM workflow.workflow_versions WHERE id = ?
+            """, versionId))
+                .containsExactly(
+                        Map.entry("step_timeout", "00:00:30"),
+                        Map.entry("lease", "00:02:00"),
+                        Map.entry("retry_backoff", "00:00:30"),
+                        Map.entry("max_attempts", 3));
+    }
+
+    @Test
+    void versionSettingsMustBePositive() {
+        assertThatThrownBy(() -> jdbc.update(
+                        "INSERT INTO workflow.workflow_versions (workflow_id, version, step_timeout) VALUES (?, 2, '0"
+                                + " seconds')",
+                        workflowId))
+                .isInstanceOf(DataIntegrityViolationException.class);
+    }
+
+    @Test
+    void versionNeedsAtLeastOneAttempt() {
+        assertThatThrownBy(() -> jdbc.update(
+                        "INSERT INTO workflow.workflow_versions (workflow_id, version, max_attempts) VALUES (?, 2, 0)",
+                        workflowId))
+                .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

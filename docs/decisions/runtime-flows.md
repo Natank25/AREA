@@ -28,9 +28,21 @@ not need to stay open during execution.
   documented.
 - Calls to external services must have bounded timeouts.
 
-These guarantees follow from the brief and the selected worker architecture. The
-deduplication key, queue storage, retry policy, attempt limit and idempotency
-remain open decisions (D9 and D14).
+These guarantees follow from the brief and the selected worker architecture.
+Issue #92 implements them as follows (D9, D14):
+
+- The occurrence is inserted with `ON CONFLICT (subscription_id, external_event_id)
+  DO NOTHING`. The execution and its job are created in the same transaction, only
+  when the occurrence is new. A scheduled trigger uses its scheduled time as the
+  event id.
+- A disabled workflow, or one using a service disabled by an admin, starts no
+  execution.
+- The execution keeps the workflow version that was current when it was created.
+- The worker claims jobs with `SKIP LOCKED` and a lease, retries retryable failures
+  with a backoff up to an attempt limit, and records every step, the condition
+  result included. See D14.
+- Each step runs with the step timeout of the workflow settings. A failing step
+  fails its execution only.
 
 ## Initial triggers on record
 
@@ -54,7 +66,7 @@ confirmed at this date.
 
 ## Do not confuse this design with the current code
 
-Previously proposed detailed designs (`hook_event` and `execution` tables,
-`SKIP LOCKED`, leases, exponential retries and idempotency keys) are technical
-options, not confirmed decisions or implementations. Keep them only if the team
-explicitly validates them.
+Previously proposed detailed designs (`hook_event` and `execution` tables and
+idempotency keys) are technical options, not confirmed decisions or
+implementations. `SKIP LOCKED`, leases and exponential retries are implemented by
+#92 (D14).

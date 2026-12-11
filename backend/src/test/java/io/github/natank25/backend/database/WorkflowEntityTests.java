@@ -12,8 +12,10 @@ import io.github.natank25.backend.workflow.Template;
 import io.github.natank25.backend.workflow.TemplateRepository;
 import io.github.natank25.backend.workflow.Workflow;
 import io.github.natank25.backend.workflow.WorkflowRepository;
+import io.github.natank25.backend.workflow.WorkflowSettings;
 import io.github.natank25.backend.workflow.WorkflowVersion;
 import io.github.natank25.backend.workflow.WorkflowVersionRepository;
+import java.time.Duration;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -68,5 +70,25 @@ class WorkflowEntityTests extends DatabaseTest {
         assertThat(workflows.findById(workflow.getId()).orElseThrow().getCurrentVersionId())
                 .isEqualTo(versionId);
         assertThat(templates.findAll()).extracting(Template::getName).contains("Digest");
+    }
+
+    @Test
+    void versionSettingsRoundTripAndMissingOnesTakeTheDatabaseDefaults() {
+        UUID userId = users.save(new User("settings")).getId();
+        Workflow workflow = workflows.save(new Workflow(userId, "Digest"));
+        WorkflowSettings settings = new WorkflowSettings(Duration.ofSeconds(10), null, null, 5);
+        UUID versionId = versions.save(new WorkflowVersion(workflow.getId(), 1, settings))
+                .getId();
+        UUID plainId = versions.save(new WorkflowVersion(workflow.getId(), 2)).getId();
+        nodes.save(Node.step(new NodeId(versionId, "trigger"), NodeKind.TRIGGER, "area.manual", Map.of(), null));
+        nodes.save(Node.step(new NodeId(plainId, "trigger"), NodeKind.TRIGGER, "area.manual", Map.of(), null));
+        reload();
+
+        assertThat(versions.findById(versionId).orElseThrow().getSettings())
+                .isEqualTo(
+                        new WorkflowSettings(Duration.ofSeconds(10), Duration.ofMinutes(2), Duration.ofSeconds(30), 5));
+        assertThat(versions.findById(plainId).orElseThrow().getSettings())
+                .isEqualTo(
+                        new WorkflowSettings(Duration.ofSeconds(30), Duration.ofMinutes(2), Duration.ofSeconds(30), 3));
     }
 }

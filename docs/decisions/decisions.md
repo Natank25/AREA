@@ -32,7 +32,7 @@ project's selection documents.
 | D11 | Additional features | Selected from the catalogue | List recorded in `docs/feature-selection.md` |
 | D12 | Authentication and service access | Requirement | Local authentication, OIDC and delegated service access |
 | D13 | Build and run | Requirement | Reproducible build with Docker Compose |
-| D14 | Work queue technology | Open | Worker architecture is confirmed, queue mechanism is not |
+| D14 | Work queue technology | Implemented (#92), to confirm with the team | PostgreSQL `execution.jobs` table, `SKIP LOCKED` claims, leases, bounded retries |
 | D15 | Git branch and review policy | Adopted | Required GitHub Actions workflows must pass, one approval into `dev`, three from `dev` into `main` |
 | D16 | Service integration | Proposed | Server-side connectors; hook worker detects events and executor invokes reactions |
 
@@ -293,12 +293,43 @@ container per module is not required.
 
 ## D14. Work queue technology
 
-**Status: open.**
+**Status: implemented in #92, to confirm with the team.**
 
-The architecture decision includes workers but does not select Redis, a SQL-backed
-queue or a job library. The choice must fit PostgreSQL, recovery after failure,
-deduplication and the demonstration requirements. Do not treat the
-PostgreSQL-backed queue in old documents as a decision.
+The queue is the `execution.jobs` table (meeting of 07/12). Issue #92 implements
+this policy:
+
+- A worker claims one due job with `SELECT ... FOR UPDATE SKIP LOCKED`, so two
+  workers never take the same job and a locked row is skipped instead of waited
+  for.
+- The claim sets `locked_by` and `locked_until` (the lease). The worker extends the
+  lease after each step, and every third of the lease while a step runs, so a step
+  may take longer than the lease. A job whose lease expired, because its worker
+  stopped, is claimed again: a restart does not lose accepted work.
+- Every later change of the job checks that the worker still holds it, so a worker
+  that lost its lease changes nothing. The worker's writes to the execution and its
+  steps go through the same check, in the same transaction as the job change
+  (`JobQueue.whileHolding`).
+- `execution.executions.version` is an optimistic lock (`V4__execution_version.sql`):
+  saving an execution read before another writer changed it fails instead of
+  overwriting. It covers writers that hold no job. Cancelling an execution should
+  rely on it: set `cancelled` on the execution as read, and whichever of the cancel
+  and the worker's last write comes second gets a conflict instead of overwriting
+  the other. The worker then stops, and the job is closed when it is claimed again.
+- A retryable step failure (unavailable service) puts the job back after
+  `retryBackoff * 2^(attempt - 1)`, until `maxAttempts`. Other failures end the
+  execution as failed at once.
+- A step whose outcome is unknown is run again only for triggers, conditions and
+  reactions that declare themselves idempotent; for any other reaction the
+  execution fails, since running it again could repeat its effect. The outcome is
+  unknown when the step times out (the cancelled call may still complete) and when
+  the next attempt finds the step still running, because its worker crashed,
+  stopped or lost the job during the step. Reactions with side effects should be
+  idempotent where the service allows it, so these cases are retried.
+- A retry reuses the steps that already succeeded and does not run them again.
+- The lease, backoff, attempt limit and step timeout are
+  per-workflow settings, saved as columns of each version. A value left out when
+  saving takes the database default (`V3__workflow_settings.sql`). The poll interval and
+  concurrency of a worker are process settings (`area.worker.*`).
 
 ## D15. Git branch and review policy
 
