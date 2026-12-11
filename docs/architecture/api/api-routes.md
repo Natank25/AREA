@@ -96,13 +96,6 @@ queued `executionId`; the workflow must be enabled and use `area.manual`.
 
 ## Execution history
 
-Both routes require authentication and return data only for workflows owned by
-the current account; missing and other users' resources are reported as not
-found. `GET /workflows/{workflowId}/executions` returns summaries newest first.
-`GET /executions/{executionId}` returns the run summary and recorded steps,
-including attempt status, input, output, condition result, and errors. Neither
-response is cached.
-
 | Method | Route | Purpose | Client |
 |---|---|---|---|
 | `GET` | `/workflows/{workflowId}/executions` | List runs for a workflow. | Web, mobile |
