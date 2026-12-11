@@ -306,7 +306,15 @@ this policy:
   may take longer than the lease. A job whose lease expired, because its worker
   stopped, is claimed again: a restart does not lose accepted work.
 - Every later change of the job checks that the worker still holds it, so a worker
-  that lost its lease changes nothing.
+  that lost its lease changes nothing. The worker's writes to the execution and its
+  steps go through the same check, in the same transaction as the job change
+  (`JobQueue.whileHolding`).
+- `execution.executions.version` is an optimistic lock (`V4__execution_version.sql`):
+  saving an execution read before another writer changed it fails instead of
+  overwriting. It covers writers that hold no job. Cancelling an execution should
+  rely on it: set `cancelled` on the execution as read, and whichever of the cancel
+  and the worker's last write comes second gets a conflict instead of overwriting
+  the other. The worker then stops, and the job is closed when it is claimed again.
 - A retryable step failure (unavailable service) puts the job back after
   `retryBackoff * 2^(attempt - 1)`, until `maxAttempts`. Other failures end the
   execution as failed at once. A step timeout is retryable for conditions and for

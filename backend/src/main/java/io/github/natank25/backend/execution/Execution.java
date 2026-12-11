@@ -6,6 +6,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
@@ -37,6 +38,17 @@ public class Execution {
     private Instant startedAt;
 
     private Instant finishedAt;
+
+    /**
+     * Optimistic lock: saving an execution read before another writer changed it fails instead of
+     * overwriting that change. The worker also checks that it still holds the job before it writes
+     * (see {@link JobQueue#whileHolding}); this covers writers that hold no job. A request that
+     * cancels an execution should rely on it: set {@code CANCELLED} on the execution it read, and
+     * whichever of the cancel and the worker's last write comes second gets a conflict instead of
+     * overwriting the other.
+     */
+    @Version
+    private long version;
 
     protected Execution() {}
 

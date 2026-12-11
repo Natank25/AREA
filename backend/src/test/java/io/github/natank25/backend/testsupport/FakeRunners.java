@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 
@@ -29,9 +30,13 @@ public class FakeRunners {
 
     public static final AtomicInteger FLAKY_CALLS = new AtomicInteger();
 
+    /** Runs at the start of every reaction call, so a test can act while the step runs. */
+    public static volatile Consumer<StepContext> ON_CALL = context -> {};
+
     public static void reset() {
         CALLS.clear();
         FLAKY_CALLS.set(0);
+        ON_CALL = context -> {};
     }
 
     @Bean
@@ -95,6 +100,7 @@ public class FakeRunners {
             @Override
             public Map<String, Object> run(StepContext context) throws StepException {
                 CALLS.add(context);
+                ON_CALL.accept(context);
                 return body.run(context);
             }
         };

@@ -31,7 +31,7 @@ Exceptions:
 | | `templates` | Shareable workflow definitions (ENG-TEMPLATES). |
 | `hooks` | `subscriptions` | What a workflow's trigger listens to: `poll`, `webhook`, `schedule` or `manual`. It holds the polling state and the next run time. |
 | | `occurrences` | Events received. `UNIQUE(subscription_id, external_event_id)`, so a repeated delivery is rejected (D9). |
-| `execution` | `executions` | One run per occurrence (`occurrence_id` is unique). |
+| `execution` | `executions` | One run per occurrence (`occurrence_id` is unique). `version` is an optimistic lock, so an update from an older read (a worker that lost its job, or a cancel racing the worker's last write) is refused instead of overwriting (`V4__execution_version.sql`). |
 | | `execution_steps` | Result of each node, including the condition result. |
 | | `jobs` | Work queue, one job per execution. Claimed with `SKIP LOCKED` and a lease, retried with a backoff (D14). |
 | `admin` | `audit_events` | Administrative changes. Rows can only be added. |

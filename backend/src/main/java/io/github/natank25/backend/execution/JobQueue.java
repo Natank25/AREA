@@ -7,6 +7,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,6 +55,24 @@ public class JobQueue {
         return update(
                 claimed,
                 job -> job.setLockedUntil(Instant.now().plus(claimed.settings().lease())));
+    }
+
+    /**
+     * Runs {@code write} in one transaction with the check that the worker still holds the job, the
+     * job's row staying locked until the commit. Every write of a run goes through here, so a worker
+     * that lost the job writes nothing, and the other job changes made by {@code write} (such as
+     * {@link #complete}) commit together with it.
+     *
+     * @param write returns a non-null result
+     * @return the result of {@code write}, or empty, with nothing written, when the worker no longer
+     *     holds the job
+     */
+    @Transactional
+    public <T> Optional<T> whileHolding(ClaimedJob claimed, Supplier<T> write) {
+        if (jobs.findByIdAndLockedByAndAttempts(claimed.jobId(), claimed.workerId(), claimed.attempt()).isEmpty()) {
+            return Optional.empty();
+        }
+        return Optional.of(write.get());
     }
 
     /** Marks the job as done. */

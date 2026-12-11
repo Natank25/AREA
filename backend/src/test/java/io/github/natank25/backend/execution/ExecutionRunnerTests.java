@@ -503,4 +503,56 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
                 .containsExactly(tuple("trigger", StepStatus.SUCCEEDED), tuple("slow", StepStatus.RUNNING));
         assertThat(FakeRunners.CALLS).noneMatch(call -> call.nodeKey().equals("echo"));
     }
+
+    @Test
+    void workerThatLostTheJobDoesNotRecordTheFailureOfItsStep() {
+        TestWorkflow workflow =
+                workflow(user(), trigger("area.manual", "send"), reaction("send", "test.fail", Map.of(), null));
+        UUID executionId = intake.accept(workflow.subscriptionId(), "event", Map.of()).orElseThrow();
+        ClaimedJob job = queue.claim("worker-test").orElseThrow();
+        FakeRunners.ON_CALL = context -> {
+            Job taken = jobs.findById(job.jobId()).orElseThrow();
+            taken.setLockedBy("worker-other");
+            jobs.save(taken);
+        };
+
+        runner.run(job);
+
+        Execution execution = executions.findById(executionId).orElseThrow();
+        assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.RUNNING);
+        assertThat(execution.getError()).isNull();
+        assertThat(steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(executionId))
+                .extracting(ExecutionStep::getNodeKey, ExecutionStep::getStatus)
+                .containsExactly(tuple("trigger", StepStatus.SUCCEEDED), tuple("send", StepStatus.RUNNING));
+        Job taken = jobs.findById(job.jobId()).orElseThrow();
+        assertThat(taken.getStatus()).isEqualTo(JobStatus.RUNNING);
+        assertThat(taken.getLockedBy()).isEqualTo("worker-other");
+    }
+
+    /** The cancel case: another writer ends the execution while the worker runs it. */
+    @Test
+    void executionCancelledDuringTheRunIsNotOverwritten() {
+        TestWorkflow workflow =
+                workflow(user(), trigger("area.manual", "send"), reaction("send", "test.echo", Map.of(), null));
+        UUID executionId = intake.accept(workflow.subscriptionId(), "event", Map.of()).orElseThrow();
+        FakeRunners.ON_CALL = context -> {
+            Execution cancelled = executions.findById(context.executionId()).orElseThrow();
+            cancelled.setStatus(ExecutionStatus.CANCELLED);
+            cancelled.setFinishedAt(Instant.now());
+            executions.save(cancelled);
+        };
+
+        runner.run(queue.claim("worker-test").orElseThrow());
+
+        assertThat(executions.findById(executionId).orElseThrow().getStatus()).isEqualTo(ExecutionStatus.CANCELLED);
+        assertThat(jobs.findByExecutionId(executionId).orElseThrow().getStatus()).isEqualTo(JobStatus.RUNNING);
+
+        Job job = jobs.findByExecutionId(executionId).orElseThrow();
+        job.setLockedUntil(Instant.now().minusSeconds(1));
+        jobs.save(job);
+        runner.run(queue.claim("worker-test").orElseThrow());
+
+        assertThat(executions.findById(executionId).orElseThrow().getStatus()).isEqualTo(ExecutionStatus.CANCELLED);
+        assertThat(jobs.findByExecutionId(executionId).orElseThrow().getStatus()).isEqualTo(JobStatus.FAILED);
+    }
 }

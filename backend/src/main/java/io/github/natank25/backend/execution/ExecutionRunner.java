@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
@@ -25,9 +26,11 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 
 /**
@@ -37,6 +40,10 @@ import org.springframework.stereotype.Service;
  * <ul>
  *   <li>A node without a successor ends the path, and the execution succeeds (D8).
  *   <li>Each step is saved in its own transaction, so the history shows progress during the run.
+ *   <li>Every write is made only while the worker holds the job: the check and the write commit
+ *       together (see {@link JobQueue#whileHolding}). A worker that lost the job, or whose copy of
+ *       the execution is older than another writer's change (its {@code version}), stops without
+ *       writing.
  *   <li>Each step runs with the step timeout of the workflow settings. While it runs, the lease is
  *       extended every third of the lease, so a step may run longer than the lease without another
  *       worker taking the job over. If the job was taken over anyway, the step is cancelled and its
@@ -108,17 +115,40 @@ public class ExecutionRunner {
             return;
         }
         if (job.attempt() > job.settings().maxAttempts()) {
-            markInterruptedSteps(execution.getId());
-            fail(job, execution, "Gave up after " + job.settings().maxAttempts() + " attempts");
+            holding(job, () -> {
+                markInterruptedSteps(execution.getId());
+                return failNow(job, execution, "Gave up after " + job.settings().maxAttempts() + " attempts");
+            });
             return;
         }
-        markInterruptedSteps(execution.getId());
-        execution.setStatus(ExecutionStatus.RUNNING);
-        if (execution.getStartedAt() == null) {
-            execution.setStartedAt(Instant.now());
+        holding(job, () -> {
+                    markInterruptedSteps(execution.getId());
+                    execution.setStatus(ExecutionStatus.RUNNING);
+                    if (execution.getStartedAt() == null) {
+                        execution.setStartedAt(Instant.now());
+                    }
+                    return executions.save(execution);
+                })
+                .ifPresent(started -> walk(job, started));
+    }
+
+    /**
+     * Runs {@code write} in one transaction, only while this worker holds the job.
+     *
+     * @return the result of {@code write}, or empty, with nothing written, when another worker took
+     *     the job over or another writer changed the execution since it was read
+     */
+    private <T> Optional<T> holding(ClaimedJob job, Supplier<T> write) {
+        try {
+            Optional<T> result = queue.whileHolding(job, write);
+            if (result.isEmpty()) {
+                LOG.warn("Worker {} lost job {}, stopping", job.workerId(), job.jobId());
+            }
+            return result;
+        } catch (OptimisticLockingFailureException e) {
+            LOG.warn("Execution {} was changed by another writer, stopping job {}", job.executionId(), job.jobId());
+            return Optional.empty();
         }
-        execution = executions.save(execution);
-        walk(job, execution);
     }
 
     /** Everything a run needs, loaded once before the walk. */
@@ -212,13 +242,16 @@ public class ExecutionRunner {
      */
     private StepOutcome execute(RunState run, Node node) {
         String key = keyOf(node);
-        ExecutionStep step = steps.save(
-                new ExecutionStep(run.execution().getId(), key, run.job().attempt()));
+        ExecutionStep step = holding(
+                        run.job(), () -> steps.save(new ExecutionStep(run.execution().getId(), key, run.job().attempt())))
+                .orElse(null);
+        if (step == null) {
+            return StepOutcome.STOP;
+        }
         Boolean branch;
         try {
             branch = runStep(run, node, step);
         } catch (LeaseLostException e) {
-            LOG.warn("Worker {} lost job {} during step {}, stopping", run.job().workerId(), run.job().jobId(), key);
             return StepOutcome.STOP;
         } catch (StepException | RuntimeException e) {
             if (stopping.get()) {
@@ -233,13 +266,17 @@ public class ExecutionRunner {
     /** Records why a step failed, then retries the job or fails the execution. */
     private StepOutcome recordStepFailure(RunState run, String key, ExecutionStep step, Exception error) {
         if (error instanceof StepException e) {
-            recordFailure(step, e.getMessage());
-            handleFailure(run.job(), run.execution(), key, e);
+            holding(run.job(), () -> {
+                recordFailure(step, e.getMessage());
+                return handleFailure(run.job(), run.execution(), key, e);
+            });
             return StepOutcome.STOP;
         }
         LOG.warn("Step {} of execution {} failed unexpectedly", key, run.execution().getId(), error);
-        recordFailure(step, "Unexpected error: " + error.getMessage());
-        fail(run.job(), run.execution(), key + ": unexpected error");
+        holding(run.job(), () -> {
+            recordFailure(step, "Unexpected error: " + error.getMessage());
+            return failNow(run.job(), run.execution(), key + ": unexpected error");
+        });
         return StepOutcome.STOP;
     }
 
@@ -287,21 +324,27 @@ public class ExecutionRunner {
         return result == null ? Map.of() : result;
     }
 
-    /** Saves the step as succeeded and makes its output available to the next steps. */
+    /**
+     * Saves the step as succeeded and makes its output available to the next steps.
+     *
+     * @throws LeaseLostException when the worker no longer holds the job; nothing is saved
+     */
     private void recordSuccess(RunState run, ExecutionStep step, Map<String, Object> output) {
         step.setStatus(StepStatus.SUCCEEDED);
         step.setOutput(output);
         step.setFinishedAt(Instant.now());
-        steps.save(step);
+        holding(run.job(), () -> steps.save(step)).orElseThrow(LeaseLostException::new);
         run.outputs().put(step.getNodeKey(), output);
     }
 
     private void succeed(ClaimedJob job, Execution execution) {
-        execution.setStatus(ExecutionStatus.SUCCEEDED);
-        execution.setError(null);
-        execution.setFinishedAt(Instant.now());
-        executions.save(execution);
-        queue.complete(job);
+        holding(job, () -> {
+            execution.setStatus(ExecutionStatus.SUCCEEDED);
+            execution.setError(null);
+            execution.setFinishedAt(Instant.now());
+            executions.save(execution);
+            return queue.complete(job);
+        });
     }
 
     private static String keyOf(Node node) {
@@ -333,6 +376,7 @@ public class ExecutionRunner {
                 } catch (TimeoutException e) {
                     if (deadline - System.nanoTime() > 0 && !queue.heartbeat(job)) {
                         future.cancel(true);
+                        LOG.warn("Worker {} lost job {} during a step, stopping", job.workerId(), job.jobId());
                         throw new LeaseLostException();
                     }
                 }
@@ -363,21 +407,26 @@ public class ExecutionRunner {
         return node.getNextNodeKey();
     }
 
-    private void handleFailure(ClaimedJob job, Execution execution, String key, StepException e) {
+    /** Retries the job or fails the execution. Called while holding the job. */
+    private boolean handleFailure(ClaimedJob job, Execution execution, String key, StepException e) {
         if (e.isRetryable() && job.attempt() < job.settings().maxAttempts()) {
             LOG.info("Step {} of execution {} failed, retrying: {}", key, execution.getId(), e.getMessage());
-            queue.retryLater(job);
-            return;
+            return queue.retryLater(job);
         }
-        fail(job, execution, key + ": " + e.getMessage());
+        return failNow(job, execution, key + ": " + e.getMessage());
     }
 
     private void fail(ClaimedJob job, Execution execution, String error) {
+        holding(job, () -> failNow(job, execution, error));
+    }
+
+    /** Ends the execution as failed and the job with it. Called while holding the job. */
+    private boolean failNow(ClaimedJob job, Execution execution, String error) {
         execution.setStatus(ExecutionStatus.FAILED);
         execution.setError(error);
         execution.setFinishedAt(Instant.now());
         executions.save(execution);
-        queue.fail(job);
+        return queue.fail(job);
     }
 
     private void recordFailure(ExecutionStep step, String error) {
@@ -387,7 +436,10 @@ public class ExecutionRunner {
         steps.save(step);
     }
 
-    /** Steps left running by a worker that stopped are marked as failed before the retry. */
+    /**
+     * Steps left running by a worker that stopped are marked as failed before the retry. Called
+     * while holding the job.
+     */
     private void markInterruptedSteps(UUID executionId) {
         for (ExecutionStep step : steps.findByExecutionIdAndStatus(executionId, StepStatus.RUNNING)) {
             recordFailure(step, "Interrupted: the worker stopped");
@@ -416,7 +468,7 @@ public class ExecutionRunner {
         }
     }
 
-    /** The worker no longer holds the job: another worker took it over during a step. */
+    /** The worker no longer holds the job: another worker took it over, or the execution changed. */
     private static final class LeaseLostException extends RuntimeException {
 
         LeaseLostException() {
