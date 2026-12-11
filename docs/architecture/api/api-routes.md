@@ -65,6 +65,13 @@ triggers and reactions; `trueNodeKey` and `falseNodeKey` for conditions).
 Creation saves version 1 atomically with the workflow. The definition must have
 one trigger, at least one reaction, at most one condition, no unreachable nodes,
 and no merging branches. Empty condition branches are valid.
+`GET /workflows` lists only the authenticated user's workflows, most recently
+updated first. `GET /workflows/{workflowId}` returns the workflow and its current
+definition; workflows owned by another user are reported as not found.
+`PUT /workflows/{workflowId}` replaces the full definition and creates a new
+immutable version, leaving existing executions on their original version.
+`DELETE /workflows/{workflowId}` deletes the workflow and its dependent data.
+All four routes require authentication.
 
 | Method | Route | Purpose | Client |
 |---|---|---|---|

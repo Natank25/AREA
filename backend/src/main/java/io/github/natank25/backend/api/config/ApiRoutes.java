@@ -16,6 +16,7 @@ public final class ApiRoutes {
     public static final String CONNECTION_CALLBACK = "/api/v1/connections/{service}/callback";
     public static final String CONNECTION = "/api/v1/connections/{service}";
     public static final String WORKFLOWS = "/api/v1/workflows";
+    public static final String WORKFLOW = "/api/v1/workflows/{workflowId}";
     public static final String OIDC_LOGIN = "/api/v1/auth/oidc/{provider}/login";
     public static final String OIDC_CALLBACK = "/api/v1/auth/oidc/*/callback";
 

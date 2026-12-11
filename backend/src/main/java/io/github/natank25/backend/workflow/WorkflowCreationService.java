@@ -32,8 +32,86 @@ public class WorkflowCreationService {
 
         Workflow workflow = workflows.save(new Workflow(ownerId, name));
         WorkflowVersion version = versions.save(new WorkflowVersion(workflow.getId(), 1));
-        UUID versionId = version.getId();
+        saveNodes(version.getId(), definition);
+        workflow.setCurrentVersionId(version.getId());
+        return workflows.save(workflow);
+    }
 
+    @Transactional(readOnly = true)
+    public List<WorkflowSummary> list(UUID ownerId) {
+        List<Workflow> owned = workflows.findAllByOwnerIdOrderByUpdatedAtDesc(ownerId);
+        Map<UUID, Integer> versionNumbers = versionNumbers(owned);
+        return owned.stream()
+                .map(workflow ->
+                        new WorkflowSummary(workflow, versionNumbers.getOrDefault(workflow.getCurrentVersionId(), 0)))
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public WorkflowDefinition read(UUID ownerId, UUID workflowId) {
+        Workflow workflow = ownedWorkflow(ownerId, workflowId);
+        WorkflowVersion version = currentVersion(workflow);
+        return new WorkflowDefinition(workflow, version.getVersion(), readNodes(version.getId()));
+    }
+
+    @Transactional
+    public WorkflowDefinition update(UUID ownerId, UUID workflowId, String name, List<NodeDefinition> definition) {
+        validate(definition);
+        Workflow workflow = ownedWorkflow(ownerId, workflowId);
+        int nextVersion = currentVersion(workflow).getVersion() + 1;
+        WorkflowVersion version = versions.save(new WorkflowVersion(workflow.getId(), nextVersion));
+        saveNodes(version.getId(), definition);
+        workflow.setName(name);
+        workflow.setCurrentVersionId(version.getId());
+        workflows.save(workflow);
+        return new WorkflowDefinition(workflow, nextVersion, readNodes(version.getId()));
+    }
+
+    @Transactional
+    public void delete(UUID ownerId, UUID workflowId) {
+        workflows.delete(ownedWorkflow(ownerId, workflowId));
+    }
+
+    private Workflow ownedWorkflow(UUID ownerId, UUID workflowId) {
+        return workflows
+                .findByIdAndOwnerId(workflowId, ownerId)
+                .orElseThrow(() -> new WorkflowNotFoundException(workflowId));
+    }
+
+    private WorkflowVersion currentVersion(Workflow workflow) {
+        UUID versionId = workflow.getCurrentVersionId();
+        if (versionId == null) {
+            throw new IllegalStateException("Workflow has no current version: " + workflow.getId());
+        }
+        return versions.findById(versionId)
+                .orElseThrow(() -> new IllegalStateException("Workflow current version does not exist: " + versionId));
+    }
+
+    private Map<UUID, Integer> versionNumbers(List<Workflow> owned) {
+        List<UUID> versionIds = owned.stream()
+                .map(Workflow::getCurrentVersionId)
+                .filter(java.util.Objects::nonNull)
+                .toList();
+        return versions.findAllById(versionIds).stream()
+                .collect(java.util.stream.Collectors.toUnmodifiableMap(
+                        WorkflowVersion::getId, WorkflowVersion::getVersion));
+    }
+
+    private List<NodeDefinition> readNodes(UUID versionId) {
+        return nodes.findByIdVersionId(versionId).stream()
+                .map(node -> new NodeDefinition(
+                        node.getId().getNodeKey(),
+                        node.getKind(),
+                        node.getTypeKey(),
+                        node.getConfig(),
+                        node.getNextNodeKey(),
+                        node.getTrueNodeKey(),
+                        node.getFalseNodeKey()))
+                .sorted(java.util.Comparator.comparing(NodeDefinition::key))
+                .toList();
+    }
+
+    private void saveNodes(UUID versionId, List<NodeDefinition> definition) {
         nodes.saveAll(definition.stream()
                 .map(node -> node.kind() == NodeKind.CONDITION
                         ? Node.condition(
@@ -49,9 +127,6 @@ public class WorkflowCreationService {
                                 node.config(),
                                 node.nextNodeKey()))
                 .toList());
-
-        workflow.setCurrentVersionId(versionId);
-        return workflows.save(workflow);
     }
 
     private static void validate(List<NodeDefinition> definition) {
@@ -145,4 +220,8 @@ public class WorkflowCreationService {
             String nextNodeKey,
             String trueNodeKey,
             String falseNodeKey) {}
+
+    public record WorkflowSummary(Workflow workflow, int version) {}
+
+    public record WorkflowDefinition(Workflow workflow, int version, List<NodeDefinition> nodes) {}
 }

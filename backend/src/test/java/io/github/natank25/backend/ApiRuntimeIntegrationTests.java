@@ -113,7 +113,11 @@ class ApiRuntimeIntegrationTests {
         JsonNode meResponses = docs.at("/paths/~1api~1v1~1me/get/responses");
         JsonNode connectionsResponses = docs.at("/paths/~1api~1v1~1connections/get/responses");
         JsonNode disconnectResponses = docs.at("/paths/~1api~1v1~1connections~1{service}/delete/responses");
+        JsonNode workflowsResponses = docs.at("/paths/~1api~1v1~1workflows/get/responses");
         JsonNode createWorkflow = docs.at("/paths/~1api~1v1~1workflows/post");
+        JsonNode getWorkflow = docs.at("/paths/~1api~1v1~1workflows~1{workflowId}/get");
+        JsonNode updateWorkflow = docs.at("/paths/~1api~1v1~1workflows~1{workflowId}/put");
+        JsonNode deleteWorkflow = docs.at("/paths/~1api~1v1~1workflows~1{workflowId}/delete");
         JsonNode authorize = docs.at("/paths/~1api~1v1~1connections~1{service}~1authorize/get");
         JsonNode connectionCallback = docs.at("/paths/~1api~1v1~1connections~1{service}~1callback/get");
 
@@ -177,6 +181,10 @@ class ApiRuntimeIntegrationTests {
                         .at("/requestBody/content/application~1json/examples/Manual notification/value/nodes")
                         .isArray())
                 .isTrue();
+        assertThat(workflowsResponses.has("200")).isTrue();
+        assertThat(getWorkflow.at("/security/0/bearerAuth").isArray()).isTrue();
+        assertThat(updateWorkflow.at("/responses/200").isMissingNode()).isFalse();
+        assertThat(deleteWorkflow.at("/responses/204").isMissingNode()).isFalse();
         assertThat(docs.at("/paths/~1api~1v1~1connections~1{service}/delete/security/0/bearerAuth")
                         .isArray())
                 .isTrue();
@@ -408,6 +416,132 @@ class ApiRuntimeIntegrationTests {
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
         assertThat(unauthenticated.statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void workflowCrudKeepsOwnershipAndImmutableVersions() throws Exception {
+        String ownerName = "wf-owner-" + java.util.UUID.randomUUID().toString().substring(0, 8);
+        String otherName = "wf-other-" + java.util.UUID.randomUUID().toString().substring(0, 8);
+        authService.register(ownerName, "correct-horse-battery");
+        authService.register(otherName, "correct-horse-battery");
+        String ownerToken =
+                authService.login(ownerName, "correct-horse-battery").token();
+        String otherToken =
+                authService.login(otherName, "correct-horse-battery").token();
+        URI apiUri = URI.create("http://localhost:" + environment.getProperty("local.server.port"));
+        String initialDefinition = """
+            {
+              "name": "Version one",
+              "nodes": [
+                {"key":"trigger","kind":"trigger","typeKey":"area.manual","nextNodeKey":"notify"},
+                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"first"}}
+              ]
+            }
+            """;
+
+        HttpResponse<String> created = httpClient.send(
+                jsonRequest(apiUri.resolve("/api/v1/workflows"), ownerToken, "POST", initialDefinition),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(created.statusCode()).isEqualTo(201);
+        JsonNode createdBody = JsonMapper.shared().readTree(created.body());
+        String workflowId = createdBody.get("id").asString();
+        String firstVersionId = createdBody.get("currentVersionId").asString();
+
+        HttpResponse<String> ownerList = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/workflows"))
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(ownerList.statusCode()).isEqualTo(200);
+        assertThat(JsonMapper.shared()
+                        .readTree(ownerList.body())
+                        .at("/workflows/0/name")
+                        .asString())
+                .isEqualTo("Version one");
+
+        HttpResponse<String> otherList = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/workflows"))
+                        .header("Authorization", "Bearer " + otherToken)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(JsonMapper.shared()
+                        .readTree(otherList.body())
+                        .at("/workflows")
+                        .size())
+                .isZero();
+        HttpResponse<String> forbiddenRead = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/workflows/" + workflowId))
+                        .header("Authorization", "Bearer " + otherToken)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(forbiddenRead.statusCode()).isEqualTo(404);
+
+        HttpResponse<String> read = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/workflows/" + workflowId))
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(read.statusCode()).isEqualTo(200);
+        assertThat(JsonMapper.shared()
+                        .readTree(read.body())
+                        .at("/nodes/0/config/message")
+                        .asString())
+                .isEqualTo("first");
+
+        String updatedDefinition = """
+            {
+              "name": "Version two",
+              "nodes": [
+                {"key":"trigger","kind":"trigger","typeKey":"area.manual","nextNodeKey":"notify"},
+                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"second"}}
+              ]
+            }
+            """;
+        HttpResponse<String> updated = httpClient.send(
+                jsonRequest(apiUri.resolve("/api/v1/workflows/" + workflowId), ownerToken, "PUT", updatedDefinition),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(updated.statusCode()).isEqualTo(200);
+        JsonNode updatedBody = JsonMapper.shared().readTree(updated.body());
+        assertThat(updatedBody.get("name").asString()).isEqualTo("Version two");
+        assertThat(updatedBody.get("version").asInt()).isEqualTo(2);
+        assertThat(updatedBody.at("/nodes/0/config/message").asString()).isEqualTo("second");
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM workflow.workflow_versions WHERE workflow_id = ?",
+                        Integer.class,
+                        java.util.UUID.fromString(workflowId)))
+                .isEqualTo(2);
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT config ->> 'message' FROM workflow.nodes WHERE version_id = ? AND node_key = 'notify'",
+                        String.class,
+                        java.util.UUID.fromString(firstVersionId)))
+                .isEqualTo("first");
+
+        HttpResponse<String> deleted = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/workflows/" + workflowId))
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .DELETE()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(deleted.statusCode()).isEqualTo(204);
+        HttpResponse<String> missing = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/workflows/" + workflowId))
+                        .header("Authorization", "Bearer " + ownerToken)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(missing.statusCode()).isEqualTo(404);
+    }
+
+    private HttpRequest jsonRequest(URI uri, String token, String method, String body) {
+        return HttpRequest.newBuilder(uri)
+                .header("Authorization", "Bearer " + token)
+                .header("Content-Type", "application/json")
+                .method(method, HttpRequest.BodyPublishers.ofString(body, StandardCharsets.UTF_8))
+                .build();
     }
 
     @Test
