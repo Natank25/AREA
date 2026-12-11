@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.awaitility.Awaitility.await;
 
+import io.github.natank25.backend.connectors.StepContext;
 import io.github.natank25.backend.connectors.area.ContainsCondition;
 import io.github.natank25.backend.hooks.OccurrenceIntake;
 import io.github.natank25.backend.hooks.SubscriptionMode;
@@ -59,11 +60,11 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
     }
 
     /** The urgent-mail workflow of docs/product-scope.md: four reactions when urgent, one otherwise. */
-    private TestWorkflow urgentMailWorkflow(WorkflowSettings settings) {
+    private TestWorkflow urgentMailWorkflow() {
         return workflow(
                 user(),
                 SubscriptionMode.MANUAL,
-                settings,
+                WorkflowSettings.DEFAULTS,
                 trigger("area.manual", "check"),
                 condition(
                         "check",
@@ -92,7 +93,7 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
 
     @Test
     void urgentMailRunsTheFourReactionsOfTheTrueBranch() {
-        Execution execution = runOnce(urgentMailWorkflow(WorkflowSettings.DEFAULTS), URGENT_MAIL);
+        Execution execution = runOnce(urgentMailWorkflow(), URGENT_MAIL);
 
         assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.SUCCEEDED);
         assertThat(execution.getStartedAt()).isNotNull();
@@ -112,8 +113,7 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
 
     @Test
     void otherMailRunsOnlyTheFalseBranch() {
-        Execution execution = runOnce(
-                urgentMailWorkflow(WorkflowSettings.DEFAULTS), Map.of("subject", "Lunch?", "from", "bob@example.com"));
+        Execution execution = runOnce(urgentMailWorkflow(), Map.of("subject", "Lunch?", "from", "bob@example.com"));
 
         assertThat(execution.getStatus()).isEqualTo(ExecutionStatus.SUCCEEDED);
         List<ExecutionStep> recorded = stepsOf(execution);
@@ -273,7 +273,7 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
                         tuple("first", 1, StepStatus.SUCCEEDED),
                         tuple("flaky", 1, StepStatus.FAILED),
                         tuple("flaky", 2, StepStatus.SUCCEEDED));
-        assertThat(FakeRunners.CALLS).extracting(call -> call.nodeKey()).containsExactly("first", "flaky", "flaky");
+        assertThat(FakeRunners.CALLS).extracting(StepContext::nodeKey).containsExactly("first", "flaky", "flaky");
     }
 
     @Test
@@ -424,11 +424,12 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
         assertThat(FakeRunners.CALLS).noneMatch(call -> call.nodeKey().equals("echo"));
     }
 
-    private void awaitStep(UUID executionId, String nodeKey) {
+    /** Waits until the {@code slow} step of the execution has started. */
+    private void awaitSlowStep(UUID executionId) {
         await().atMost(Duration.ofSeconds(5))
                 .pollInterval(Duration.ofMillis(20))
                 .until(() -> steps.findByExecutionIdOrderByStartedAtAscAttemptAsc(executionId).stream()
-                        .anyMatch(step -> step.getNodeKey().equals(nodeKey)));
+                        .anyMatch(step -> step.getNodeKey().equals("slow")));
     }
 
     @Test
@@ -454,7 +455,7 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
         ExecutionRunner runner = separateRunner();
         ClaimedJob job = queue.claim("worker-test").orElseThrow();
         Thread worker = Thread.ofVirtual().start(() -> runner.run(job));
-        awaitStep(executionId, "slow");
+        awaitSlowStep(executionId);
 
         runner.stop();
         worker.join(Duration.ofSeconds(5));
@@ -485,6 +486,7 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
             while (running.get()) {
                 queue.claim("worker-other").ifPresent(claimed -> takenByOthers.add(claimed.jobId()));
                 try {
+                    //noinspection BusyWait as it is the goal of the test
                     Thread.sleep(50);
                 } catch (InterruptedException e) {
                     return;
@@ -512,7 +514,7 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
                 .orElseThrow();
         ClaimedJob job = queue.claim("worker-test").orElseThrow();
         Thread worker = Thread.ofVirtual().start(() -> runner.run(job));
-        awaitStep(executionId, "slow");
+        awaitSlowStep(executionId);
 
         Job taken = jobs.findById(job.jobId()).orElseThrow();
         taken.setLockedBy("worker-other");
@@ -534,7 +536,7 @@ class ExecutionRunnerTests extends EngineIntegrationTest {
         UUID executionId =
                 intake.accept(workflow.subscriptionId(), "event", Map.of()).orElseThrow();
         ClaimedJob job = queue.claim("worker-test").orElseThrow();
-        FakeRunners.ON_CALL = context -> {
+        FakeRunners.ON_CALL = _ -> {
             Job taken = jobs.findById(job.jobId()).orElseThrow();
             taken.setLockedBy("worker-other");
             jobs.save(taken);

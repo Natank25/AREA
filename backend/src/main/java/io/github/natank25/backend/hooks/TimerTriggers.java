@@ -72,7 +72,7 @@ public class TimerTriggers {
         Instant now = Instant.now();
         AtomicReference<Due> picked = new AtomicReference<>();
         try {
-            return Boolean.TRUE.equals(transactions.execute(status ->
+            return Boolean.TRUE.equals(transactions.execute(_ ->
                     subscriptions
                             .findByModeAndNextRunAtLessThanEqualOrderByNextRunAt(
                                     SubscriptionMode.SCHEDULE, now, Limit.of(1))
@@ -102,7 +102,7 @@ public class TimerTriggers {
 
     /** Moves a subscription's run, unless another worker has fired it since. */
     private void postpone(Due due, Instant retryAt) {
-        transactions.executeWithoutResult(status -> subscriptions
+        transactions.executeWithoutResult(_ -> subscriptions
                 .findLockedById(due.id())
                 .filter(subscription -> due.scheduledAt().equals(subscription.getNextRunAt()))
                 .ifPresent(subscription -> subscription.setNextRunAt(retryAt)));

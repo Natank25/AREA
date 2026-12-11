@@ -4,12 +4,9 @@ import io.github.natank25.backend.connectors.ConditionRunner;
 import io.github.natank25.backend.connectors.ReactionRunner;
 import io.github.natank25.backend.connectors.StepContext;
 import io.github.natank25.backend.connectors.StepException;
+import io.github.natank25.backend.hooks.Occurrence;
 import io.github.natank25.backend.hooks.OccurrenceRepository;
-import io.github.natank25.backend.workflow.Node;
-import io.github.natank25.backend.workflow.NodeKind;
-import io.github.natank25.backend.workflow.NodeRepository;
-import io.github.natank25.backend.workflow.WorkflowRepository;
-import io.github.natank25.backend.workflow.WorkflowVersionRepository;
+import io.github.natank25.backend.workflow.*;
 import jakarta.annotation.PreDestroy;
 import java.time.Duration;
 import java.time.Instant;
@@ -234,7 +231,7 @@ public class ExecutionRunner {
     private Map<String, Object> payloadOf(Execution execution) {
         return occurrences
                 .findById(execution.getOccurrenceId())
-                .map(occurrence -> occurrence.getPayload())
+                .map(Occurrence::getPayload)
                 .orElse(Map.of());
     }
 
@@ -247,7 +244,7 @@ public class ExecutionRunner {
     /** Steps that succeeded in earlier attempts, by node key. A retry reuses them instead of running them again. */
     private Map<String, ExecutionStep> succeededSteps(UUID executionId) {
         return steps.findByExecutionIdAndStatus(executionId, StepStatus.SUCCEEDED).stream()
-                .collect(Collectors.toMap(ExecutionStep::getNodeKey, Function.identity(), (a, b) -> a));
+                .collect(Collectors.toMap(ExecutionStep::getNodeKey, Function.identity(), (a, _) -> a));
     }
 
     /** Reuses the result of a node that succeeded in an earlier attempt, or runs it now. */
@@ -281,20 +278,21 @@ public class ExecutionRunner {
                         "Worker stopping, leaving step {} of execution {} to a later attempt",
                         key,
                         run.execution().getId());
-                return StepOutcome.STOP;
+            } else {
+                recordStepFailure(run, key, step, e);
             }
-            return recordStepFailure(run, key, step, e);
+            return StepOutcome.STOP;
         }
     }
 
     /** Records why a step failed, then retries the job or fails the execution. */
-    private StepOutcome recordStepFailure(RunState run, String key, ExecutionStep step, Exception error) {
+    private void recordStepFailure(RunState run, String key, ExecutionStep step, Exception error) {
         if (error instanceof StepException e) {
             holding(run.job(), () -> {
                 recordFailure(step, e.getMessage());
                 return handleFailure(run.job(), run.execution(), key, e);
             });
-            return StepOutcome.STOP;
+            return;
         }
         LOG.warn(
                 "Step {} of execution {} failed unexpectedly",
@@ -305,7 +303,6 @@ public class ExecutionRunner {
             recordFailure(step, "Unexpected error: " + error.getMessage());
             return failNow(run.job(), run.execution(), key + ": unexpected error");
         });
-        return StepOutcome.STOP;
     }
 
     /** Runs one node and records its result. Returns the condition result, or null for other nodes. */
@@ -487,7 +484,7 @@ public class ExecutionRunner {
     private UUID ownerOf(Execution execution) {
         return versions.findById(execution.getWorkflowVersionId())
                 .flatMap(version -> workflows.findById(version.getWorkflowId()))
-                .map(workflow -> workflow.getOwnerId())
+                .map(Workflow::getOwnerId)
                 .orElseThrow();
     }
 
