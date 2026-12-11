@@ -42,6 +42,8 @@ configured provider endpoints, one-time OAuth state, and PKCE. Provider tokens
 are encrypted at rest using the configured connections encryption key.
 The callback URI must be registered with the provider and exactly match the
 configured HTTPS `redirect-uri`.
+`DELETE /connections/{service}` removes only the authenticated user's matching
+connection, including its stored credentials, and is safe to repeat.
 
 | Method | Route | Purpose | Access |
 |---|---|---|---|

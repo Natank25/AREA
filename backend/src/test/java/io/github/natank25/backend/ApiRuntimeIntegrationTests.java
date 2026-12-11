@@ -112,6 +112,7 @@ class ApiRuntimeIntegrationTests {
         JsonNode oidcCallback = docs.at("/paths/~1api~1v1~1auth~1oidc~1{provider}~1callback/get");
         JsonNode meResponses = docs.at("/paths/~1api~1v1~1me/get/responses");
         JsonNode connectionsResponses = docs.at("/paths/~1api~1v1~1connections/get/responses");
+        JsonNode disconnectResponses = docs.at("/paths/~1api~1v1~1connections~1{service}/delete/responses");
         JsonNode authorize = docs.at("/paths/~1api~1v1~1connections~1{service}~1authorize/get");
         JsonNode connectionCallback = docs.at("/paths/~1api~1v1~1connections~1{service}~1callback/get");
 
@@ -168,6 +169,10 @@ class ApiRuntimeIntegrationTests {
         assertThat(authorize.get("description").asString()).contains("PKCE", "one-time state");
         assertThat(authorize.at("/security/0/bearerAuth").isArray()).isTrue();
         assertThat(connectionCallback.get("description").asString()).contains("consumed once", "encrypted");
+        assertThat(disconnectResponses.has("204")).isTrue();
+        assertThat(docs.at("/paths/~1api~1v1~1connections~1{service}/delete/security/0/bearerAuth")
+                        .isArray())
+                .isTrue();
         assertThat(oidcLogin.get("description").asString()).contains("authorization flow", "OAuth state");
         assertThat(oidcCallback.get("description").asString()).contains("ID-token validation", "provider tokens");
 
@@ -327,6 +332,51 @@ class ApiRuntimeIntegrationTests {
 
         assertThat(response.statusCode()).isEqualTo(400);
         assertThat(response.body()).contains("Invalid or expired OAuth state");
+    }
+
+    @Test
+    void disconnectRemovesOnlyTheAuthenticatedUsersConnectionAndIsIdempotent() throws Exception {
+        String ownerName = "del-" + java.util.UUID.randomUUID().toString().substring(0, 12);
+        String otherName = "del-" + java.util.UUID.randomUUID().toString().substring(0, 12);
+        var owner = authService.register(ownerName, "correct-horse-battery");
+        var other = authService.register(otherName, "correct-horse-battery");
+        String token = authService.login(ownerName, "correct-horse-battery").token();
+
+        ServiceConnection ownerConnection = new ServiceConnection(owner.getId(), "google");
+        ownerConnection.setAccessToken("owner-access-secret".getBytes(StandardCharsets.UTF_8));
+        ownerConnection.setRefreshToken("owner-refresh-secret".getBytes(StandardCharsets.UTF_8));
+        connectionRepository.save(ownerConnection);
+        connectionRepository.save(new ServiceConnection(other.getId(), "google"));
+
+        URI apiUri = URI.create("http://localhost:" + environment.getProperty("local.server.port"));
+        HttpRequest deleteRequest = HttpRequest.newBuilder(apiUri.resolve("/api/v1/connections/google"))
+                .header("Authorization", "Bearer " + token)
+                .DELETE()
+                .build();
+        HttpResponse<String> response = httpClient.send(deleteRequest, HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(204);
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM connections.service_connections WHERE user_id = ?",
+                        Integer.class,
+                        owner.getId()))
+                .isZero();
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM connections.service_connections WHERE user_id = ? AND service_key ="
+                                + " 'google'",
+                        Integer.class,
+                        other.getId()))
+                .isEqualTo(1);
+
+        HttpResponse<String> repeatedDelete = httpClient.send(deleteRequest, HttpResponse.BodyHandlers.ofString());
+        assertThat(repeatedDelete.statusCode()).isEqualTo(204);
+
+        HttpResponse<String> unauthenticated = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/connections/google"))
+                        .DELETE()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(unauthenticated.statusCode()).isEqualTo(401);
     }
 
     @Test

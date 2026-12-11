@@ -21,6 +21,7 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -202,6 +203,29 @@ public class ConnectionsController {
                 .cacheControl(CacheControl.noStore())
                 .header("Pragma", "no-cache")
                 .body(ConnectionResponse.from(connection));
+    }
+
+    @DeleteMapping(ApiRoutes.CONNECTION)
+    @Operation(
+            summary = "Disconnect a service",
+            description = """
+                Removes the connected service and its stored credentials for the
+                authenticated account. Repeating the request is safe and still returns
+                success. A connection belonging to another account is never affected.
+                """,
+            tags = "Connections",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponses({
+        @ApiResponse(responseCode = "204", description = "Connection removed, or was not present"),
+        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked AREA access token"),
+        @ApiResponse(responseCode = "403", description = "The account is disabled")
+    })
+    public ResponseEntity<Void> disconnect(
+            @PathVariable String service,
+            @RequestHeader(name = "Authorization", required = false) String authorization) {
+        User user = authService.currentUser(bearerToken(authorization));
+        connectionRepository.deleteByUserIdAndServiceKey(user.getId(), service);
+        return ResponseEntity.noContent().build();
     }
 
     private static String bearerToken(String authorization) {
