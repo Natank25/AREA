@@ -22,6 +22,7 @@ import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
@@ -209,6 +210,73 @@ public class AuthController {
                 .cacheControl(CacheControl.noStore())
                 .header("Pragma", "no-cache")
                 .body(body);
+    }
+
+    @GetMapping(value = ApiRoutes.ME, produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            summary = "Get the current account",
+            description = """
+                Returns the basic public information for the account associated with the
+                supplied active AREA access token. Passwords, email addresses and session
+                details are not included. The response is not cached.
+                """,
+            tags = "Authentication",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponses({
+        @ApiResponse(
+                responseCode = "200",
+                description = "Current account",
+                content =
+                        @Content(
+                                mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                schema = @Schema(implementation = UserResponse.class),
+                                examples = @ExampleObject(name = "Current account", value = """
+                                    {
+                                      "id": "8b4eaf74-67aa-4ba7-964b-f7eb91bf7d10",
+                                      "username": "alex_dev"
+                                    }
+                                    """))),
+        @ApiResponse(
+                responseCode = "401",
+                description = "Missing, invalid, expired or revoked access token",
+                content =
+                        @Content(
+                                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                examples = @ExampleObject(value = """
+                                    {
+                                      "type": "about:blank",
+                                      "title": "Unauthorized",
+                                      "status": 401,
+                                      "detail": "Invalid or expired session"
+                                    }
+                                    """))),
+        @ApiResponse(
+                responseCode = "403",
+                description = "The account is disabled",
+                content =
+                        @Content(
+                                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                examples = @ExampleObject(value = """
+                                    {
+                                      "type": "about:blank",
+                                      "title": "Forbidden",
+                                      "status": 403,
+                                      "detail": "This account is disabled"
+                                    }
+                                    """)))
+    })
+    public ResponseEntity<UserResponse> me(
+            @RequestHeader(name = "Authorization", required = false) String authorization) {
+        if (authorization == null
+                || !authorization.startsWith(BEARER_PREFIX)
+                || authorization.length() == BEARER_PREFIX.length()) {
+            throw new AuthException(HttpStatus.UNAUTHORIZED, "A valid ****** is required");
+        }
+        User user = authService.currentUser(authorization.substring(BEARER_PREFIX.length()));
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .header("Pragma", "no-cache")
+                .body(UserResponse.from(user));
     }
 
     @PostMapping(ApiRoutes.AUTH_LOGOUT)

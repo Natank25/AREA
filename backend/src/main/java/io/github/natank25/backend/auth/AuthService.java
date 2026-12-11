@@ -96,14 +96,29 @@ public class AuthService {
 
     @Transactional
     public void logout(String token) {
+        findActiveSession(token).setRevokedAt(Instant.now());
+    }
+
+    @Transactional(readOnly = true)
+    public User currentUser(String token) {
+        Session session = findActiveSession(token);
+        User user = userRepository
+                .findById(session.getUserId())
+                .orElseThrow(() -> new IllegalStateException("Session has no linked account"));
+        if (user.getDisabledAt() != null) {
+            throw new AuthException(HttpStatus.FORBIDDEN, "This account is disabled");
+        }
+        return user;
+    }
+
+    private Session findActiveSession(String token) {
         Session session = sessionRepository
                 .findByTokenHash(hashToken(token))
                 .orElseThrow(() -> new AuthException(HttpStatus.UNAUTHORIZED, "Invalid or expired session"));
-        Instant now = Instant.now();
-        if (session.getRevokedAt() != null || !session.getExpiresAt().isAfter(now)) {
+        if (session.getRevokedAt() != null || !session.getExpiresAt().isAfter(Instant.now())) {
             throw new AuthException(HttpStatus.UNAUTHORIZED, "Invalid or expired session");
         }
-        session.setRevokedAt(now);
+        return session;
     }
 
     private static String newSessionToken() {

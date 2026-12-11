@@ -104,6 +104,7 @@ class ApiRuntimeIntegrationTests {
         JsonNode logoutResponses = docs.at("/paths/~1api~1v1~1auth~1logout/post/responses");
         JsonNode oidcLogin = docs.at("/paths/~1api~1v1~1auth~1oidc~1{provider}~1login/get");
         JsonNode oidcCallback = docs.at("/paths/~1api~1v1~1auth~1oidc~1{provider}~1callback/get");
+        JsonNode meResponses = docs.at("/paths/~1api~1v1~1me/get/responses");
 
         assertThat(docs.at("/info/title").asString()).isEqualTo("AREA API");
         assertThat(docs.at("/info/version").asString()).isEqualTo("v1");
@@ -146,6 +147,10 @@ class ApiRuntimeIntegrationTests {
         assertThat(docs.at("/paths/~1api~1v1~1auth~1logout/post/security/0/bearerAuth")
                         .isArray())
                 .isTrue();
+        assertThat(docs.at("/paths/~1api~1v1~1me/get/security/0/bearerAuth").isArray())
+                .isTrue();
+        assertThat(meResponses.has("200")).isTrue();
+        assertThat(meResponses.has("401")).isTrue();
         assertThat(oidcLogin.get("description").asString()).contains("authorization flow", "OAuth state");
         assertThat(oidcCallback.get("description").asString()).contains("ID-token validation", "provider tokens");
 
@@ -305,6 +310,25 @@ class ApiRuntimeIntegrationTests {
         assertThat(tokenHash).isNotEqualTo(token);
         assertThat(loginBody.at("/user/username").asString()).isEqualTo(username);
 
+        HttpResponse<String> currentUser = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/me"))
+                        .header("Authorization", "Bearer " + token)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(currentUser.statusCode()).isEqualTo(200);
+        assertThat(currentUser.headers().firstValue("Cache-Control")).contains("no-store");
+        JsonNode currentUserBody = JsonMapper.shared().readTree(currentUser.body());
+        assertThat(currentUserBody.get("id").asString()).isEqualTo(userId.toString());
+        assertThat(currentUserBody.get("username").asString()).isEqualTo(username);
+        assertThat(currentUserBody.has("email")).isFalse();
+        assertThat(currentUserBody.has("passwordHash")).isFalse();
+
+        HttpResponse<String> unauthenticatedMe = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/me")).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(unauthenticatedMe.statusCode()).isEqualTo(401);
+
         HttpResponse<String> unauthenticatedLogout = httpClient.send(
                 HttpRequest.newBuilder(apiUri.resolve("/api/v1/auth/logout"))
                         .POST(HttpRequest.BodyPublishers.noBody())
@@ -330,6 +354,14 @@ class ApiRuntimeIntegrationTests {
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
         assertThat(repeatedLogout.statusCode()).isEqualTo(401);
+
+        HttpResponse<String> revokedSessionMe = httpClient.send(
+                HttpRequest.newBuilder(apiUri.resolve("/api/v1/me"))
+                        .header("Authorization", "Bearer " + token)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(revokedSessionMe.statusCode()).isEqualTo(401);
     }
 
     @Test
