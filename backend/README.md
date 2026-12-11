@@ -14,7 +14,7 @@ Run the application:
 ./gradlew bootRun
 ```
 
-The default runtime profile is `api`, so this starts the API skeleton. The `api` profile exposes `GET /api/v1/ping`, `GET /api/v1/health` and `GET /api/v1/catalog`; the health route returns only the aggregate health status and responds with `503` when it is not `UP`, and the catalog lists configured services with their triggers, reactions and parameters. Requests are temporarily permitted; replace this clearly marked skeleton policy with real authentication and authorization before production use. Real API security remains a follow-up.
+The default runtime profile is `api`, so this starts the API skeleton. The `api` profile exposes `GET /api/v1/ping`, `GET /api/v1/health`, `GET /api/v1/catalog` and `GET /api/v1/oidc/providers`; the health route returns only the aggregate health status and responds with `503` when it is not `UP`, the catalog lists configured services with their triggers, reactions and parameters, and the OIDC route lists providers configured with properties such as `area.auth.oidc.providers.google.name=Google`, without exposing credentials. It returns an empty list until providers are configured. Requests are temporarily permitted; replace this clearly marked skeleton policy with real authentication and authorization before production use. Real API security remains a follow-up.
 
 Start the worker explicitly:
 

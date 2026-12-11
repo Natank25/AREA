@@ -5,6 +5,7 @@ public final class ApiRoutes {
     public static final String PING = "/api/v1/ping";
     public static final String HEALTH = "/api/v1/health";
     public static final String CATALOG = "/api/v1/catalog";
+    public static final String OIDC_PROVIDERS = "/api/v1/oidc/providers";
     public static final String OPENAPI = "/api/v1/openapi";
 
     private ApiRoutes() {}

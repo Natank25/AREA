@@ -93,6 +93,7 @@ class ApiRuntimeIntegrationTests {
         JsonNode responses = docs.at("/paths/~1api~1v1~1ping/get/responses");
         JsonNode healthResponses = docs.at("/paths/~1api~1v1~1health/get/responses");
         JsonNode catalogResponses = docs.at("/paths/~1api~1v1~1catalog/get/responses");
+        JsonNode oidcProvidersResponses = docs.at("/paths/~1api~1v1~1oidc~1providers/get/responses");
 
         assertThat(responses.at("/200/content/application~1json/schema/$ref").asString())
                 .isEqualTo("#/components/schemas/PingResponse");
@@ -115,6 +116,10 @@ class ApiRuntimeIntegrationTests {
                         .at("/200/content/application~1json/schema/$ref")
                         .asString())
                 .isEqualTo("#/components/schemas/CatalogResponse");
+        assertThat(oidcProvidersResponses
+                        .at("/200/content/application~1json/schema/$ref")
+                        .asString())
+                .isEqualTo("#/components/schemas/OidcProvidersResponse");
     }
 
     @Test
@@ -141,6 +146,16 @@ class ApiRuntimeIntegrationTests {
         assertThat(catalog.at("/services/2/triggers/0/key").asString()).isEqualTo("timer.scheduled");
         assertThat(catalog.at("/conditions").isArray()).isTrue();
         assertThat(catalog.at("/loops").isArray()).isTrue();
+    }
+
+    @Test
+    void oidcProvidersReturnsEmptyListWhenNoneAreConfigured() throws Exception {
+        HttpResponse<String> response = get("local.server.port", "/api/v1/oidc/providers");
+        JsonNode providers = JsonMapper.shared().readTree(response.body());
+
+        assertThat(response.statusCode()).isEqualTo(200);
+        assertThat(providers.at("/providers").isArray()).isTrue();
+        assertThat(providers.at("/providers").isEmpty()).isTrue();
     }
 
     @Test
