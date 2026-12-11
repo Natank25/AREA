@@ -99,6 +99,48 @@ class ApiRuntimeIntegrationTests {
         JsonNode loginResponses = docs.at("/paths/~1api~1v1~1auth~1login/post/responses");
         JsonNode logoutResponses = docs.at("/paths/~1api~1v1~1auth~1logout/post/responses");
 
+        assertThat(docs.at("/info/title").asString()).isEqualTo("AREA API");
+        assertThat(docs.at("/info/version").asString()).isEqualTo("v1");
+        assertThat(docs.at("/components/securitySchemes/bearerAuth/scheme").asString())
+                .isEqualTo("bearer");
+        assertThat(docs.at("/paths/~1api~1v1~1ping/get/description").asString()).isNotBlank();
+        assertThat(docs.at("/paths/~1api~1v1~1health/get/description").asString())
+                .contains("omitted");
+        assertThat(docs.at("/paths/~1api~1v1~1catalog/get/description").asString())
+                .contains("disabled", "loops");
+        assertThat(docs.at("/paths/~1api~1v1~1oidc~1providers/get/description").asString())
+                .contains("empty array", "never returned");
+        assertThat(docs.at("/paths/~1api~1v1~1auth~1register/post/description").asString())
+                .contains("immediately activates", "72 UTF-8 bytes");
+        assertThat(docs.at("/paths/~1api~1v1~1auth~1register/post/requestBody/content/application~1json/examples/New"
+                                + " account/value/username")
+                        .asString())
+                .isEqualTo("alex_dev");
+        assertThat(docs.at("/components/schemas/CredentialsRequest/properties/username/minLength")
+                        .asInt())
+                .isEqualTo(3);
+        assertThat(docs.at(
+                                "/paths/~1api~1v1~1auth~1login/post/responses/200/content/application~1json/examples/Authenticated"
+                                        + " session")
+                        .isMissingNode())
+                .isFalse();
+        assertThat(registerResponses.at("/400").toString()).contains("Request validation failed");
+        assertThat(registerResponses.at("/409").toString()).contains("Username is already taken");
+        assertThat(loginResponses.at("/401").toString()).contains("Invalid username or password");
+        assertThat(catalogResponses
+                        .at("/500/content/application~1problem+json/example/status")
+                        .asInt())
+                .isEqualTo(500);
+        assertThat(docs.at("/components/schemas/CatalogResponse/properties/services/description")
+                        .asString())
+                .contains("Enabled service");
+        assertThat(docs.at("/components/schemas/CatalogResponse/properties/loops/description")
+                        .asString())
+                .contains("empty");
+        assertThat(docs.at("/paths/~1api~1v1~1auth~1logout/post/security/0/bearerAuth")
+                        .isArray())
+                .isTrue();
+
         assertThat(responses.at("/200/content/application~1json/schema/$ref").asString())
                 .isEqualTo("#/components/schemas/PingResponse");
         assertThat(responses

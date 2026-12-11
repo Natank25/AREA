@@ -5,9 +5,11 @@ import io.github.natank25.backend.auth.AuthService;
 import io.github.natank25.backend.auth.User;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
@@ -35,8 +37,33 @@ public class AuthController {
         this.authService = authService;
     }
 
-    @PostMapping(value = ApiRoutes.AUTH_REGISTER, consumes = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "Create and activate a local account")
+    @PostMapping(
+            value = ApiRoutes.AUTH_REGISTER,
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @Operation(
+            summary = "Create a local account",
+            description = """
+                Creates and immediately activates an account. Usernames are case-insensitive,
+                3–32 characters, and may contain letters, digits, `.`, `_` or `-`.
+                Passwords must contain 8–72 characters and no more than 72 UTF-8 bytes.
+                The response contains only the account ID and username; it never includes the password or its hash.
+                """,
+            tags = "Authentication",
+            requestBody =
+                    @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                            required = true,
+                            description = "Credentials for the new account.",
+                            content =
+                                    @Content(
+                                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                            schema = @Schema(implementation = CredentialsRequest.class),
+                                            examples = @ExampleObject(name = "New account", value = """
+                                                {
+                                                  "username": "alex_dev",
+                                                  "password": "correct-horse-battery"
+                                                }
+                                                """))))
     @ApiResponses({
         @ApiResponse(
                 responseCode = "201",
@@ -44,8 +71,47 @@ public class AuthController {
                 content =
                         @Content(
                                 mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                schema = @Schema(implementation = UserResponse.class))),
-        @ApiResponse(responseCode = "409", description = "Username is already taken")
+                                schema = @Schema(implementation = UserResponse.class),
+                                examples = @ExampleObject(name = "Created account", value = """
+                                    {
+                                      "id": "8b4eaf74-67aa-4ba7-964b-f7eb91bf7d10",
+                                      "username": "alex_dev"
+                                    }
+                                    """))),
+        @ApiResponse(
+                responseCode = "400",
+                description = "Invalid username or password",
+                content =
+                        @Content(
+                                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                examples = @ExampleObject(value = """
+                                    {
+                                      "type": "about:blank",
+                                      "title": "Validation failed",
+                                      "status": 400,
+                                      "detail": "Request validation failed",
+                                      "errors": [
+                                        {
+                                          "field": "password",
+                                          "message": "size must be between 8 and 72"
+                                        }
+                                      ]
+                                    }
+                                    """))),
+        @ApiResponse(
+                responseCode = "409",
+                description = "A username with the same spelling, ignoring case, already exists",
+                content =
+                        @Content(
+                                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                examples = @ExampleObject(value = """
+                                    {
+                                      "type": "about:blank",
+                                      "title": "Conflict",
+                                      "status": 409,
+                                      "detail": "Username is already taken"
+                                    }
+                                    """)))
     })
     public ResponseEntity<UserResponse> register(@Valid @RequestBody CredentialsRequest credentials) {
         User user = authService.register(credentials.username(), credentials.password());
@@ -56,7 +122,29 @@ public class AuthController {
             value = ApiRoutes.AUTH_LOGIN,
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
-    @Operation(summary = "Sign in with a username and password")
+    @Operation(
+            summary = "Sign in with a username and password",
+            description = """
+                Verifies a local account and creates a 30-day session.
+                The opaque access token is returned once; only its SHA-256 hash is stored.
+                Use it as `Authorization: Bearer <accessToken>` for authenticated operations.
+                Invalid usernames and passwords produce the same response.
+                """,
+            tags = "Authentication",
+            requestBody =
+                    @io.swagger.v3.oas.annotations.parameters.RequestBody(
+                            required = true,
+                            description = "Account credentials.",
+                            content =
+                                    @Content(
+                                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                                            schema = @Schema(implementation = CredentialsRequest.class),
+                                            examples = @ExampleObject(name = "Sign in", value = """
+                                                {
+                                                  "username": "alex_dev",
+                                                  "password": "correct-horse-battery"
+                                                }
+                                                """))))
     @ApiResponses({
         @ApiResponse(
                 responseCode = "200",
@@ -64,8 +152,52 @@ public class AuthController {
                 content =
                         @Content(
                                 mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                schema = @Schema(implementation = LoginResponse.class))),
-        @ApiResponse(responseCode = "401", description = "Invalid username or password")
+                                schema = @Schema(implementation = LoginResponse.class),
+                                examples = @ExampleObject(name = "Authenticated session", value = """
+                                    {
+                                      "accessToken": "opaque-example-token-not-valid",
+                                      "tokenType": "Bearer",
+                                      "expiresAt": "2026-12-31T12:00:00Z",
+                                      "user": {
+                                        "id": "8b4eaf74-67aa-4ba7-964b-f7eb91bf7d10",
+                                        "username": "alex_dev"
+                                      }
+                                    }
+                                    """))),
+        @ApiResponse(
+                responseCode = "400",
+                description = "Invalid request format or credentials",
+                content =
+                        @Content(
+                                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                examples = @ExampleObject(value = """
+                                    {
+                                      "type": "about:blank",
+                                      "title": "Validation failed",
+                                      "status": 400,
+                                      "detail": "Request validation failed",
+                                      "errors": [
+                                        {
+                                          "field": "username",
+                                          "message": "must match the required format"
+                                        }
+                                      ]
+                                    }
+                                    """))),
+        @ApiResponse(
+                responseCode = "401",
+                description = "Credentials are incorrect, account is disabled, or password is not set",
+                content =
+                        @Content(
+                                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                examples = @ExampleObject(value = """
+                                    {
+                                      "type": "about:blank",
+                                      "title": "Unauthorized",
+                                      "status": 401,
+                                      "detail": "Invalid username or password"
+                                    }
+                                    """)))
     })
     public LoginResponse login(@Valid @RequestBody CredentialsRequest credentials) {
         AuthService.LoginResult result = authService.login(credentials.username(), credentials.password());
@@ -73,10 +205,31 @@ public class AuthController {
     }
 
     @PostMapping(ApiRoutes.AUTH_LOGOUT)
-    @Operation(summary = "Revoke the current authenticated session")
+    @Operation(
+            summary = "Sign out and revoke the current session",
+            description = """
+                Revokes the session identified by the supplied access token.
+                Send the token returned by login using the `Bearer` authorization scheme.
+                A token that is missing, expired or already revoked is rejected.
+                """,
+            tags = "Authentication",
+            security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponses({
         @ApiResponse(responseCode = "204", description = "Session revoked"),
-        @ApiResponse(responseCode = "401", description = "Missing, invalid or expired bearer token")
+        @ApiResponse(
+                responseCode = "401",
+                description = "Missing, invalid, expired or previously revoked access token",
+                content =
+                        @Content(
+                                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
+                                examples = @ExampleObject(value = """
+                                    {
+                                      "type": "about:blank",
+                                      "title": "Unauthorized",
+                                      "status": 401,
+                                      "detail": "Invalid or expired session"
+                                    }
+                                    """)))
     })
     public ResponseEntity<Void> logout(@RequestHeader(name = "Authorization", required = false) String authorization) {
         if (authorization == null
@@ -88,18 +241,59 @@ public class AuthController {
         return ResponseEntity.noContent().build();
     }
 
+    @Schema(description = "Username and password used to register or authenticate a local account")
     public record CredentialsRequest(
-            @NotBlank @Pattern(regexp = "^[A-Za-z0-9_.-]{3,32}$")
+            @Schema(
+                    description =
+                            "Unique username; case-insensitive, 3–32 characters from letters, digits, `.`, `_` and"
+                                    + " `-`.",
+                    example = "alex_dev",
+                    minLength = 3,
+                    maxLength = 32,
+                    requiredMode = Schema.RequiredMode.REQUIRED)
+            @NotBlank
+            @Pattern(regexp = "^[A-Za-z0-9_.-]{3,32}$")
             String username,
 
-            @NotBlank @Size(min = 8, max = 72) String password) {}
+            @Schema(
+                    description = "Account password; 8–72 characters and at most 72 UTF-8 bytes.",
+                    example = "correct-horse-battery",
+                    minLength = 8,
+                    maxLength = 72,
+                    format = "password",
+                    requiredMode = Schema.RequiredMode.REQUIRED)
+            @NotBlank
+            @Size(min = 8, max = 72)
+            String password) {}
 
-    public record UserResponse(UUID id, String username) {
+    @Schema(description = "Public account fields returned after registration or sign-in")
+    public record UserResponse(
+            @Schema(
+                    description = "Unique account identifier",
+                    example = "8b4eaf74-67aa-4ba7-964b-f7eb91bf7d10",
+                    requiredMode = Schema.RequiredMode.REQUIRED)
+            UUID id,
+
+            @Schema(description = "Account username", example = "alex_dev", requiredMode = Schema.RequiredMode.REQUIRED)
+            String username) {
 
         private static UserResponse from(User user) {
             return new UserResponse(user.getId(), user.getUsername());
         }
     }
 
-    public record LoginResponse(String accessToken, String tokenType, Instant expiresAt, UserResponse user) {}
+    @Schema(description = "Bearer access token and account returned after successful sign-in")
+    public record LoginResponse(
+            @Schema(
+                    description = "Opaque access token; shown only once at login",
+                    example = "opaque-example-token-not-valid")
+            String accessToken,
+
+            @Schema(description = "Authorization scheme to use with the access token", example = "Bearer")
+            String tokenType,
+
+            @Schema(description = "Session expiration time in UTC", example = "2026-12-31T12:00:00Z")
+            Instant expiresAt,
+
+            UserResponse user) {}
 }
