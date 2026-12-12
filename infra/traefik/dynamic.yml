@@ -1,0 +1,20 @@
+http:
+  routers:
+    api:
+      rule: "PathPrefix(`/api`)"
+      entryPoints: [web]
+      service: api
+    web:
+      rule: "PathPrefix(`/`)"
+      entryPoints: [web]
+      service: web
+
+  services:
+    api:
+      loadBalancer:
+        servers:
+          - url: "http://server-api:8080"
+    web:
+      loadBalancer:
+        servers:
+          - url: "http://web:8080"
