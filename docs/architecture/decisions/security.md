@@ -27,9 +27,6 @@
   Their acceptance evidence includes personal-data inventory, export and
   deletion, and demonstrating that secrets do not leak through source, images
   or logs.
-- **Evidence:** security claims must be reproducible and supported by observed
-  evidence, the protection used, a verification run and known limitations, as
-  described in `docs/area-security_evidence.pdf`.
 
 ## Implementation principles
 

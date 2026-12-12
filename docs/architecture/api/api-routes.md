@@ -6,6 +6,11 @@ clients. The paths are a starting point for the API contract.
 All application routes use the `/api/v1`.
 Authenticated routes require a signed-in user.
 
+Local registration accepts a JSON `username` and `password`, and activates the
+account immediately, so the confirmation route is not required by the current
+registration flow. Login returns a Bearer access token, send it in the
+`Authorization` header to logout. Access tokens expire after 30 days.
+
 ## System and catalogue
 
 | Method | Route | Purpose | Access |
@@ -19,8 +24,7 @@ Authenticated routes require a signed-in user.
 
 | Method | Route | Purpose | Access |
 |---|---|---|---|
-| `POST` | `/auth/register` | Create an account with a username and password. | Public |
-| `POST` | `/auth/confirm` | Confirm a newly registered account using its confirmation token. | Public |
+| `POST` | `/auth/register` | Create and immediately activate an account with a username and password. | Public |
 | `POST` | `/auth/login` | Sign in with a username and password. | Public |
 | `POST` | `/auth/logout` | Sign out or revoke the current session/token. | Authenticated |
 | `GET` | `/auth/oidc/{provider}/login` | Start sign-in with an OIDC provider. | Public |
@@ -31,6 +35,15 @@ Authenticated routes require a signed-in user.
 
 Users need to connect services before workflows can use them. For OAuth
 connections, the authorize and callback routes redirect through the provider.
+`GET /connections` returns only the authenticated user's connections, including
+their service key, status, granted scopes and expiry. Stored credentials are
+never included in the response. Authorize/callback routes use separately
+configured provider endpoints, one-time OAuth state, and PKCE. Provider tokens
+are encrypted at rest using the configured connections encryption key.
+The callback URI must be registered with the provider and exactly match the
+configured HTTPS `redirect-uri`.
+`DELETE /connections/{service}` removes only the authenticated user's matching
+connection, including its stored credentials, and is safe to repeat.
 
 | Method | Route | Purpose | Access |
 |---|---|---|---|

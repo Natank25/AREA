@@ -6,8 +6,11 @@ import io.github.natank25.backend.auth.User;
 import io.github.natank25.backend.auth.UserRepository;
 import io.github.natank25.backend.catalog.CatalogServiceRepository;
 import io.github.natank25.backend.connections.ConnectionStatus;
+import io.github.natank25.backend.connections.OAuthAuthorizationState;
+import io.github.natank25.backend.connections.OAuthAuthorizationStateRepository;
 import io.github.natank25.backend.connections.ServiceConnection;
 import io.github.natank25.backend.connections.ServiceConnectionRepository;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -24,6 +27,9 @@ class ConnectionEntityTests extends DatabaseTest {
 
     @Autowired
     private ServiceConnectionRepository connections;
+
+    @Autowired
+    private OAuthAuthorizationStateRepository oauthStates;
 
     @Test
     void connectionRoundTripsTokensScopesAndStatus() {
@@ -43,5 +49,24 @@ class ConnectionEntityTests extends DatabaseTest {
                         "SELECT status FROM connections.service_connections WHERE id = ?", String.class, id))
                 .isEqualTo("expired");
         assertThat(services.findById("google").orElseThrow().isRequiresOauth()).isTrue();
+    }
+
+    @Test
+    void oauthAuthorizationStateIsStoredAndCanBeConsumedOnce() {
+        UUID userId = users.save(new User("oauth-state")).getId();
+        String stateHash = "state-hash";
+        oauthStates.save(new OAuthAuthorizationState(
+                stateHash, userId, "google", new byte[] {1, 2, 3}, Instant.now().plusSeconds(600)));
+        reload();
+
+        OAuthAuthorizationState state =
+                oauthStates.findByStateHashForUpdate(stateHash).orElseThrow();
+        assertThat(state.getUserId()).isEqualTo(userId);
+        assertThat(state.getServiceKey()).isEqualTo("google");
+        assertThat(state.getCodeVerifier()).containsExactly(1, 2, 3);
+
+        oauthStates.delete(state);
+        reload();
+        assertThat(oauthStates.findByStateHashForUpdate(stateHash)).isEmpty();
     }
 }

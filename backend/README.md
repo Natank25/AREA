@@ -14,7 +14,22 @@ Run the application:
 ./gradlew bootRun
 ```
 
-The default runtime profile is `api`, so this starts the API skeleton. The `api` profile exposes `GET /api/v1/ping` and temporarily permits all requests; replace this clearly marked skeleton policy with real authentication and authorization before production use. Real API security remains a follow-up.
+The default runtime profile is `api`, so this starts the API skeleton. The `api` profile exposes `GET /api/v1/ping`, `GET /api/v1/health`, `GET /api/v1/catalog`, `GET /api/v1/oidc/providers` and local account routes `POST /api/v1/auth/register`, `/login` and `/logout`. Registration activates the account immediately, hashes its password and returns only the user ID and username. Login returns a 30-day Bearer token; only its hash is stored. Logout requires that token and revokes its session. Passwords must be 8–72 characters and no more than 72 UTF-8 bytes. OIDC providers are configured under `area.auth.oidc.providers.<id>` with `name`, `issuer-uri`, `client-id` and `client-secret`; supply the client secret through environment variables, never source control. For example, configure `area.auth.oidc.providers.google.name=Google`, `area.auth.oidc.providers.google.issuer-uri=https://accounts.google.com`, `area.auth.oidc.providers.google.client-id=${OIDC_GOOGLE_CLIENT_ID}` and `area.auth.oidc.providers.google.client-secret=${OIDC_GOOGLE_CLIENT_SECRET}`. Register the callback URL `https://<public-api-host>/api/v1/auth/oidc/google/callback` with the identity provider. `GET /api/v1/auth/oidc/google/login` starts sign-in and the callback returns the same 30-day AREA Bearer token as local login; provider tokens are not returned or stored. The health route returns only the aggregate health status and responds with `503` when it is not `UP`, the catalog lists configured services with their triggers, reactions and parameters, and the OIDC providers route lists active providers without exposing credentials. Requests are temporarily permitted except logout, which validates its bearer token; replace this clearly marked skeleton policy with real authentication and authorization before production use.
+
+OAuth connections use a separate configuration under `area.connections.oauth.<service>`, because service scopes and credentials differ from AREA sign-in. Configure `authorization-uri`, `token-uri`, `redirect-uri`, `client-id`, `client-secret` and `scopes`; the redirect URI must be HTTPS and registered with the provider. For Google, use `https://accounts.google.com/o/oauth2/v2/auth` and `https://oauth2.googleapis.com/token`, and register `https://<public-api-host>/api/v1/connections/google/callback`. Set client credentials through environment variables and provide `area.connections.encryption-key=${AREA_CONNECTIONS_ENCRYPTION_KEY}`, where `AREA_CONNECTIONS_ENCRYPTION_KEY` is a Base64-encoded 32-byte key (generate one with `openssl rand -base64 32`). Service access/refresh tokens and short-lived PKCE verifiers are encrypted with AES-256-GCM before database storage; OAuth state is one-time, expires after ten minutes, and is stored hashed. Back up the encryption key securely: losing or rotating it without re-encrypting stored credentials makes existing service connections unusable.
+
+Example provider properties (use the scopes the application actually needs):
+
+```properties
+area.connections.encryption-key=${AREA_CONNECTIONS_ENCRYPTION_KEY}
+area.connections.oauth.google.authorization-uri=https://accounts.google.com/o/oauth2/v2/auth
+area.connections.oauth.google.token-uri=https://oauth2.googleapis.com/token
+area.connections.oauth.google.redirect-uri=https://<public-api-host>/api/v1/connections/google/callback
+area.connections.oauth.google.client-id=${GOOGLE_CLIENT_ID}
+area.connections.oauth.google.client-secret=${GOOGLE_CLIENT_SECRET}
+area.connections.oauth.google.scopes[0]=https://www.googleapis.com/auth/gmail.readonly
+area.connections.oauth.google.authorization-parameters.access_type=offline
+```
 
 Start the worker explicitly:
 

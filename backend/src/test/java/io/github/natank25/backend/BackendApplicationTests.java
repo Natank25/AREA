@@ -2,7 +2,7 @@ package io.github.natank25.backend;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.natank25.backend.api.PingController;
+import io.github.natank25.backend.api.system.PingController;
 import io.github.natank25.backend.worker.ExecutionWorker;
 import io.github.natank25.backend.worker.TriggerWorker;
 import org.junit.jupiter.api.Test;
