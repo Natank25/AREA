@@ -1,5 +1,6 @@
 package io.github.natank25.backend.execution;
 
+import io.github.natank25.backend.workflow.References;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,8 +22,7 @@ import tools.jackson.databind.json.JsonMapper;
  */
 public final class ReferenceResolver {
 
-    private static final Pattern REFERENCE =
-            Pattern.compile("\\{\\{\\s*([A-Za-z][A-Za-z0-9_]{0,63}(?:\\.[A-Za-z0-9_]+)*)\\s*}}");
+    private static final Pattern REFERENCE = References.PATTERN;
 
     private static final JsonMapper JSON = JsonMapper.shared();
 

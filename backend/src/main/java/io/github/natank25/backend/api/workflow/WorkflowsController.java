@@ -65,6 +65,9 @@ public class WorkflowsController {
                 version. The submitted definition must contain exactly one action, at least one
                 reaction, and no more than one condition. Every node must be reachable from the
                 action; condition branches may end without a successor but must not merge.
+                Each node's `typeKey` must be a catalogue capability of its kind, its `config`
+                must match the capability's parameters, and its `{{ nodeKey.field }}` references
+                may only read nodes that run before it.
                 """,
             tags = "Workflows",
             security = @SecurityRequirement(name = "bearerAuth"))

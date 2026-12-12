@@ -6,6 +6,7 @@ import io.github.natank25.backend.catalog.CatalogResponse.ServiceDefinition;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.context.annotation.Profile;
@@ -78,6 +79,31 @@ public class CatalogDefinitionRegistry {
                 .toList();
 
         return new CatalogResponse(availableServices, conditions, loops);
+    }
+
+    /** The action of {@code key}, whether an administrator disabled its service. */
+    public Optional<CapabilityDefinition> action(String key) {
+        return find(
+                services.stream().flatMap(service -> service.actions().stream()).toList(), key);
+    }
+
+    /** The reaction of {@code key}, whether an administrator disabled its service. */
+    public Optional<CapabilityDefinition> reaction(String key) {
+        return find(
+                services.stream()
+                        .flatMap(service -> service.reactions().stream())
+                        .toList(),
+                key);
+    }
+
+    public Optional<CapabilityDefinition> condition(String key) {
+        return find(conditions, key);
+    }
+
+    private static Optional<CapabilityDefinition> find(List<CapabilityDefinition> capabilities, String key) {
+        return capabilities.stream()
+                .filter(capability -> capability.key().equals(key))
+                .findFirst();
     }
 
     private static ServiceDefinition withDatabaseOauthSetting(ServiceDefinition definition, CatalogService service) {

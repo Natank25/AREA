@@ -88,7 +88,7 @@ and changes their enabled state.
 | `GET` | `/workflows` | List the current user's workflows. | Web, mobile |
 | `POST` | `/workflows` | Create a workflow. | Web |
 | `GET` | `/workflows/{workflowId}` | Read a workflow and its current definition. | Web |
-| `PUT` | `/workflows/{workflowId}` | Update a workflow, the server validates its structure. | Web |
+| `PUT` | `/workflows/{workflowId}` | Update a workflow. The server validates its structure, node types, parameters and references. | Web |
 | `DELETE` | `/workflows/{workflowId}` | Delete a workflow. | Web |
 | `POST` | `/workflows/{workflowId}/enable` | Enable a workflow. | Web, mobile |
 | `POST` | `/workflows/{workflowId}/disable` | Disable a workflow. | Web, mobile |
