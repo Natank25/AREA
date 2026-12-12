@@ -28,10 +28,10 @@ class BearerAuthenticationArgumentResolver implements HandlerMethodArgumentResol
 
     @Override
     public Object resolveArgument(
-        @NonNull MethodParameter parameter,
-        ModelAndViewContainer mavContainer,
-        @NonNull NativeWebRequest webRequest,
-        WebDataBinderFactory binderFactory) {
+            @NonNull MethodParameter parameter,
+            ModelAndViewContainer mavContainer,
+            @NonNull NativeWebRequest webRequest,
+            WebDataBinderFactory binderFactory) {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         // Protected routes are only reached with this authentication; this guards a route left public by mistake.
         if (authentication == null
