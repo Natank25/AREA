@@ -26,7 +26,7 @@ public class CatalogController {
 
     @GetMapping(value = ApiRoutes.CATALOG, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(summary = "List available workflow capabilities", description = """
-        Returns enabled services and their configured triggers and reactions, plus the
+        Returns enabled services and their configured actions and reactions, plus the
         built-in condition and loop definitions. Services disabled by an administrator
         are omitted. An empty `loops` array means that no loop node types are currently
         available. Capability keys are stable identifiers for workflow definitions.

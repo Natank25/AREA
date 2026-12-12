@@ -158,7 +158,7 @@ public class WorkflowCreationService {
             switch (node.kind()) {
                 case TRIGGER -> {
                     if (trigger != null) {
-                        throw invalid("A workflow must have exactly one trigger");
+                        throw invalid("A workflow must have exactly one action");
                     }
                     trigger = node;
                 }
@@ -175,7 +175,7 @@ public class WorkflowCreationService {
         }
 
         if (trigger == null) {
-            throw invalid("A workflow must have exactly one trigger");
+            throw invalid("A workflow must have exactly one action");
         }
         if (reactions == 0) {
             throw invalid("A workflow must have at least one reaction");
@@ -197,7 +197,7 @@ public class WorkflowCreationService {
             }
         }
         if (incomingEdges.containsKey(trigger.key())) {
-            throw invalid("The trigger must be the start of the workflow");
+            throw invalid("The action must be the start of the workflow");
         }
 
         Set<String> visited = new HashSet<>();
@@ -211,7 +211,7 @@ public class WorkflowCreationService {
             successors(byKey.get(key)).forEach(pending::addLast);
         }
         if (visited.size() != definition.size()) {
-            throw invalid("Every node must be reachable from the trigger");
+            throw invalid("Every node must be reachable from the action");
         }
     }
 

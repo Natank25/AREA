@@ -62,9 +62,9 @@ public class WorkflowsController {
             summary = "Create a workflow",
             description = """
                 Creates a workflow for the authenticated account and saves its initial immutable
-                version. The submitted definition must contain exactly one trigger, at least one
+                version. The submitted definition must contain exactly one action, at least one
                 reaction, and no more than one condition. Every node must be reachable from the
-                trigger; condition branches may end without a successor but must not merge.
+                action; condition branches may end without a successor but must not merge.
                 """,
             tags = "Workflows",
             security = @SecurityRequirement(name = "bearerAuth"))
@@ -152,14 +152,14 @@ public class WorkflowsController {
     @Operation(
             summary = "Enable a workflow",
             description = """
-                Enables an owned workflow and creates or updates its trigger subscription.
-                Timer triggers are scheduled for their next configured run. Unsupported triggers
+                Enables an owned workflow and creates or updates its action subscription.
+                Timer actions are scheduled for their next configured run. Unsupported actions
                 and disabled services prevent activation.
                 """,
             tags = "Workflows",
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponse(responseCode = "200", description = "Workflow enabled")
-    @ApiResponse(responseCode = "400", description = "Invalid trigger configuration")
+    @ApiResponse(responseCode = "400", description = "Invalid action configuration")
     @ApiResponse(responseCode = "404", description = "Workflow not found")
     @ApiResponse(responseCode = "409", description = "Workflow cannot be enabled")
     public ResponseEntity<WorkflowStateResponse> enable(@PathVariable UUID workflowId, @CurrentUser User user) {
@@ -196,37 +196,55 @@ public class WorkflowsController {
         return ResponseEntity.ok(new WorkflowValidationResponse(errors.isEmpty(), errors));
     }
 
-    @PostMapping(value = ApiRoutes.WORKFLOW_TRIGGER, produces = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping(value = ApiRoutes.WORKFLOW_RUN, produces = MediaType.APPLICATION_JSON_VALUE)
     @Operation(
-            summary = "Trigger a manual workflow",
+            summary = "Run a manual workflow",
             description = """
-                Starts an enabled workflow whose trigger is manual. An optional JSON object is
-                passed as the trigger output. The response identifies the queued execution.
+                Starts an enabled workflow whose action is manual. An optional JSON object is
+                passed as the action output. The response identifies the queued execution.
                 """,
             tags = "Workflows",
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponse(responseCode = "202", description = "Execution queued")
     @ApiResponse(responseCode = "404", description = "Workflow not found")
-    @ApiResponse(responseCode = "409", description = "Workflow is not currently triggerable")
-    public ResponseEntity<WorkflowTriggerResponse> trigger(
+    @ApiResponse(responseCode = "409", description = "Workflow cannot be started")
+    public ResponseEntity<WorkflowRunResponse> run(
             @PathVariable UUID workflowId,
             @RequestBody(required = false) Map<String, Object> input,
             @CurrentUser User user) {
         UUID executionId = manualTrigger.fire(user.getId(), workflowId, input == null ? Map.of() : input);
-        return ResponseEntity.accepted().body(new WorkflowTriggerResponse(executionId));
+        return ResponseEntity.accepted().body(new WorkflowRunResponse(executionId));
     }
 
     private static List<NodeDefinition> nodeDefinitions(List<WorkflowNodeRequest> nodes) {
         return nodes.stream()
                 .map(node -> new NodeDefinition(
                         node.key(),
-                        NodeKind.valueOf(node.kind().toUpperCase(java.util.Locale.ROOT)),
+                        nodeKind(node.kind()),
                         node.typeKey(),
                         node.config() == null ? Map.of() : node.config(),
                         node.nextNodeKey(),
                         node.trueNodeKey(),
                         node.falseNodeKey()))
                 .toList();
+    }
+
+    /** The API calls the node that starts a workflow an action; the engine calls it a trigger. */
+    private static NodeKind nodeKind(String kind) {
+        return switch (kind) {
+            case "action" -> NodeKind.TRIGGER;
+            case "condition" -> NodeKind.CONDITION;
+            case "reaction" -> NodeKind.REACTION;
+            default -> throw new IllegalArgumentException("Unknown node kind " + kind);
+        };
+    }
+
+    private static String apiKind(NodeKind kind) {
+        return switch (kind) {
+            case TRIGGER -> "action";
+            case CONDITION -> "condition";
+            case REACTION -> "reaction";
+        };
     }
 
     private static WorkflowSummaryResponse summary(WorkflowSummary summary) {
@@ -263,7 +281,7 @@ public class WorkflowsController {
     private static WorkflowNodeResponse nodeResponse(NodeDefinition node) {
         return new WorkflowNodeResponse(
                 node.key(),
-                node.kind().name().toLowerCase(java.util.Locale.ROOT),
+                apiKind(node.kind()),
                 node.typeKey(),
                 node.config(),
                 node.nextNodeKey(),
@@ -280,19 +298,19 @@ public class WorkflowsController {
 
             @NotEmpty @Valid List<@NotNull @Valid WorkflowNodeRequest> nodes) {}
 
-    @Schema(description = "A trigger, reaction or condition in the workflow definition")
+    @Schema(description = "An action, reaction or condition in the workflow definition")
     public record WorkflowNodeRequest(
-            @Schema(description = "Node identifier, unique within the workflow", example = "trigger")
+            @Schema(description = "Node identifier, unique within the workflow", example = "start")
             @NotBlank
             @Pattern(regexp = "^[A-Za-z][A-Za-z0-9_]{0,63}$")
             String key,
 
             @Schema(
                     description = "Node role",
-                    example = "trigger",
-                    allowableValues = {"trigger", "condition", "reaction"})
+                    example = "action",
+                    allowableValues = {"action", "condition", "reaction"})
             @NotBlank
-            @Pattern(regexp = "trigger|condition|reaction")
+            @Pattern(regexp = "action|condition|reaction")
             String kind,
 
             @Schema(description = "Catalogue capability key", example = "area.manual") @NotBlank
@@ -301,7 +319,7 @@ public class WorkflowsController {
             @Schema(description = "Capability parameters, as described by the catalogue", example = "{}")
             Map<String, Object> config,
 
-            @Schema(description = "Next node for triggers and reactions", example = "notify")
+            @Schema(description = "Next node for actions and reactions", example = "notify")
             @Pattern(regexp = "^[A-Za-z][A-Za-z0-9_]{0,63}$")
             String nextNodeKey,
 
@@ -323,7 +341,7 @@ public class WorkflowsController {
     public record WorkflowStateResponse(UUID id, boolean enabled) {}
 
     @Schema(description = "Queued workflow execution")
-    public record WorkflowTriggerResponse(UUID executionId) {}
+    public record WorkflowRunResponse(UUID executionId) {}
 
     @Schema(description = "Summary of the created workflow")
     public record WorkflowCreatedResponse(

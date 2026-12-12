@@ -37,7 +37,7 @@ failures return `500` without internal details.
 | `GET` | `/ping` | Check that the API is reachable. | Public |
 | `GET` | `/openapi` | Read the API description and available operations. | Public |
 | `GET` | `/oidc/providers` | List available OIDC providers. | Public |
-| `GET` | `/catalog` | List available services, triggers, reactions and their parameters. | Public |
+| `GET` | `/catalog` | List available services, actions, reactions and their parameters. | Public |
 | `GET` | `/health` | Check whether the API is healthy without exposing secrets. | Public |
 
 ## Accounts and authentication
@@ -93,7 +93,7 @@ and changes their enabled state.
 | `POST` | `/workflows/{workflowId}/enable` | Enable a workflow. | Web, mobile |
 | `POST` | `/workflows/{workflowId}/disable` | Disable a workflow. | Web, mobile |
 | `POST` | `/workflows/validate` | Validate a draft without saving it. | Web |
-| `POST` | `/workflows/{workflowId}/trigger` | Start a manual-trigger workflow. | Web |
+| `POST` | `/workflows/{workflowId}/run` | Start a workflow whose action is manual. | Web |
 
 ## Execution history
 

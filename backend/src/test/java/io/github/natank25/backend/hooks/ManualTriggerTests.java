@@ -66,7 +66,7 @@ class ManualTriggerTests extends EngineIntegrationTest {
                 .hasMessageContaining("disabled");
         assertThatThrownBy(() -> manualTrigger.fire(owner, scheduled.workflowId(), Map.of()))
                 .isInstanceOf(WorkflowNotTriggerableException.class)
-                .hasMessageContaining("not manual");
+                .hasMessageContaining("its action is not manual");
     }
 
     @Test

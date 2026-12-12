@@ -39,7 +39,7 @@ public class CatalogDefinitionRegistry {
                     false,
                     List.of(new CapabilityDefinition(
                             "area.manual",
-                            "Manual trigger",
+                            "Manual start",
                             "Starts the workflow when a user runs it from AREA.",
                             List.of())),
                     List.of(new CapabilityDefinition(
@@ -47,7 +47,7 @@ public class CatalogDefinitionRegistry {
                             "Send notification",
                             "Sends a notification through AREA.",
                             List.of(parameter("message", "Message", "string", true, "Notification text."))))),
-            // Google mail triggers and reactions are listed once they are implemented.
+            // Google mail actions and reactions are listed once they are implemented.
             new ServiceDefinition("google", "Google", "Google account connection.", true, List.of(), List.of()));
 
     private final List<CapabilityDefinition> conditions = List.of(new CapabilityDefinition(
@@ -55,7 +55,7 @@ public class CatalogDefinitionRegistry {
             "Text contains",
             "Selects the true branch when a text contains another text, and the false branch otherwise.",
             List.of(
-                    parameter("value", "Text", "string", true, "Text to search, such as a trigger output."),
+                    parameter("value", "Text", "string", true, "Text to search, such as an action output."),
                     parameter("contains", "Searched text", "string", true, "Text to look for."),
                     parameter(
                             "ignoreCase",
@@ -86,7 +86,7 @@ public class CatalogDefinitionRegistry {
                 definition.name(),
                 definition.description(),
                 service.isRequiresOauth(),
-                definition.triggers(),
+                definition.actions(),
                 definition.reactions());
     }
 

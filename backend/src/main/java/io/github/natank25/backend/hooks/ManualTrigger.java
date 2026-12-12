@@ -44,7 +44,7 @@ public class ManualTrigger {
         Subscription subscription = subscriptions
                 .findByWorkflowId(workflowId)
                 .filter(found -> found.getMode() == SubscriptionMode.MANUAL)
-                .orElseThrow(() -> new WorkflowNotTriggerableException(workflowId, "its trigger is not manual"));
+                .orElseThrow(() -> new WorkflowNotTriggerableException(workflowId, "its action is not manual"));
         return intake.accept(subscription.getId(), UUID.randomUUID().toString(), input)
                 .orElseThrow(() ->
                         new WorkflowNotTriggerableException(workflowId, "its owner or a service it uses is disabled"));

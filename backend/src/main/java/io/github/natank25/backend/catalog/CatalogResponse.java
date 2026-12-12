@@ -14,7 +14,7 @@ public record CatalogResponse(
         @Schema(description = "Available iteration nodes; empty while loops are not implemented")
         List<CapabilityDefinition> loops) {
 
-    @Schema(description = "A service and its available workflow triggers and reactions")
+    @Schema(description = "A service and its available workflow actions and reactions")
     public record ServiceDefinition(
             @Schema(description = "Stable machine-readable service identifier", example = "google")
             String key,
@@ -29,7 +29,7 @@ public record CatalogResponse(
             boolean requiresOauth,
 
             @Schema(description = "Events that can start a workflow")
-            List<CapabilityDefinition> triggers,
+            List<CapabilityDefinition> actions,
 
             @Schema(description = "Actions that a workflow can execute")
             List<CapabilityDefinition> reactions) {}

@@ -82,7 +82,7 @@ public class ApiProblemDetailAdvice extends ResponseEntityExceptionHandler {
     public ResponseEntity<Object> handleWorkflowNotTriggerable(
             WorkflowNotTriggerableException exception, WebRequest request) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, exception.getMessage());
-        problem.setTitle("Workflow cannot be triggered");
+        problem.setTitle("Workflow cannot be started");
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_PROBLEM_JSON);
         return handleExceptionInternal(exception, problem, headers, HttpStatus.CONFLICT, request);

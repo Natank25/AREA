@@ -71,7 +71,7 @@ public class WorkflowActivationService {
         } else {
             ScheduledTrigger scheduled = scheduledTriggers.get(trigger.getTypeKey());
             if (scheduled == null) {
-                throw new WorkflowNotTriggerableException(workflowId, "its trigger is not available yet");
+                throw new WorkflowNotTriggerableException(workflowId, "its action is not available yet");
             }
             List<String> errors = scheduled.validate(trigger.getConfig());
             if (!errors.isEmpty()) {

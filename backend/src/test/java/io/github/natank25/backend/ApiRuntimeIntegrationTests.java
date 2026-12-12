@@ -143,7 +143,7 @@ class ApiRuntimeIntegrationTests {
         JsonNode enableWorkflow = docs.at("/paths/~1api~1v1~1workflows~1{workflowId}~1enable/post");
         JsonNode disableWorkflow = docs.at("/paths/~1api~1v1~1workflows~1{workflowId}~1disable/post");
         JsonNode validateWorkflow = docs.at("/paths/~1api~1v1~1workflows~1validate/post");
-        JsonNode triggerWorkflow = docs.at("/paths/~1api~1v1~1workflows~1{workflowId}~1trigger/post");
+        JsonNode runWorkflow = docs.at("/paths/~1api~1v1~1workflows~1{workflowId}~1run/post");
         JsonNode workflowExecutions = docs.at("/paths/~1api~1v1~1workflows~1{workflowId}~1executions/get");
         JsonNode executionDetail = docs.at("/paths/~1api~1v1~1executions~1{executionId}/get");
         JsonNode adminUsers = docs.at("/paths/~1api~1v1~1admin~1users/get");
@@ -244,7 +244,7 @@ class ApiRuntimeIntegrationTests {
         assertThat(enableWorkflow.at("/security/0/bearerAuth").isArray()).isTrue();
         assertThat(disableWorkflow.at("/responses/200").isMissingNode()).isFalse();
         assertThat(validateWorkflow.at("/responses/200").isMissingNode()).isFalse();
-        assertThat(triggerWorkflow.at("/responses/202").isMissingNode()).isFalse();
+        assertThat(runWorkflow.at("/responses/202").isMissingNode()).isFalse();
         assertThat(workflowExecutions.at("/security/0/bearerAuth").isArray()).isTrue();
         assertThat(workflowExecutions.at("/responses/200").isMissingNode()).isFalse();
         assertThat(executionDetail.at("/security/0/bearerAuth").isArray()).isTrue();
@@ -360,7 +360,7 @@ class ApiRuntimeIntegrationTests {
         assertThat(catalog.at("/services").size()).isEqualTo(3);
         assertThat(catalog.at("/services/0/key").asString()).isEqualTo("area");
         assertThat(catalog.at("/services/1/key").asString()).isEqualTo("google");
-        assertThat(catalog.at("/services/2/triggers/0/key").asString()).isEqualTo("timer.every");
+        assertThat(catalog.at("/services/2/actions/0/key").asString()).isEqualTo("timer.every");
         assertThat(catalog.at("/conditions/0/key").asString()).isEqualTo("area.contains");
         assertThat(catalog.at("/loops").isArray()).isTrue();
     }
@@ -373,10 +373,10 @@ class ApiRuntimeIntegrationTests {
                 this.scheduledTriggers.stream().map(ScheduledTrigger::typeKey).collect(Collectors.toSet());
 
         for (JsonNode service : catalog.at("/services")) {
-            for (JsonNode trigger : service.at("/triggers")) {
-                String typeKey = trigger.at("/key").asString();
+            for (JsonNode action : service.at("/actions")) {
+                String typeKey = action.at("/key").asString();
                 assertThat("area.manual".equals(typeKey) || scheduledTriggers.contains(typeKey))
-                        .as("trigger %s has an implementation", typeKey)
+                        .as("action %s has an implementation", typeKey)
                         .isTrue();
             }
             for (JsonNode reaction : service.at("/reactions")) {
@@ -590,7 +590,7 @@ class ApiRuntimeIntegrationTests {
               "nodes": [
                 {
                   "key": "trigger",
-                  "kind": "trigger",
+                  "kind": "action",
                   "typeKey": "area.manual",
                   "config": {},
                   "nextNodeKey": "notify"
@@ -637,7 +637,7 @@ class ApiRuntimeIntegrationTests {
                         .header("Authorization", "Bearer " + token)
                         .header("Content-Type", "application/json")
                         .POST(HttpRequest.BodyPublishers.ofString("""
-                            {"name":"Missing reaction","nodes":[{"key":"trigger","kind":"trigger","typeKey":"area.manual"}]}
+                            {"name":"Missing reaction","nodes":[{"key":"trigger","kind":"action","typeKey":"area.manual"}]}
                             """, StandardCharsets.UTF_8))
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
@@ -670,7 +670,7 @@ class ApiRuntimeIntegrationTests {
             {
               "name": "Version one",
               "nodes": [
-                {"key":"trigger","kind":"trigger","typeKey":"area.manual","nextNodeKey":"notify"},
+                {"key":"trigger","kind":"action","typeKey":"area.manual","nextNodeKey":"notify"},
                 {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"first"}}
               ]
             }
@@ -733,7 +733,7 @@ class ApiRuntimeIntegrationTests {
             {
               "name": "Version two",
               "nodes": [
-                {"key":"trigger","kind":"trigger","typeKey":"area.manual","nextNodeKey":"notify"},
+                {"key":"trigger","kind":"action","typeKey":"area.manual","nextNodeKey":"notify"},
                 {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"second"}}
               ]
             }
@@ -785,7 +785,7 @@ class ApiRuntimeIntegrationTests {
             {
               "name": "Manual workflow",
               "nodes": [
-                {"key":"trigger","kind":"trigger","typeKey":"area.manual","nextNodeKey":"notify"},
+                {"key":"trigger","kind":"action","typeKey":"area.manual","nextNodeKey":"notify"},
                 {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"hello"}}
               ]
             }
@@ -794,7 +794,7 @@ class ApiRuntimeIntegrationTests {
         HttpResponse<String> validDraft = httpClient.send(
                 jsonRequest(apiUri.resolve("/api/v1/workflows/validate"), token, "POST", """
                     {"nodes":[
-                      {"key":"trigger","kind":"trigger","typeKey":"area.manual","nextNodeKey":"notify"},
+                      {"key":"trigger","kind":"action","typeKey":"area.manual","nextNodeKey":"notify"},
                       {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"hello"}}
                     ]}
                     """),
@@ -807,7 +807,7 @@ class ApiRuntimeIntegrationTests {
 
         HttpResponse<String> invalidDraft = httpClient.send(
                 jsonRequest(apiUri.resolve("/api/v1/workflows/validate"), token, "POST", """
-                    {"nodes":[{"key":"trigger","kind":"trigger","typeKey":"area.manual"}]}
+                    {"nodes":[{"key":"trigger","kind":"action","typeKey":"area.manual"}]}
                     """),
                 HttpResponse.BodyHandlers.ofString());
         assertThat(invalidDraft.statusCode()).isEqualTo(200);
@@ -839,7 +839,7 @@ class ApiRuntimeIntegrationTests {
 
         HttpResponse<String> triggered = httpClient.send(
                 jsonRequest(
-                        apiUri.resolve("/api/v1/workflows/" + workflowId + "/trigger"),
+                        apiUri.resolve("/api/v1/workflows/" + workflowId + "/run"),
                         token,
                         "POST",
                         "{\"source\":\"web\"}"),
@@ -867,7 +867,7 @@ class ApiRuntimeIntegrationTests {
                 .isTrue();
 
         HttpResponse<String> triggerDisabled = httpClient.send(
-                jsonRequest(apiUri.resolve("/api/v1/workflows/" + workflowId + "/trigger"), token, "POST", "{}"),
+                jsonRequest(apiUri.resolve("/api/v1/workflows/" + workflowId + "/run"), token, "POST", "{}"),
                 HttpResponse.BodyHandlers.ofString());
         assertThat(triggerDisabled.statusCode()).isEqualTo(409);
 
@@ -875,7 +875,7 @@ class ApiRuntimeIntegrationTests {
             {
               "name": "Scheduled workflow",
               "nodes": [
-                {"key":"trigger","kind":"trigger","typeKey":"timer.every","config":{"every":"PT1H"},"nextNodeKey":"notify"},
+                {"key":"trigger","kind":"action","typeKey":"timer.every","config":{"every":"PT1H"},"nextNodeKey":"notify"},
                 {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"hourly"}}
               ]
             }
@@ -921,7 +921,7 @@ class ApiRuntimeIntegrationTests {
             {
               "name": "Execution history",
               "nodes": [
-                {"key":"trigger","kind":"trigger","typeKey":"area.manual","nextNodeKey":"notify"},
+                {"key":"trigger","kind":"action","typeKey":"area.manual","nextNodeKey":"notify"},
                 {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"hello"}}
               ]
             }
@@ -940,7 +940,7 @@ class ApiRuntimeIntegrationTests {
         assertThat(enabled.statusCode()).isEqualTo(200);
         HttpResponse<String> started = httpClient.send(
                 jsonRequest(
-                        apiUri.resolve("/api/v1/workflows/" + workflowId + "/trigger"),
+                        apiUri.resolve("/api/v1/workflows/" + workflowId + "/run"),
                         ownerToken,
                         "POST",
                         "{\"message\":\"run input\"}"),
