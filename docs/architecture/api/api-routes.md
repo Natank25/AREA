@@ -11,8 +11,11 @@ Local registration accepts a JSON `username` and `password`, and activates the
 account immediately, so the confirmation route is not required by the current
 registration flow. Login returns a Bearer access token that expires after 30
 days. Send it as `Authorization: Bearer <token>` on every authenticated route.
-A missing, invalid, expired or revoked token gets `401`, and a disabled account
-gets `403`. Administration routes also require an administrator account.
+Every route requires the token unless it is marked Public or Provider callback
+below; this includes unknown paths, which return `401` until the request is
+signed in and `404` after. A missing, invalid, expired or revoked token gets
+`401`, and a disabled account gets `403`. Administration routes also require an
+administrator account.
 
 OIDC sign-in runs in a browser: the client opens
 `/auth/oidc/{provider}/login?redirectUri=<client-uri>`, and the callback sends

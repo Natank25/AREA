@@ -92,11 +92,70 @@ class ApiRuntimeIntegrationTests {
                 .isEqualTo("/api/openapi.json");
     }
 
+    /** The routes that answer without a Bearer token; every other route must refuse an anonymous request. */
+    private static final Set<String> PUBLIC_OPERATIONS = Set.of(
+            "GET /api/v1/ping",
+            "GET /api/v1/health",
+            "GET /api/v1/openapi",
+            "GET /api/v1/catalog",
+            "GET /api/v1/oidc/providers",
+            "POST /api/v1/auth/register",
+            "POST /api/v1/auth/login",
+            "GET /api/v1/auth/oidc/{provider}/login",
+            "GET /api/v1/auth/oidc/{provider}/callback",
+            "POST /api/v1/auth/oidc/exchange",
+            "GET /api/v1/connections/{service}/callback");
+
+    @Test
+    void everyRouteRequiresABearerTokenUnlessItIsPublic() throws Exception {
+        JsonNode paths = JsonMapper.shared()
+                .readTree(get("local.server.port", "/api/openapi.json").body())
+                .at("/paths");
+        URI apiUri = URI.create("http://localhost:" + environment.getProperty("local.server.port"));
+        Set<String> publicOperations = new java.util.TreeSet<>();
+
+        for (var path : paths.properties()) {
+            for (var operation : path.getValue().properties()) {
+                String method = operation.getKey().toUpperCase(java.util.Locale.ROOT);
+                String name = method + " " + path.getKey();
+                if (operation.getValue().at("/security").isMissingNode()) {
+                    publicOperations.add(name);
+                    continue;
+                }
+                String concretePath = path.getKey()
+                        .replaceAll("\\{[^}]+}", java.util.UUID.randomUUID().toString());
+                HttpResponse<String> response = httpClient.send(
+                        HttpRequest.newBuilder(apiUri.resolve(concretePath))
+                                .header("Content-Type", "application/json")
+                                .method(method, HttpRequest.BodyPublishers.ofString("{}"))
+                                .build(),
+                        HttpResponse.BodyHandlers.ofString());
+                assertThat(response.statusCode()).as(name).isEqualTo(401);
+                assertThat(response.body()).as(name).contains("A valid Bearer token is required");
+            }
+        }
+
+        // A route documented without bearerAuth must be deliberately public: listed here and in the security rules.
+        assertThat(publicOperations).isEqualTo(new java.util.TreeSet<>(PUBLIC_OPERATIONS));
+    }
+
     @Test
     void legacyOpenApiAndSwaggerUiPathsAreNotServed() throws Exception {
-        assertThat(get("local.server.port", "/v3/api-docs").statusCode()).isEqualTo(404);
-        assertThat(get("local.server.port", "/swagger-ui/index.html").statusCode())
-                .isEqualTo(404);
+        String username = "legacy-" + java.util.UUID.randomUUID().toString().substring(0, 12);
+        authService.register(username, "correct-horse-battery");
+        String token = authService.login(username, "correct-horse-battery").token();
+        URI apiUri = URI.create("http://localhost:" + environment.getProperty("local.server.port"));
+
+        for (String path : List.of("/v3/api-docs", "/swagger-ui/index.html")) {
+            HttpResponse<String> anonymous = get("local.server.port", path);
+            HttpResponse<String> signedIn = httpClient.send(
+                    HttpRequest.newBuilder(apiUri.resolve(path))
+                            .header("Authorization", "Bearer " + token)
+                            .build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertThat(anonymous.statusCode()).as(path).isEqualTo(401);
+            assertThat(signedIn.statusCode()).as(path).isEqualTo(404);
+        }
     }
 
     @Test
@@ -309,7 +368,7 @@ class ApiRuntimeIntegrationTests {
         // The bearer token is documented by the bearerAuth security scheme, not as a header parameter.
         assertThat(docs.at("/paths/~1api~1v1~1me/get/parameters").isMissingNode())
                 .isTrue();
-        assertThat(logoutResponses.has("403")).isFalse();
+        assertThat(logoutResponses.has("403")).isTrue();
         // Admin and auth both define a UserResponse record; each must keep its own schema.
         assertThat(adminUser
                         .at("/responses/200/content/application~1json/schema/$ref")

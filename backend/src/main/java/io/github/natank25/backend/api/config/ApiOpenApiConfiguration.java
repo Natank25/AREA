@@ -38,8 +38,7 @@ import org.springframework.web.method.HandlerMethod;
  * shared {@value #PROBLEM_DETAIL} schema, and the responses common to many endpoints are added here: 400 for
  * operations that accept input, 401 and 403 for operations secured with {@value #BEARER_AUTH}, and 500 for all.
  * An error response that really returns the method's return type is marked with
- * {@code @ApiResponse(useReturnTypeSchema = true)} and is left untouched. An endpoint that cannot produce one of
- * the shared responses leaves it out with {@link OmitDefaultApiResponses}.
+ * {@code @ApiResponse(useReturnTypeSchema = true)} and is left untouched.
  */
 @Configuration(proxyBeanMethods = false)
 @Profile("api")
@@ -88,12 +87,8 @@ class ApiOpenApiConfiguration {
     OperationCustomizer problemDetailResponsesCustomizer() {
         return (operation, handlerMethod) -> {
             ApiResponses responses = operation.getResponses();
-            Set<String> omitted = omittedDefaultStatuses(handlerMethod);
-            BiConsumer<String, String> addDefault = (status, description) -> {
-                if (!omitted.contains(status)) {
-                    responses.putIfAbsent(status, new ApiResponse().description(description));
-                }
-            };
+            BiConsumer<String, String> addDefault =
+                    (status, description) -> responses.putIfAbsent(status, new ApiResponse().description(description));
             if (acceptsInput(operation)) {
                 addDefault.accept("400", GENERIC_BAD_REQUEST);
             }
@@ -134,11 +129,6 @@ class ApiOpenApiConfiguration {
                 .filter(io.swagger.v3.oas.annotations.responses.ApiResponse::useReturnTypeSchema)
                 .map(io.swagger.v3.oas.annotations.responses.ApiResponse::responseCode)
                 .collect(Collectors.toSet());
-    }
-
-    private static Set<String> omittedDefaultStatuses(HandlerMethod handlerMethod) {
-        OmitDefaultApiResponses omit = handlerMethod.getMethodAnnotation(OmitDefaultApiResponses.class);
-        return omit == null ? Set.of() : Set.of(omit.value());
     }
 
     private static boolean isError(String status) {

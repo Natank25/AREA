@@ -1,7 +1,6 @@
 package io.github.natank25.backend.api.auth;
 
 import io.github.natank25.backend.api.config.ApiRoutes;
-import io.github.natank25.backend.api.config.OmitDefaultApiResponses;
 import io.github.natank25.backend.auth.AuthService;
 import io.github.natank25.backend.auth.User;
 import io.swagger.v3.oas.annotations.Operation;
@@ -97,7 +96,6 @@ public class AuthController {
             tags = "Authentication",
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponse(responseCode = "204", description = "Session revoked")
-    @OmitDefaultApiResponses("403")
     public ResponseEntity<Void> logout(@BearerToken String token) {
         authService.logout(token);
         return ResponseEntity.noContent().build();

@@ -18,6 +18,7 @@ import org.springframework.boot.health.contributor.Status;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
@@ -64,7 +65,13 @@ class ApiProfileControllerTests {
     }
 
     @Test
-    void unknownApiRouteReturnsNotFoundWithoutAuthentication() throws Exception {
+    void unknownApiRouteNeedsAuthentication() throws Exception {
+        mockMvc.perform(get("/api/v1/unknown")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @WithMockUser
+    void unknownApiRouteReturnsNotFoundToASignedInUser() throws Exception {
         mockMvc.perform(get("/api/v1/unknown")).andExpect(status().isNotFound());
     }
 }
