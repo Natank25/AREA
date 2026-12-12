@@ -28,7 +28,7 @@ public class ManualTrigger {
      * @return the id of the queued execution
      * @throws WorkflowNotFoundException when the workflow does not exist or belongs to another user
      * @throws WorkflowNotTriggerableException when it is disabled, has no saved version, is not manual,
-     *     or uses a disabled service
+     *     or its owner or a service it uses is disabled
      */
     @Transactional
     public UUID fire(UUID ownerId, UUID workflowId, Map<String, Object> input) {
@@ -46,6 +46,7 @@ public class ManualTrigger {
                 .filter(found -> found.getMode() == SubscriptionMode.MANUAL)
                 .orElseThrow(() -> new WorkflowNotTriggerableException(workflowId, "its trigger is not manual"));
         return intake.accept(subscription.getId(), UUID.randomUUID().toString(), input)
-                .orElseThrow(() -> new WorkflowNotTriggerableException(workflowId, "a service it uses is disabled"));
+                .orElseThrow(() ->
+                        new WorkflowNotTriggerableException(workflowId, "its owner or a service it uses is disabled"));
     }
 }
