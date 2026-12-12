@@ -28,7 +28,7 @@ Three timeboxed 30-minute spikes were executed against the same goal: bootstrap 
 
 ## Reasons
 
-- **Kotlin (Jetpack Compose) vs. React Native (Expo):** Confirmed on **2026-12-02**, Kotlin with Jetpack Compose provides direct native Android integration, deterministic Gradle builds, clean Material 3 and adaptive icon support (`ic_launcher*.xml`) aligned with `docs/graphic-charter.md`, and avoids JS bridge/Expo friction for our Android target and local network testing[cite: 12].
+- **Kotlin (Jetpack Compose) vs. React Native (Expo):** Confirmed on **2026-12-02**, Kotlin with Jetpack Compose provides direct native Android integration, deterministic Gradle builds, clean Material 3 and adaptive icon support (`ic_launcher*.xml`) aligned with `docs/design/graphic-charter.md`, and avoids JS bridge/Expo friction for our Android target and local network testing[cite: 12].
 - **Why not Flutter:** Although Flutter's documentation is thorough, the spike showed a steeper initial ramp-up (Dart syntax, class-heavy widget composition, and slow initial Gradle/Flutter build) that consumed most of the timebox before any API integration could be verified[cite: 12].
 - **When React Native (Expo) was considered:** It remained attractive for sharing JS/TS habits and keeping a single codebase across Android and iOS, but the team locked in native Kotlin/Jetpack Compose on **2026-12-02** for a direct Android implementation[cite: 12].
 

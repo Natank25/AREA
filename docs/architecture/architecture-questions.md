@@ -69,7 +69,7 @@ parameters and outputs, and agree on the custom types design as a team.
 
 How and where do we save user data? Which types of data, and where: on the server, or in the cache of the app?
 
-Source: open questions in `meetings-notes/Meeting-report-31-november.md`. Options and costs to write by Quentin.
+Source: open questions in `docs/meetings/2026-11-31.md`. Options and costs to write by Quentin.
 
 ## Sacha (web client)
 
