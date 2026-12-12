@@ -1,16 +1,22 @@
 package io.github.natank25.backend;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 
 import io.github.natank25.backend.auth.AuthService;
 import io.github.natank25.backend.connections.ConnectionStatus;
 import io.github.natank25.backend.connections.ServiceConnection;
 import io.github.natank25.backend.connections.ServiceConnectionRepository;
+import io.github.natank25.backend.connectors.ScheduledTrigger;
+import io.github.natank25.backend.execution.RunnerRegistry;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -37,6 +43,12 @@ class ApiRuntimeIntegrationTests {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private RunnerRegistry runners;
+
+    @Autowired
+    private List<ScheduledTrigger> scheduledTriggers;
 
     @Autowired
     private AuthService authService;
@@ -348,11 +360,41 @@ class ApiRuntimeIntegrationTests {
         assertThat(catalog.at("/services").size()).isEqualTo(3);
         assertThat(catalog.at("/services/0/key").asString()).isEqualTo("area");
         assertThat(catalog.at("/services/1/key").asString()).isEqualTo("google");
-        assertThat(catalog.at("/services/1/triggers/0/key").asString()).isEqualTo("google.mail_received");
-        assertThat(catalog.at("/services/1/reactions/0/key").asString()).isEqualTo("google.send_mail");
-        assertThat(catalog.at("/services/2/triggers/0/key").asString()).isEqualTo("timer.scheduled");
-        assertThat(catalog.at("/conditions").isArray()).isTrue();
+        assertThat(catalog.at("/services/2/triggers/0/key").asString()).isEqualTo("timer.every");
+        assertThat(catalog.at("/conditions/0/key").asString()).isEqualTo("area.contains");
         assertThat(catalog.at("/loops").isArray()).isTrue();
+    }
+
+    @Test
+    void everyCatalogCapabilityHasAnImplementation() throws Exception {
+        JsonNode catalog = JsonMapper.shared()
+                .readTree(get("local.server.port", "/api/v1/catalog").body());
+        Set<String> scheduledTriggers =
+                this.scheduledTriggers.stream().map(ScheduledTrigger::typeKey).collect(Collectors.toSet());
+
+        for (JsonNode service : catalog.at("/services")) {
+            for (JsonNode trigger : service.at("/triggers")) {
+                String typeKey = trigger.at("/key").asString();
+                assertThat("area.manual".equals(typeKey) || scheduledTriggers.contains(typeKey))
+                        .as("trigger %s has an implementation", typeKey)
+                        .isTrue();
+            }
+            for (JsonNode reaction : service.at("/reactions")) {
+                String typeKey = reaction.at("/key").asString();
+                // TODO: remove once the area.notify reaction from the notifications branch is merged.
+                if (!"area.notify".equals(typeKey)) {
+                    assertThatCode(() -> runners.reaction(typeKey))
+                            .as("reaction %s has a runner", typeKey)
+                            .doesNotThrowAnyException();
+                }
+            }
+        }
+        for (JsonNode condition : catalog.at("/conditions")) {
+            String typeKey = condition.at("/key").asString();
+            assertThatCode(() -> runners.condition(typeKey))
+                    .as("condition %s has a runner", typeKey)
+                    .doesNotThrowAnyException();
+        }
     }
 
     @Test

@@ -46,14 +46,14 @@ class CatalogControllerTests {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.services.length()").value(3))
                 .andExpect(jsonPath("$.services[?(@.key == 'timer')].triggers[0].key")
-                        .value("timer.scheduled"))
+                        .value("timer.every"))
                 .andExpect(jsonPath("$.services[?(@.key == 'area')].reactions[0].parameters[0].key")
                         .value("message"))
                 .andExpect(jsonPath("$.services[?(@.key == 'google')].requiresOauth")
                         .value(true))
-                .andExpect(jsonPath("$.services[?(@.key == 'google')].triggers[0].parameters[0].key")
-                        .value("from"))
-                .andExpect(jsonPath("$.conditions[0].key").value("condition.compare"))
+                .andExpect(jsonPath("$.services[?(@.key == 'timer')].triggers[0].parameters[0].key")
+                        .value("every"))
+                .andExpect(jsonPath("$.conditions[0].key").value("area.contains"))
                 .andExpect(jsonPath("$.loops").isArray())
                 .andExpect(
                         content().string(org.hamcrest.Matchers.not(org.hamcrest.Matchers.containsString("disabled"))));

@@ -103,7 +103,7 @@ class WorkflowSchemaTests extends DatabaseTest {
     void nodeConfigMustBeAnObject() {
         assertThatThrownBy(() -> jdbc.update("""
             INSERT INTO workflow.nodes (version_id, node_key, kind, type_key, config)
-            VALUES (?, 'trigger', 'trigger', 'timer.scheduled', '[]')
+            VALUES (?, 'trigger', 'trigger', 'timer.every', '[]')
             """, versionId)).isInstanceOf(DataIntegrityViolationException.class);
     }
 

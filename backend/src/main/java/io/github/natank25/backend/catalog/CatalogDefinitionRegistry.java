@@ -22,17 +22,15 @@ public class CatalogDefinitionRegistry {
                     "Starts workflows on a schedule.",
                     false,
                     List.of(new CapabilityDefinition(
-                            "timer.scheduled",
-                            "Scheduled time reached",
-                            "Starts the workflow when its configured schedule is reached.",
-                            List.of(
-                                    parameter("schedule", "Schedule", "string", true, "Schedule expression."),
-                                    parameter(
-                                            "timezone",
-                                            "Time zone",
-                                            "string",
-                                            false,
-                                            "IANA time zone; defaults to UTC.")))),
+                            "timer.every",
+                            "Interval elapsed",
+                            "Starts the workflow every time the configured interval elapses.",
+                            List.of(parameter(
+                                    "every",
+                                    "Interval",
+                                    "string",
+                                    true,
+                                    "ISO-8601 duration of at least one second, such as PT1H.")))),
                     List.of()),
             new ServiceDefinition(
                     "area",
@@ -49,35 +47,22 @@ public class CatalogDefinitionRegistry {
                             "Send notification",
                             "Sends a notification through AREA.",
                             List.of(parameter("message", "Message", "string", true, "Notification text."))))),
-            new ServiceDefinition(
-                    "google",
-                    "Google",
-                    "Google mail integration.",
-                    true,
-                    List.of(new CapabilityDefinition(
-                            "google.mail_received",
-                            "Mail received",
-                            "Starts the workflow when a matching mail is received.",
-                            List.of(
-                                    parameter("from", "Sender", "string", false, "Filter by sender address."),
-                                    parameter("subject", "Subject", "string", false, "Filter by subject text.")))),
-                    List.of(new CapabilityDefinition(
-                            "google.send_mail",
-                            "Send mail",
-                            "Sends a mail through the connected Google account.",
-                            List.of(
-                                    parameter("to", "Recipient", "string", true, "Recipient email address."),
-                                    parameter("subject", "Subject", "string", true, "Mail subject."),
-                                    parameter("body", "Body", "string", true, "Mail body."))))));
+            // Google mail triggers and reactions are listed once they are implemented.
+            new ServiceDefinition("google", "Google", "Google account connection.", true, List.of(), List.of()));
 
     private final List<CapabilityDefinition> conditions = List.of(new CapabilityDefinition(
-            "condition.compare",
-            "Compare values",
-            "Evaluates a comparison and selects the true or false workflow branch.",
+            "area.contains",
+            "Text contains",
+            "Selects the true branch when a text contains another text, and the false branch otherwise.",
             List.of(
-                    parameter("left", "Left value", "any", true, "Value to compare."),
-                    parameter("operator", "Operator", "string", true, "Comparison operator."),
-                    parameter("right", "Right value", "any", true, "Value to compare against."))));
+                    parameter("value", "Text", "string", true, "Text to search, such as a trigger output."),
+                    parameter("contains", "Searched text", "string", true, "Text to look for."),
+                    parameter(
+                            "ignoreCase",
+                            "Ignore case",
+                            "boolean",
+                            false,
+                            "Whether case is ignored; defaults to true."))));
 
     private final List<CapabilityDefinition> loops = List.of();
 

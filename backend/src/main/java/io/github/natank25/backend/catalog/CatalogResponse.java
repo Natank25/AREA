@@ -22,7 +22,7 @@ public record CatalogResponse(
             @Schema(description = "Display name", example = "Google")
             String name,
 
-            @Schema(description = "What this service provides", example = "Google mail integration.")
+            @Schema(description = "What this service provides", example = "Google account connection.")
             String description,
 
             @Schema(description = "Whether a user must connect an OAuth account", example = "true")
@@ -36,10 +36,10 @@ public record CatalogResponse(
 
     @Schema(description = "A workflow capability and the parameters needed to configure it")
     public record CapabilityDefinition(
-            @Schema(description = "Stable machine-readable capability identifier", example = "google.mail_received")
+            @Schema(description = "Stable machine-readable capability identifier", example = "timer.every")
             String key,
 
-            @Schema(description = "Display name", example = "Mail received")
+            @Schema(description = "Display name", example = "Interval elapsed")
             String name,
 
             @Schema(description = "What the workflow node does")
@@ -50,18 +50,20 @@ public record CatalogResponse(
 
     @Schema(description = "A configurable capability parameter")
     public record ParameterDefinition(
-            @Schema(description = "Stable parameter key", example = "subject")
+            @Schema(description = "Stable parameter key", example = "every")
             String key,
 
-            @Schema(description = "Display name", example = "Subject")
+            @Schema(description = "Display name", example = "Interval")
             String name,
 
-            @Schema(description = "Expected value type, such as `string` or `any`", example = "string")
+            @Schema(description = "Expected value type, such as `string` or `boolean`", example = "string")
             String type,
 
             @Schema(description = "Whether this parameter must be set", example = "false")
             boolean required,
 
-            @Schema(description = "How this parameter is used", example = "Filter by subject text.")
+            @Schema(
+                    description = "How this parameter is used",
+                    example = "ISO-8601 duration of at least one second, such as PT1H.")
             String description) {}
 }
