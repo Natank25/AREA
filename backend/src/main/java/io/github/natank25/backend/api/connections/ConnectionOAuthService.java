@@ -52,10 +52,12 @@ public class ConnectionOAuthService {
         this.restClient = restClientBuilder.build();
     }
 
-    public ConnectionAuthorization start(UUID userId, String serviceKey) {
+    /** Starts an authorization whose callback will send the user back to {@code clientRedirectUri}. */
+    public ConnectionAuthorization start(UUID userId, String serviceKey, String clientRedirectUri) {
         requireAvailableService(serviceKey);
         ConnectionOAuthProperties.Provider provider = requireProvider(serviceKey);
-        OAuthAuthorizationStateService.AuthorizationRequest request = stateService.create(userId, serviceKey);
+        OAuthAuthorizationStateService.AuthorizationRequest request =
+                stateService.create(userId, serviceKey, clientRedirectUri);
         String scope = String.join(" ", provider.getScopes());
         org.springframework.web.util.UriComponentsBuilder authorizationUriBuilder =
                 org.springframework.web.util.UriComponentsBuilder.fromUriString(provider.getAuthorizationUri())
@@ -71,31 +73,55 @@ public class ConnectionOAuthService {
         return new ConnectionAuthorization(authorizationUri);
     }
 
-    public ServiceConnection complete(String serviceKey, String code, String state, String providerError) {
+    /**
+     * Completes an authorization from the provider's callback.
+     *
+     * @throws AuthException 400 when the state is unknown, since there is then no trusted client to send the user
+     *     back to
+     * @throws ConnectionAuthorizationFailure for any later failure, carrying the client to send the user back to
+     */
+    public CompletedAuthorization complete(String serviceKey, String code, String state, String providerError) {
         OAuthAuthorizationStateService.ConsumedAuthorizationRequest authorization = stateService
                 .consume(state)
                 .orElseThrow(() -> new AuthException(HttpStatus.BAD_REQUEST, "Invalid or expired OAuth state"));
-        if (!authorization.expiresAt().isAfter(Instant.now())) {
-            throw new AuthException(HttpStatus.BAD_REQUEST, "Invalid or expired OAuth state");
-        }
-        if (!authorization.serviceKey().equals(serviceKey)) {
-            throw new AuthException(HttpStatus.BAD_REQUEST, "OAuth state does not match this service");
+        String clientRedirectUri = authorization.clientRedirectUri();
+        if (!authorization.expiresAt().isAfter(Instant.now())
+                || !authorization.serviceKey().equals(serviceKey)) {
+            throw new ConnectionAuthorizationFailure(clientRedirectUri, ConnectionAuthorizationFailure.INVALID_REQUEST);
         }
         if (providerError != null) {
-            throw new AuthException(HttpStatus.BAD_REQUEST, "Service authorization was not approved");
+            throw new ConnectionAuthorizationFailure(clientRedirectUri, ConnectionAuthorizationFailure.ACCESS_DENIED);
         }
         if (code == null || code.isBlank()) {
-            throw new AuthException(HttpStatus.BAD_REQUEST, "Provider authorization code is missing");
+            throw new ConnectionAuthorizationFailure(clientRedirectUri, ConnectionAuthorizationFailure.INVALID_REQUEST);
         }
+        try {
+            ServiceConnection connection =
+                    connect(authorization.userId(), serviceKey, code, authorization.codeVerifier());
+            return new CompletedAuthorization(connection, clientRedirectUri);
+        } catch (AuthException exception) {
+            throw new ConnectionAuthorizationFailure(clientRedirectUri, failureCode(exception));
+        }
+    }
+
+    private static String failureCode(AuthException exception) {
+        return switch (exception.getStatus()) {
+            case UNAUTHORIZED, FORBIDDEN -> ConnectionAuthorizationFailure.ACCOUNT_UNAVAILABLE;
+            case NOT_FOUND -> ConnectionAuthorizationFailure.SERVICE_UNAVAILABLE;
+            default -> ConnectionAuthorizationFailure.PROVIDER_ERROR;
+        };
+    }
+
+    private ServiceConnection connect(UUID userId, String serviceKey, String code, String codeVerifier) {
         requireAvailableService(serviceKey);
         ConnectionOAuthProperties.Provider provider = requireProvider(serviceKey);
-        User user = users.findById(authorization.userId())
+        User user = users.findById(userId)
                 .orElseThrow(() -> new AuthException(HttpStatus.UNAUTHORIZED, "Account no longer exists"));
         if (user.getDisabledAt() != null) {
             throw new AuthException(HttpStatus.FORBIDDEN, "This account is disabled");
         }
 
-        Map<String, Object> tokenResponse = exchangeCode(provider, code, authorization.codeVerifier());
+        Map<String, Object> tokenResponse = exchangeCode(provider, code, codeVerifier);
         String accessToken = requiredString(tokenResponse, "access_token");
         String tokenType = requiredString(tokenResponse, "token_type");
         if (!"bearer".equalsIgnoreCase(tokenType)) {
@@ -203,4 +229,7 @@ public class ConnectionOAuthService {
     }
 
     public record ConnectionAuthorization(String location) {}
+
+    /** A saved connection and the client that started its authorization. */
+    public record CompletedAuthorization(ServiceConnection connection, String clientRedirectUri) {}
 }

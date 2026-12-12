@@ -31,7 +31,7 @@ public class OAuthAuthorizationStateService {
     }
 
     @Transactional
-    public AuthorizationRequest create(UUID userId, String serviceKey) {
+    public AuthorizationRequest create(UUID userId, String serviceKey, String clientRedirectUri) {
         repository.deleteAllByExpiresAtBefore(Instant.now());
         byte[] random = new byte[32];
         RANDOM.nextBytes(random);
@@ -45,7 +45,8 @@ public class OAuthAuthorizationStateService {
                 userId,
                 serviceKey,
                 encryption.encrypt(verifier.getBytes(StandardCharsets.US_ASCII)),
-                Instant.now().plusSeconds(STATE_LIFETIME_SECONDS)));
+                Instant.now().plusSeconds(STATE_LIFETIME_SECONDS),
+                clientRedirectUri));
         return new AuthorizationRequest(state, challenge);
     }
 
@@ -60,7 +61,8 @@ public class OAuthAuthorizationStateService {
                     record.getUserId(),
                     record.getServiceKey(),
                     new String(encryption.decrypt(record.getCodeVerifier()), StandardCharsets.US_ASCII),
-                    record.getExpiresAt());
+                    record.getExpiresAt(),
+                    record.getClientRedirectUri());
         });
     }
 
@@ -83,5 +85,5 @@ public class OAuthAuthorizationStateService {
     public record AuthorizationRequest(String state, String codeChallenge) {}
 
     public record ConsumedAuthorizationRequest(
-            UUID userId, String serviceKey, String codeVerifier, Instant expiresAt) {}
+            UUID userId, String serviceKey, String codeVerifier, Instant expiresAt, String clientRedirectUri) {}
 }

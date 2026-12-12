@@ -37,6 +37,7 @@ import org.springframework.web.client.RestClient;
 class ConnectionOAuthServiceTests {
 
     private static final UUID USER_ID = UUID.randomUUID();
+    private static final String CLIENT_REDIRECT_URI = "area://oauth/done";
 
     @Mock
     private OAuthAuthorizationStateService stateService;
@@ -79,10 +80,11 @@ class ConnectionOAuthServiceTests {
     @Test
     void startBuildsPkceAuthorizationRedirect() {
         when(catalogServices.findById("google")).thenReturn(Optional.of(new CatalogService("google", true)));
-        when(stateService.create(USER_ID, "google"))
+        when(stateService.create(USER_ID, "google", CLIENT_REDIRECT_URI))
                 .thenReturn(new OAuthAuthorizationStateService.AuthorizationRequest("opaque-state", "pkce-challenge"));
 
-        ConnectionOAuthService.ConnectionAuthorization authorization = service.start(USER_ID, "google");
+        ConnectionOAuthService.ConnectionAuthorization authorization =
+                service.start(USER_ID, "google", CLIENT_REDIRECT_URI);
 
         assertThat(authorization.location())
                 .startsWith("https://accounts.example.test/authorize?")
@@ -96,7 +98,7 @@ class ConnectionOAuthServiceTests {
         String verifier = "a".repeat(43);
         when(stateService.consume("opaque-state"))
                 .thenReturn(Optional.of(new OAuthAuthorizationStateService.ConsumedAuthorizationRequest(
-                        USER_ID, "google", verifier, Instant.now().plusSeconds(60))));
+                        USER_ID, "google", verifier, Instant.now().plusSeconds(60), CLIENT_REDIRECT_URI)));
         User user = mock(User.class);
         when(user.getId()).thenReturn(USER_ID);
         when(user.getDisabledAt()).thenReturn(null);
@@ -123,9 +125,12 @@ class ConnectionOAuthServiceTests {
                     }
                     """, MediaType.APPLICATION_JSON));
 
-        ServiceConnection connection = service.complete("google", "authorization-code", "opaque-state", null);
+        ConnectionOAuthService.CompletedAuthorization completed =
+                service.complete("google", "authorization-code", "opaque-state", null);
+        ServiceConnection connection = completed.connection();
 
         tokenServer.verify();
+        assertThat(completed.clientRedirectUri()).isEqualTo(CLIENT_REDIRECT_URI);
         assertThat(connection.getStatus()).isEqualTo(ConnectionStatus.ACTIVE);
         assertThat(connection.getScopes()).containsExactly("profile.read", "contacts.read");
         assertThat(connection.getExpiresAt()).isAfter(Instant.now());
@@ -143,6 +148,41 @@ class ConnectionOAuthServiceTests {
                 .isInstanceOf(AuthException.class)
                 .hasMessage("Invalid or expired OAuth state");
 
+        tokenServer.verify();
+    }
+
+    @Test
+    void callbackSendsProviderRefusalBackToTheClientWithoutCallingProvider() {
+        when(stateService.consume("opaque-state"))
+                .thenReturn(Optional.of(new OAuthAuthorizationStateService.ConsumedAuthorizationRequest(
+                        USER_ID, "google", "a".repeat(43), Instant.now().plusSeconds(60), CLIENT_REDIRECT_URI)));
+
+        assertThatThrownBy(() -> service.complete("google", null, "opaque-state", "access_denied"))
+                .isInstanceOfSatisfying(ConnectionAuthorizationFailure.class, failure -> {
+                    assertThat(failure.clientRedirectUri()).isEqualTo(CLIENT_REDIRECT_URI);
+                    assertThat(failure.error()).isEqualTo(ConnectionAuthorizationFailure.ACCESS_DENIED);
+                });
+
+        tokenServer.verify();
+    }
+
+    @Test
+    void callbackSendsFailedTokenExchangeBackToTheClient() {
+        when(stateService.consume("opaque-state"))
+                .thenReturn(Optional.of(new OAuthAuthorizationStateService.ConsumedAuthorizationRequest(
+                        USER_ID, "google", "a".repeat(43), Instant.now().plusSeconds(60), CLIENT_REDIRECT_URI)));
+        User user = mock(User.class);
+        when(users.findById(USER_ID)).thenReturn(Optional.of(user));
+        when(catalogServices.findById("google")).thenReturn(Optional.of(new CatalogService("google", true)));
+        tokenServer
+                .expect(requestTo("https://accounts.example.test/token"))
+                .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators.withServerError());
+
+        assertThatThrownBy(() -> service.complete("google", "authorization-code", "opaque-state", null))
+                .isInstanceOfSatisfying(ConnectionAuthorizationFailure.class, failure -> {
+                    assertThat(failure.clientRedirectUri()).isEqualTo(CLIENT_REDIRECT_URI);
+                    assertThat(failure.error()).isEqualTo(ConnectionAuthorizationFailure.PROVIDER_ERROR);
+                });
         tokenServer.verify();
     }
 }

@@ -19,21 +19,25 @@ import org.springframework.transaction.annotation.Transactional;
 public class AuthService {
 
     private static final Duration SESSION_LIFETIME = Duration.ofDays(30);
+    private static final Duration OIDC_LOGIN_CODE_LIFETIME = Duration.ofSeconds(60);
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
     private final UserRepository userRepository;
     private final SessionRepository sessionRepository;
     private final OidcIdentityRepository oidcIdentityRepository;
+    private final OidcLoginCodeRepository oidcLoginCodeRepository;
     private final PasswordEncoder passwordEncoder;
 
     public AuthService(
             UserRepository userRepository,
             SessionRepository sessionRepository,
             OidcIdentityRepository oidcIdentityRepository,
+            OidcLoginCodeRepository oidcLoginCodeRepository,
             PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.sessionRepository = sessionRepository;
         this.oidcIdentityRepository = oidcIdentityRepository;
+        this.oidcLoginCodeRepository = oidcLoginCodeRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -71,8 +75,12 @@ public class AuthService {
         return new LoginResult(user, token, expiresAt);
     }
 
+    /**
+     * Signs in the account linked to an OIDC identity, creating it on first sign-in, and returns a one-time code for
+     * the client to exchange for a session with {@link #exchangeOidcLoginCode(String)}.
+     */
     @Transactional
-    public LoginResult loginWithOidc(String provider, String subject) {
+    public String issueOidcLoginCode(String provider, String subject) {
         OidcIdentity identity = oidcIdentityRepository
                 .findByProviderAndSubject(provider, subject)
                 .orElse(null);
@@ -88,6 +96,29 @@ public class AuthService {
                     .findById(identity.getUserId())
                     .orElseThrow(() -> new IllegalStateException("OIDC identity has no linked account"));
         }
+        if (user.getDisabledAt() != null) {
+            throw new AuthException(HttpStatus.FORBIDDEN, "This account is disabled");
+        }
+        oidcLoginCodeRepository.deleteAllByExpiresAtBefore(Instant.now());
+        String code = newSessionToken();
+        oidcLoginCodeRepository.save(
+                new OidcLoginCode(hashToken(code), user.getId(), Instant.now().plus(OIDC_LOGIN_CODE_LIFETIME)));
+        return code;
+    }
+
+    /** Consumes a code from {@link #issueOidcLoginCode(String, String)} and creates the session it stands for. */
+    @Transactional
+    public LoginResult exchangeOidcLoginCode(String code) {
+        OidcLoginCode loginCode = oidcLoginCodeRepository
+                .findByCodeHashForUpdate(hashToken(code))
+                .orElseThrow(() -> new AuthException(HttpStatus.BAD_REQUEST, "Invalid or expired sign-in code"));
+        oidcLoginCodeRepository.delete(loginCode);
+        if (!loginCode.getExpiresAt().isAfter(Instant.now())) {
+            throw new AuthException(HttpStatus.BAD_REQUEST, "Invalid or expired sign-in code");
+        }
+        User user = userRepository
+                .findById(loginCode.getUserId())
+                .orElseThrow(() -> new AuthException(HttpStatus.BAD_REQUEST, "Invalid or expired sign-in code"));
         if (user.getDisabledAt() != null) {
             throw new AuthException(HttpStatus.FORBIDDEN, "This account is disabled");
         }

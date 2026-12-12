@@ -66,9 +66,7 @@ public class AuthController {
             responseCode = "401",
             description = "Credentials are incorrect, account is disabled, or password is not set")
     public ResponseEntity<LoginResponse> login(@Valid @RequestBody CredentialsRequest credentials) {
-        AuthService.LoginResult result = authService.login(credentials.username(), credentials.password());
-        LoginResponse body =
-                new LoginResponse(result.token(), "Bearer", result.expiresAt(), UserResponse.from(result.user()));
+        LoginResponse body = LoginResponse.from(authService.login(credentials.username(), credentials.password()));
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .header("Pragma", "no-cache")
@@ -164,5 +162,10 @@ public class AuthController {
             @Schema(description = "Session expiration time in UTC", example = "2026-12-31T12:00:00Z")
             Instant expiresAt,
 
-            UserResponse user) {}
+            UserResponse user) {
+
+        static LoginResponse from(AuthService.LoginResult result) {
+            return new LoginResponse(result.token(), "Bearer", result.expiresAt(), UserResponse.from(result.user()));
+        }
+    }
 }

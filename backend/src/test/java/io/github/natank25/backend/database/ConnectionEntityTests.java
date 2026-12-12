@@ -56,7 +56,12 @@ class ConnectionEntityTests extends DatabaseTest {
         UUID userId = users.save(new User("oauth-state")).getId();
         String stateHash = "state-hash";
         oauthStates.save(new OAuthAuthorizationState(
-                stateHash, userId, "google", new byte[] {1, 2, 3}, Instant.now().plusSeconds(600)));
+                stateHash,
+                userId,
+                "google",
+                new byte[] {1, 2, 3},
+                Instant.now().plusSeconds(600),
+                "area://oauth/done"));
         reload();
 
         OAuthAuthorizationState state =
@@ -64,6 +69,7 @@ class ConnectionEntityTests extends DatabaseTest {
         assertThat(state.getUserId()).isEqualTo(userId);
         assertThat(state.getServiceKey()).isEqualTo("google");
         assertThat(state.getCodeVerifier()).containsExactly(1, 2, 3);
+        assertThat(state.getClientRedirectUri()).isEqualTo("area://oauth/done");
 
         oauthStates.delete(state);
         reload();

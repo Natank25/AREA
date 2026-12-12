@@ -20,10 +20,20 @@ import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "management.server.port=0")
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = {
+            "management.server.port=0",
+            "area.clients.redirect-uris=https://app.example.test/oauth/done,area://oauth/done",
+            // Test-only key: 32 zero bytes, Base64-encoded.
+            "area.connections.encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+        })
 @ActiveProfiles("api")
 @Import(TestcontainersConfiguration.class)
 class ApiRuntimeIntegrationTests {
+
+    @Autowired
+    private io.github.natank25.backend.api.connections.OAuthAuthorizationStateService oauthStateService;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -298,10 +308,20 @@ class ApiRuntimeIntegrationTests {
                 .isFalse();
         assertThat(docs.at("/components/schemas/UserResponse/properties/admin").isMissingNode())
                 .isTrue();
-        assertThat(oidcCallback
-                        .at("/responses/403/content/application~1problem+json/schema/$ref")
+        // Browser flows send the user back to the client instead of answering with a body.
+        assertThat(oidcCallback.at("/responses/302/headers/Location").isMissingNode())
+                .isFalse();
+        assertThat(oidcCallback.at("/responses/200").isMissingNode()).isTrue();
+        assertThat(connectionCallback.at("/responses/302/headers/Location").isMissingNode())
+                .isFalse();
+        assertThat(authorize
+                        .at("/responses/200/content/application~1json/schema/$ref")
                         .asString())
-                .isEqualTo("#/components/schemas/ProblemDetail");
+                .isEqualTo("#/components/schemas/AuthorizationResponse");
+        assertThat(docs.at("/paths/~1api~1v1~1auth~1oidc~1exchange/post/responses/200/content/application~1json"
+                                + "/schema/$ref")
+                        .asString())
+                .isEqualTo("#/components/schemas/LoginResponse");
         // Health reports its own status body when unavailable.
         assertThat(healthResponses
                         .at("/503/content/application~1json/schema/$ref")
@@ -354,16 +374,27 @@ class ApiRuntimeIntegrationTests {
     }
 
     @Test
-    void oidcIdentityCreatesAccountAndReusesItOnFollowingSignIns() {
+    void oidcIdentityCreatesAccountAndReusesItOnFollowingSignIns() throws Exception {
         String provider = "test-provider";
         String subject = java.util.UUID.randomUUID().toString();
 
-        AuthService.LoginResult first = authService.loginWithOidc(provider, subject);
-        AuthService.LoginResult second = authService.loginWithOidc(provider, subject);
+        String firstCode = authService.issueOidcLoginCode(provider, subject);
+        String secondCode = authService.issueOidcLoginCode(provider, subject);
+        HttpResponse<String> first = exchangeOidcCode(firstCode);
+        HttpResponse<String> second = exchangeOidcCode(secondCode);
 
-        assertThat(second.user().getId()).isEqualTo(first.user().getId());
-        assertThat(first.user().getUsername()).startsWith("oidc_");
-        assertThat(first.user().getPasswordHash()).isNull();
+        assertThat(first.statusCode()).isEqualTo(200);
+        assertThat(second.statusCode()).isEqualTo(200);
+        assertThat(first.headers().firstValue("Cache-Control")).contains("no-store");
+        JsonNode firstBody = JsonMapper.shared().readTree(first.body());
+        JsonNode secondBody = JsonMapper.shared().readTree(second.body());
+        assertThat(firstBody.at("/tokenType").asString()).isEqualTo("Bearer");
+        assertThat(firstBody.at("/accessToken").asString()).isNotBlank();
+        assertThat(secondBody.at("/user/id").asString())
+                .isEqualTo(firstBody.at("/user/id").asString());
+        assertThat(firstBody.at("/user/username").asString()).startsWith("oidc_");
+        java.util.UUID userId =
+                java.util.UUID.fromString(firstBody.at("/user/id").asString());
         assertThat(jdbcTemplate.queryForObject(
                         "SELECT COUNT(*) FROM auth.oidc_identities WHERE provider = ? AND subject = ?",
                         Integer.class,
@@ -371,10 +402,48 @@ class ApiRuntimeIntegrationTests {
                         subject))
                 .isEqualTo(1);
         assertThat(jdbcTemplate.queryForObject(
-                        "SELECT COUNT(*) FROM auth.sessions WHERE user_id = ?",
-                        Integer.class,
-                        first.user().getId()))
+                        "SELECT COUNT(*) FROM auth.sessions WHERE user_id = ?", Integer.class, userId))
                 .isEqualTo(2);
+        assertThat(jdbcTemplate.queryForObject(
+                        "SELECT COUNT(*) FROM auth.oidc_login_codes WHERE user_id = ?", Integer.class, userId))
+                .isZero();
+    }
+
+    @Test
+    void oidcSignInCodeCanBeExchangedOnlyOnce() throws Exception {
+        String code = authService.issueOidcLoginCode(
+                "test-provider", java.util.UUID.randomUUID().toString());
+
+        assertThat(exchangeOidcCode(code).statusCode()).isEqualTo(200);
+        HttpResponse<String> reused = exchangeOidcCode(code);
+
+        assertThat(reused.statusCode()).isEqualTo(400);
+        assertThat(reused.body()).contains("Invalid or expired sign-in code");
+        assertThat(exchangeOidcCode("unknown-code").statusCode()).isEqualTo(400);
+    }
+
+    @Test
+    void oidcSignInCodeExpires() throws Exception {
+        String code = authService.issueOidcLoginCode(
+                "test-provider", java.util.UUID.randomUUID().toString());
+        jdbcTemplate.update("UPDATE auth.oidc_login_codes SET expires_at = now() - interval '1 second'");
+
+        HttpResponse<String> expired = exchangeOidcCode(code);
+
+        assertThat(expired.statusCode()).isEqualTo(400);
+        assertThat(expired.body()).contains("Invalid or expired sign-in code");
+    }
+
+    private HttpResponse<String> exchangeOidcCode(String code) throws Exception {
+        URI uri = URI.create(
+                "http://localhost:" + environment.getProperty("local.server.port") + "/api/v1/auth/oidc/exchange");
+        return httpClient.send(
+                HttpRequest.newBuilder(uri)
+                        .header("Content-Type", "application/json")
+                        .POST(HttpRequest.BodyPublishers.ofString(
+                                JsonMapper.shared().writeValueAsString(java.util.Map.of("code", code))))
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
     }
 
     @Test
@@ -426,6 +495,45 @@ class ApiRuntimeIntegrationTests {
         HttpResponse<String> response = get("local.server.port", "/api/v1/connections/google/authorize");
 
         assertThat(response.statusCode()).isEqualTo(401);
+    }
+
+    @Test
+    void serviceAuthorizationRejectsRedirectUriThatIsNotConfigured() throws Exception {
+        String username = "redir-" + java.util.UUID.randomUUID().toString().substring(0, 12);
+        authService.register(username, "correct-horse-battery");
+        String token = authService.login(username, "correct-horse-battery").token();
+        URI uri = URI.create("http://localhost:" + environment.getProperty("local.server.port")
+                + "/api/v1/connections/google/authorize?redirectUri=https%3A%2F%2Fevil.example.test%2F");
+
+        HttpResponse<String> response = httpClient.send(
+                HttpRequest.newBuilder(uri)
+                        .header("Authorization", "Bearer " + token)
+                        .GET()
+                        .build(),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertThat(response.statusCode()).isEqualTo(400);
+        assertThat(response.body()).contains("Redirect URI is not allowed");
+    }
+
+    @Test
+    void serviceCallbackSendsTheUserBackToTheClientThatStartedIt() throws Exception {
+        String username = "cb-" + java.util.UUID.randomUUID().toString().substring(0, 12);
+        var user = authService.register(username, "correct-horse-battery");
+        String state = oauthStateService
+                .create(user.getId(), "google", "area://oauth/done")
+                .state();
+
+        HttpResponse<String> response = get(
+                "local.server.port",
+                "/api/v1/connections/google/callback?error=access_denied&state="
+                        + java.net.URLEncoder.encode(state, StandardCharsets.UTF_8));
+
+        assertThat(response.statusCode()).isEqualTo(302);
+        assertThat(response.headers().firstValue("Location"))
+                .contains("area://oauth/done?service=google&error=access_denied");
+        assertThat(connectionRepository.findByUserIdAndServiceKey(user.getId(), "google"))
+                .isEmpty();
     }
 
     @Test

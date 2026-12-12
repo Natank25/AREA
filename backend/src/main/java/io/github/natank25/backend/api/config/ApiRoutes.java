@@ -40,5 +40,7 @@ public final class ApiRoutes {
     public static final String OIDC_CALLBACK_REDIRECT_URI_TEMPLATE =
             "{baseUrl}" + OIDC_CALLBACK.replace("{provider}", "{registrationId}");
 
+    public static final String OIDC_EXCHANGE = "/api/v1/auth/oidc/exchange";
+
     private ApiRoutes() {}
 }

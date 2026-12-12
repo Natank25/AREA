@@ -28,6 +28,9 @@ public class OAuthAuthorizationState {
     @Column(nullable = false, updatable = false)
     private Instant expiresAt;
 
+    @Column(nullable = false, updatable = false)
+    private String clientRedirectUri;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -35,12 +38,18 @@ public class OAuthAuthorizationState {
     protected OAuthAuthorizationState() {}
 
     public OAuthAuthorizationState(
-            String stateHash, UUID userId, String serviceKey, byte[] codeVerifier, Instant expiresAt) {
+            String stateHash,
+            UUID userId,
+            String serviceKey,
+            byte[] codeVerifier,
+            Instant expiresAt,
+            String clientRedirectUri) {
         this.stateHash = stateHash;
         this.userId = userId;
         this.serviceKey = serviceKey;
         this.codeVerifier = codeVerifier;
         this.expiresAt = expiresAt;
+        this.clientRedirectUri = clientRedirectUri;
     }
 
     public String getStateHash() {
@@ -61,5 +70,9 @@ public class OAuthAuthorizationState {
 
     public Instant getExpiresAt() {
         return expiresAt;
+    }
+
+    public String getClientRedirectUri() {
+        return clientRedirectUri;
     }
 }
