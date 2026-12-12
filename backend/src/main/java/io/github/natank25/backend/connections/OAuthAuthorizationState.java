@@ -25,11 +25,16 @@ public class OAuthAuthorizationState {
     @Column(nullable = false, updatable = false)
     private byte[] codeVerifier;
 
-    @Column(nullable = false, updatable = false)
+    @Column(nullable = false)
     private Instant expiresAt;
 
     @Column(nullable = false, updatable = false)
     private String clientRedirectUri;
+
+    private String completionCodeHash;
+
+    /** The provider's authorization code, encrypted, kept until the client exchanges the completion code. */
+    private byte[] providerCode;
 
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
@@ -74,5 +79,20 @@ public class OAuthAuthorizationState {
 
     public String getClientRedirectUri() {
         return clientRedirectUri;
+    }
+
+    public String getCompletionCodeHash() {
+        return completionCodeHash;
+    }
+
+    public byte[] getProviderCode() {
+        return providerCode;
+    }
+
+    /** Records the provider's callback; the authorization now waits for the client to exchange the completion code. */
+    public void awaitCompletion(String completionCodeHash, byte[] providerCode, Instant expiresAt) {
+        this.completionCodeHash = completionCodeHash;
+        this.providerCode = providerCode;
+        this.expiresAt = expiresAt;
     }
 }

@@ -15,4 +15,9 @@ public interface OAuthAuthorizationStateRepository extends JpaRepository<OAuthAu
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select state from OAuthAuthorizationState state where state.stateHash = :stateHash")
     Optional<OAuthAuthorizationState> findByStateHashForUpdate(@Param("stateHash") String stateHash);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select state from OAuthAuthorizationState state where state.completionCodeHash = :completionCodeHash")
+    Optional<OAuthAuthorizationState> findByCompletionCodeHashForUpdate(
+            @Param("completionCodeHash") String completionCodeHash);
 }

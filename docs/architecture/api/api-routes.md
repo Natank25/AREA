@@ -58,9 +58,11 @@ Users need to connect services before workflows can use them. For OAuth
 connections, the client calls `/connections/{service}/authorize?redirectUri=<client-uri>`
 with its Bearer token and opens the returned `authorizationUrl` in a browser.
 After the provider, the callback sends the user back to `redirectUri` with
-`service` and either `status=connected` or an `error` code (`access_denied`,
-`invalid_request`, `account_unavailable`, `service_unavailable`,
-`provider_error`).
+`service` and either a one-time `code` or an `error` code (`access_denied`,
+`invalid_request`). The client then posts that code with its Bearer token to
+`/connections/{service}/exchange` within 60 seconds to attach the service.
+Only the account that started the authorization can complete it, so a user who
+opens someone else's authorization URL cannot connect their account to it.
 `GET /connections` returns only the authenticated user's connections, including
 their service key, status, granted scopes and expiry. Stored credentials are
 never included in the response. Authorize/callback routes use separately
@@ -75,7 +77,8 @@ connection, including its stored credentials, and is safe to repeat.
 |---|---|---|---|
 | `GET` | `/connections` | List the current user's connected services and status. | Authenticated |
 | `GET` | `/connections/{service}/authorize` | Get the provider URL to authorize a service such as Google. | Authenticated |
-| `GET` | `/connections/{service}/callback` | Complete the service authorization flow and send the user back to the client. | Provider callback |
+| `GET` | `/connections/{service}/callback` | Receive the provider's authorization and send the user back to the client with a one-time code. | Provider callback |
+| `POST` | `/connections/{service}/exchange` | Exchange the one-time code to connect the service to the current user. | Authenticated |
 | `DELETE` | `/connections/{service}` | Disconnect a service and remove its stored credentials. | Authenticated |
 
 ## Workflows

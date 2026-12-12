@@ -226,7 +226,7 @@ class ApiRuntimeIntegrationTests {
         assertThat(connectionsResponses.has("401")).isTrue();
         assertThat(authorize.get("description").asString()).contains("PKCE", "one-time state");
         assertThat(authorize.at("/security/0/bearerAuth").isArray()).isTrue();
-        assertThat(connectionCallback.get("description").asString()).contains("consumed once", "encrypted");
+        assertThat(connectionCallback.get("description").asString()).contains("not attached", "exchange");
         assertThat(disconnectResponses.has("204")).isTrue();
         assertThat(createWorkflow.at("/security/0/bearerAuth").isArray()).isTrue();
         assertThat(createWorkflow.at("/responses/201").isMissingNode()).isFalse();
@@ -326,6 +326,13 @@ class ApiRuntimeIntegrationTests {
         assertThat(oidcCallback.at("/responses/200").isMissingNode()).isTrue();
         assertThat(connectionCallback.at("/responses/302/headers/Location").isMissingNode())
                 .isFalse();
+        JsonNode connectionExchange = docs.at("/paths/~1api~1v1~1connections~1{service}~1exchange/post");
+        assertThat(connectionExchange
+                        .at("/responses/200/content/application~1json/schema/$ref")
+                        .asString())
+                .isEqualTo("#/components/schemas/ConnectionResponse");
+        assertThat(connectionExchange.at("/security/0/bearerAuth").isArray()).isTrue();
+        assertThat(connectionExchange.at("/responses/403").isMissingNode()).isFalse();
         assertThat(authorize
                         .at("/responses/200/content/application~1json/schema/$ref")
                         .asString())
@@ -576,6 +583,79 @@ class ApiRuntimeIntegrationTests {
                 .contains("area://oauth/done?service=google&error=access_denied");
         assertThat(connectionRepository.findByUserIdAndServiceKey(user.getId(), "google"))
                 .isEmpty();
+    }
+
+    @Test
+    void serviceCallbackSendsACompletionCodeInsteadOfConnecting() throws Exception {
+        var user = authService.register(
+                "cb-" + java.util.UUID.randomUUID().toString().substring(0, 12), "correct-horse-battery");
+        String state = oauthStateService
+                .create(user.getId(), "google", "area://oauth/done")
+                .state();
+
+        HttpResponse<String> response = providerCallback(state, "provider-code");
+        HttpResponse<String> replayed = providerCallback(state, "provider-code");
+
+        assertThat(response.statusCode()).isEqualTo(302);
+        assertThat(response.headers().firstValue("Location").orElseThrow())
+                .startsWith("area://oauth/done?service=google&code=")
+                .doesNotContain("provider-code");
+        assertThat(replayed.statusCode()).isEqualTo(400);
+        assertThat(connectionRepository.findByUserIdAndServiceKey(user.getId(), "google"))
+                .isEmpty();
+    }
+
+    @Test
+    void anotherAccountCannotCompleteAServiceAuthorization() throws Exception {
+        String suffix = java.util.UUID.randomUUID().toString().substring(0, 8);
+        var attacker = authService.register("attacker-" + suffix, "correct-horse-battery");
+        var victim = authService.register("victim-" + suffix, "correct-horse-battery");
+        String attackerToken =
+                authService.login("attacker-" + suffix, "correct-horse-battery").token();
+        String victimToken =
+                authService.login("victim-" + suffix, "correct-horse-battery").token();
+        // The attacker starts an authorization and has the victim open its URL: the provider then calls back in
+        // the victim's browser, which brings the completion code to the victim's client.
+        String state = oauthStateService
+                .create(attacker.getId(), "google", "area://oauth/done")
+                .state();
+        String location = providerCallback(state, "victim-provider-code")
+                .headers()
+                .firstValue("Location")
+                .orElseThrow();
+        String completionCode = org.springframework.web.util.UriComponentsBuilder.fromUriString(location)
+                .build()
+                .getQueryParams()
+                .getFirst("code");
+
+        HttpResponse<String> byVictim = exchangeConnectionCode(victimToken, completionCode);
+        HttpResponse<String> byAttacker = exchangeConnectionCode(attackerToken, completionCode);
+
+        assertThat(byVictim.statusCode()).isEqualTo(403);
+        assertThat(byVictim.body()).contains("started by another account");
+        assertThat(byAttacker.statusCode()).isEqualTo(400);
+        assertThat(connectionRepository.findByUserIdAndServiceKey(attacker.getId(), "google"))
+                .isEmpty();
+        assertThat(connectionRepository.findByUserIdAndServiceKey(victim.getId(), "google"))
+                .isEmpty();
+    }
+
+    private HttpResponse<String> providerCallback(String state, String code) throws Exception {
+        return get(
+                "local.server.port",
+                "/api/v1/connections/google/callback?code=" + code + "&state="
+                        + java.net.URLEncoder.encode(state, StandardCharsets.UTF_8));
+    }
+
+    private HttpResponse<String> exchangeConnectionCode(String token, String code) throws Exception {
+        URI apiUri = URI.create("http://localhost:" + environment.getProperty("local.server.port"));
+        return httpClient.send(
+                jsonRequest(
+                        apiUri.resolve("/api/v1/connections/google/exchange"),
+                        token,
+                        "POST",
+                        "{\"code\":\"" + code + "\"}"),
+                HttpResponse.BodyHandlers.ofString());
     }
 
     @Test

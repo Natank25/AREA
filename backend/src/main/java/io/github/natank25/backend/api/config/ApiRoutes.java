@@ -14,6 +14,7 @@ public final class ApiRoutes {
     public static final String CONNECTIONS = "/api/v1/connections";
     public static final String CONNECTION_AUTHORIZE = "/api/v1/connections/{service}/authorize";
     public static final String CONNECTION_CALLBACK = "/api/v1/connections/{service}/callback";
+    public static final String CONNECTION_EXCHANGE = "/api/v1/connections/{service}/exchange";
     public static final String CONNECTION = "/api/v1/connections/{service}";
     public static final String WORKFLOWS = "/api/v1/workflows";
     public static final String WORKFLOW = "/api/v1/workflows/{workflowId}";

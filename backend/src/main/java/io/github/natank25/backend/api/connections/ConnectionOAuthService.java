@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.ParameterizedTypeReference;
@@ -74,42 +75,33 @@ public class ConnectionOAuthService {
     }
 
     /**
-     * Completes an authorization from the provider's callback.
+     * Records the provider's callback without attaching anything to an account.
      *
-     * @throws AuthException 400 when the state is unknown, since there is then no trusted client to send the user
-     *     back to
-     * @throws ConnectionAuthorizationFailure for any later failure, carrying the client to send the user back to
+     * @return where to send the user, with a completion code or an error; empty when the state is unknown or was
+     *     already used, since there is then no trusted client to send the user back to
      */
-    public CompletedAuthorization complete(String serviceKey, String code, String state, String providerError) {
-        OAuthAuthorizationStateService.ConsumedAuthorizationRequest authorization = stateService
-                .consume(state)
-                .orElseThrow(() -> new AuthException(HttpStatus.BAD_REQUEST, "Invalid or expired OAuth state"));
-        String clientRedirectUri = authorization.clientRedirectUri();
-        if (!authorization.expiresAt().isAfter(Instant.now())
-                || !authorization.serviceKey().equals(serviceKey)) {
-            throw new ConnectionAuthorizationFailure(clientRedirectUri, ConnectionAuthorizationFailure.INVALID_REQUEST);
-        }
-        if (providerError != null) {
-            throw new ConnectionAuthorizationFailure(clientRedirectUri, ConnectionAuthorizationFailure.ACCESS_DENIED);
-        }
-        if (code == null || code.isBlank()) {
-            throw new ConnectionAuthorizationFailure(clientRedirectUri, ConnectionAuthorizationFailure.INVALID_REQUEST);
-        }
-        try {
-            ServiceConnection connection =
-                    connect(authorization.userId(), serviceKey, code, authorization.codeVerifier());
-            return new CompletedAuthorization(connection, clientRedirectUri);
-        } catch (AuthException exception) {
-            throw new ConnectionAuthorizationFailure(clientRedirectUri, failureCode(exception));
-        }
+    public Optional<OAuthAuthorizationStateService.CallbackOutcome> callback(
+            String serviceKey, String code, String state, String providerError) {
+        return stateService.receiveCallback(state, serviceKey, code, providerError);
     }
 
-    private static String failureCode(AuthException exception) {
-        return switch (exception.getStatus()) {
-            case UNAUTHORIZED, FORBIDDEN -> ConnectionAuthorizationFailure.ACCOUNT_UNAVAILABLE;
-            case NOT_FOUND -> ConnectionAuthorizationFailure.SERVICE_UNAVAILABLE;
-            default -> ConnectionAuthorizationFailure.PROVIDER_ERROR;
-        };
+    /**
+     * Attaches the service to {@code userId}'s account, using the completion code the callback sent to the client.
+     * The code is consumed first, so a code presented by another account cannot be retried.
+     *
+     * @throws AuthException 400 when the code is unknown, used, expired or for another service; 403 when the
+     *     authorization was started by another account, before any call to the provider
+     */
+    public ServiceConnection exchange(UUID userId, String serviceKey, String completionCode) {
+        OAuthAuthorizationStateService.CompletedAuthorizationRequest authorization = stateService
+                .consumeCompletion(completionCode)
+                .filter(candidate -> candidate.expiresAt().isAfter(Instant.now())
+                        && candidate.serviceKey().equals(serviceKey))
+                .orElseThrow(() -> new AuthException(HttpStatus.BAD_REQUEST, "Invalid or expired connection code"));
+        if (!authorization.userId().equals(userId)) {
+            throw new AuthException(HttpStatus.FORBIDDEN, "This authorization was started by another account");
+        }
+        return connect(userId, serviceKey, authorization.providerCode(), authorization.codeVerifier());
     }
 
     private ServiceConnection connect(UUID userId, String serviceKey, String code, String codeVerifier) {
@@ -229,7 +221,4 @@ public class ConnectionOAuthService {
     }
 
     public record ConnectionAuthorization(String location) {}
-
-    /** A saved connection and the client that started its authorization. */
-    public record CompletedAuthorization(ServiceConnection connection, String clientRedirectUri) {}
 }
