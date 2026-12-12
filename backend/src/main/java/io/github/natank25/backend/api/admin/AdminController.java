@@ -8,10 +8,8 @@ import io.github.natank25.backend.auth.AuthService;
 import io.github.natank25.backend.auth.User;
 import io.github.natank25.backend.catalog.CatalogService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotNull;
@@ -58,17 +56,8 @@ public class AdminController {
                 """,
             tags = "Administration",
             security = @SecurityRequirement(name = "bearerAuth"))
-    @ApiResponses({
-        @ApiResponse(
-                responseCode = "200",
-                description = "Account metadata",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                schema = @Schema(implementation = UsersResponse.class))),
-        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked access token"),
-        @ApiResponse(responseCode = "403", description = "Administrator privileges are required")
-    })
+    @ApiResponse(responseCode = "200", description = "Account metadata")
+    @ApiResponse(responseCode = "403", description = "Administrator privileges are required")
     public ResponseEntity<UsersResponse> users(
             @RequestHeader(name = "Authorization", required = false) String authorization) {
         requireAdministrator(authorization);
@@ -87,13 +76,9 @@ public class AdminController {
             description = "Changes account availability. Only the disabled state is returned or audited.",
             tags = "Administration",
             security = @SecurityRequirement(name = "bearerAuth"))
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Account state updated"),
-        @ApiResponse(responseCode = "400", description = "Invalid request"),
-        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked access token"),
-        @ApiResponse(responseCode = "403", description = "Administrator privileges are required"),
-        @ApiResponse(responseCode = "404", description = "User not found")
-    })
+    @ApiResponse(responseCode = "200", description = "Account state updated")
+    @ApiResponse(responseCode = "403", description = "Administrator privileges are required")
+    @ApiResponse(responseCode = "404", description = "User not found")
     public ResponseEntity<UserResponse> setUserDisabled(
             @PathVariable UUID userId,
             @Valid @RequestBody DisabledRequest request,
@@ -110,17 +95,8 @@ public class AdminController {
                     "Returns service identifiers, OAuth requirements and availability; no credentials are exposed.",
             tags = "Administration",
             security = @SecurityRequirement(name = "bearerAuth"))
-    @ApiResponses({
-        @ApiResponse(
-                responseCode = "200",
-                description = "Configured service status",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                schema = @Schema(implementation = ServicesResponse.class))),
-        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked access token"),
-        @ApiResponse(responseCode = "403", description = "Administrator privileges are required")
-    })
+    @ApiResponse(responseCode = "200", description = "Configured service status")
+    @ApiResponse(responseCode = "403", description = "Administrator privileges are required")
     public ResponseEntity<ServicesResponse> services(
             @RequestHeader(name = "Authorization", required = false) String authorization) {
         requireAdministrator(authorization);
@@ -140,13 +116,9 @@ public class AdminController {
             description = "Changes service availability for workflow activation and event processing.",
             tags = "Administration",
             security = @SecurityRequirement(name = "bearerAuth"))
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Service state updated"),
-        @ApiResponse(responseCode = "400", description = "Invalid request"),
-        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked access token"),
-        @ApiResponse(responseCode = "403", description = "Administrator privileges are required"),
-        @ApiResponse(responseCode = "404", description = "Service not found")
-    })
+    @ApiResponse(responseCode = "200", description = "Service state updated")
+    @ApiResponse(responseCode = "403", description = "Administrator privileges are required")
+    @ApiResponse(responseCode = "404", description = "Service not found")
     public ResponseEntity<ServiceResponse> setServiceDisabled(
             @PathVariable String serviceId,
             @Valid @RequestBody DisabledRequest request,
@@ -164,17 +136,8 @@ public class AdminController {
                     "Returns newest audit records first. Results are paginated and contain administrative metadata.",
             tags = "Administration",
             security = @SecurityRequirement(name = "bearerAuth"))
-    @ApiResponses({
-        @ApiResponse(
-                responseCode = "200",
-                description = "Audit event page",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                schema = @Schema(implementation = AuditEventsResponse.class))),
-        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked access token"),
-        @ApiResponse(responseCode = "403", description = "Administrator privileges are required")
-    })
+    @ApiResponse(responseCode = "200", description = "Audit event page")
+    @ApiResponse(responseCode = "403", description = "Administrator privileges are required")
     public ResponseEntity<AuditEventsResponse> auditEvents(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size,
@@ -217,7 +180,7 @@ public class AdminController {
     @Schema(description = "User account information safe for administrative inspection")
     public record UsersResponse(List<UserResponse> users) {}
 
-    @Schema(description = "Account metadata; credentials and sessions are never included")
+    @Schema(name = "AdminUserResponse", description = "Account metadata; credentials and sessions are never included")
     public record UserResponse(
             UUID id,
             String username,

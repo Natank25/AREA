@@ -4,9 +4,8 @@ import io.github.natank25.backend.api.config.ApiRoutes;
 import io.github.natank25.backend.auth.AuthException;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.ExampleObject;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -34,23 +33,8 @@ public class OidcAuthController {
         The provider must be configured on the server. Spring Security generates and
         verifies the OAuth state value before accepting the callback.
         """, tags = "Authentication")
-    @ApiResponses({
-        @ApiResponse(responseCode = "302", description = "Redirect to the identity provider"),
-        @ApiResponse(
-                responseCode = "404",
-                description = "Provider is not configured",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                                examples = @ExampleObject(value = """
-                                    {
-                                      "type": "about:blank",
-                                      "title": "Not Found",
-                                      "status": 404,
-                                      "detail": "OIDC provider is not configured"
-                                    }
-                                    """)))
-    })
+    @ApiResponse(responseCode = "302", description = "Redirect to the identity provider")
+    @ApiResponse(responseCode = "404", description = "Provider is not configured")
     public ResponseEntity<Void> login(@PathVariable String provider) {
         ClientRegistration registration = clientRegistrations.findByRegistrationId(provider);
         if (registration == null) {
@@ -64,25 +48,14 @@ public class OidcAuthController {
                 .build();
     }
 
-    @ApiResponses({
-        @ApiResponse(
-                responseCode = "200",
-                description = "OIDC authentication completed; response body matches the local login response"),
-        @ApiResponse(
-                responseCode = "401",
-                description = "The provider rejected the sign-in or the OIDC response was invalid",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                                examples = @ExampleObject(value = """
-                                    {
-                                      "type": "about:blank",
-                                      "title": "Unauthorized",
-                                      "status": 401,
-                                      "detail": "OIDC sign-in failed"
-                                    }
-                                    """)))
-    })
+    @ApiResponse(
+            responseCode = "200",
+            description = "OIDC authentication completed; response body matches the local login response",
+            content = @Content(schema = @Schema(implementation = AuthController.LoginResponse.class)))
+    @ApiResponse(
+            responseCode = "401",
+            description = "The provider rejected the sign-in or the OIDC response was invalid")
+    @ApiResponse(responseCode = "403", description = "The linked account is disabled")
     @Operation(summary = "OIDC callback", description = """
         Provider callback endpoint. The authorization-code exchange and OIDC state,
         nonce and ID-token validation are handled by Spring Security. On success, the

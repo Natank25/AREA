@@ -12,11 +12,8 @@ import io.github.natank25.backend.workflow.WorkflowCreationService.NodeDefinitio
 import io.github.natank25.backend.workflow.WorkflowCreationService.WorkflowDefinition;
 import io.github.natank25.backend.workflow.WorkflowCreationService.WorkflowSummary;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
@@ -77,56 +74,9 @@ public class WorkflowsController {
                 trigger; condition branches may end without a successor but must not merge.
                 """,
             tags = "Workflows",
-            security = @SecurityRequirement(name = "bearerAuth"),
-            requestBody =
-                    @io.swagger.v3.oas.annotations.parameters.RequestBody(
-                            required = true,
-                            description = "Workflow name and complete initial node definition.",
-                            content =
-                                    @Content(
-                                            mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                            schema = @Schema(implementation = CreateWorkflowRequest.class),
-                                            examples = @ExampleObject(name = "Manual notification", value = """
-                                                {
-                                                  "name": "Notify me",
-                                                  "nodes": [
-                                                    {
-                                                      "key": "trigger",
-                                                      "kind": "trigger",
-                                                      "typeKey": "area.manual",
-                                                      "config": {},
-                                                      "nextNodeKey": "notify"
-                                                    },
-                                                    {
-                                                      "key": "notify",
-                                                      "kind": "reaction",
-                                                      "typeKey": "area.notify",
-                                                      "config": {"message": "Workflow started"}
-                                                    }
-                                                  ]
-                                                }
-                                                """))))
-    @ApiResponses({
-        @ApiResponse(
-                responseCode = "201",
-                description = "Workflow and its first version created",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                schema = @Schema(implementation = WorkflowCreatedResponse.class))),
-        @ApiResponse(
-                responseCode = "400",
-                description = "Invalid request or workflow structure",
-                content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE)),
-        @ApiResponse(
-                responseCode = "401",
-                description = "Missing, invalid, expired or revoked access token",
-                content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE)),
-        @ApiResponse(
-                responseCode = "403",
-                description = "The account is disabled",
-                content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE))
-    })
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponse(responseCode = "201", description = "Workflow and its first version created")
+    @ApiResponse(responseCode = "400", description = "Invalid request or workflow structure")
     public ResponseEntity<WorkflowCreatedResponse> create(
             @Valid @RequestBody CreateWorkflowRequest request,
             @RequestHeader(name = "Authorization", required = false) String authorization) {
@@ -150,17 +100,7 @@ public class WorkflowsController {
             description = "Returns only workflows owned by the authenticated account, most recently updated first.",
             tags = "Workflows",
             security = @SecurityRequirement(name = "bearerAuth"))
-    @ApiResponses({
-        @ApiResponse(
-                responseCode = "200",
-                description = "Workflows belonging to the current account",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                schema = @Schema(implementation = WorkflowListResponse.class))),
-        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked access token"),
-        @ApiResponse(responseCode = "403", description = "The account is disabled")
-    })
+    @ApiResponse(responseCode = "200", description = "Workflows belonging to the current account")
     public ResponseEntity<WorkflowListResponse> list(
             @RequestHeader(name = "Authorization", required = false) String authorization) {
         User user = authService.currentUser(bearerToken(authorization));
@@ -176,18 +116,8 @@ public class WorkflowsController {
             description = "Returns the requested workflow only when it belongs to the authenticated account.",
             tags = "Workflows",
             security = @SecurityRequirement(name = "bearerAuth"))
-    @ApiResponses({
-        @ApiResponse(
-                responseCode = "200",
-                description = "Workflow and current immutable version",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                schema = @Schema(implementation = WorkflowDefinitionResponse.class))),
-        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked access token"),
-        @ApiResponse(responseCode = "403", description = "The account is disabled"),
-        @ApiResponse(responseCode = "404", description = "Workflow not found")
-    })
+    @ApiResponse(responseCode = "200", description = "Workflow and current immutable version")
+    @ApiResponse(responseCode = "404", description = "Workflow not found")
     public ResponseEntity<WorkflowDefinitionResponse> get(
             @PathVariable UUID workflowId,
             @RequestHeader(name = "Authorization", required = false) String authorization) {
@@ -209,22 +139,9 @@ public class WorkflowsController {
                 """,
             tags = "Workflows",
             security = @SecurityRequirement(name = "bearerAuth"))
-    @ApiResponses({
-        @ApiResponse(
-                responseCode = "200",
-                description = "Workflow updated",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                schema = @Schema(implementation = WorkflowDefinitionResponse.class))),
-        @ApiResponse(
-                responseCode = "400",
-                description = "Invalid request or workflow structure",
-                content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE)),
-        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked access token"),
-        @ApiResponse(responseCode = "403", description = "The account is disabled"),
-        @ApiResponse(responseCode = "404", description = "Workflow not found")
-    })
+    @ApiResponse(responseCode = "200", description = "Workflow updated")
+    @ApiResponse(responseCode = "400", description = "Invalid request or workflow structure")
+    @ApiResponse(responseCode = "404", description = "Workflow not found")
     public ResponseEntity<WorkflowDefinitionResponse> update(
             @PathVariable UUID workflowId,
             @Valid @RequestBody CreateWorkflowRequest request,
@@ -241,12 +158,8 @@ public class WorkflowsController {
             description = "Deletes a workflow owned by the authenticated account and its dependent data.",
             tags = "Workflows",
             security = @SecurityRequirement(name = "bearerAuth"))
-    @ApiResponses({
-        @ApiResponse(responseCode = "204", description = "Workflow deleted"),
-        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked access token"),
-        @ApiResponse(responseCode = "403", description = "The account is disabled"),
-        @ApiResponse(responseCode = "404", description = "Workflow not found")
-    })
+    @ApiResponse(responseCode = "204", description = "Workflow deleted")
+    @ApiResponse(responseCode = "404", description = "Workflow not found")
     public ResponseEntity<Void> delete(
             @PathVariable UUID workflowId,
             @RequestHeader(name = "Authorization", required = false) String authorization) {
@@ -265,13 +178,10 @@ public class WorkflowsController {
                 """,
             tags = "Workflows",
             security = @SecurityRequirement(name = "bearerAuth"))
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Workflow enabled"),
-        @ApiResponse(responseCode = "400", description = "Invalid trigger configuration"),
-        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked access token"),
-        @ApiResponse(responseCode = "404", description = "Workflow not found"),
-        @ApiResponse(responseCode = "409", description = "Workflow cannot be enabled")
-    })
+    @ApiResponse(responseCode = "200", description = "Workflow enabled")
+    @ApiResponse(responseCode = "400", description = "Invalid trigger configuration")
+    @ApiResponse(responseCode = "404", description = "Workflow not found")
+    @ApiResponse(responseCode = "409", description = "Workflow cannot be enabled")
     public ResponseEntity<WorkflowStateResponse> enable(
             @PathVariable UUID workflowId,
             @RequestHeader(name = "Authorization", required = false) String authorization) {
@@ -286,11 +196,8 @@ public class WorkflowsController {
             description = "Disables the owned workflow and pauses its timer subscription.",
             tags = "Workflows",
             security = @SecurityRequirement(name = "bearerAuth"))
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Workflow disabled"),
-        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked access token"),
-        @ApiResponse(responseCode = "404", description = "Workflow not found")
-    })
+    @ApiResponse(responseCode = "200", description = "Workflow disabled")
+    @ApiResponse(responseCode = "404", description = "Workflow not found")
     public ResponseEntity<WorkflowStateResponse> disable(
             @PathVariable UUID workflowId,
             @RequestHeader(name = "Authorization", required = false) String authorization) {
@@ -307,19 +214,8 @@ public class WorkflowsController {
             summary = "Validate a workflow draft",
             description = "Validates the draft's node graph without saving a workflow, version or nodes.",
             tags = "Workflows",
-            security = @SecurityRequirement(name = "bearerAuth"),
-            requestBody =
-                    @io.swagger.v3.oas.annotations.parameters.RequestBody(
-                            required = true,
-                            content =
-                                    @Content(
-                                            mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                            schema = @Schema(implementation = ValidateWorkflowRequest.class))))
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Draft validation result"),
-        @ApiResponse(responseCode = "400", description = "Invalid request"),
-        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked access token")
-    })
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponse(responseCode = "200", description = "Draft validation result")
     public ResponseEntity<WorkflowValidationResponse> validate(
             @Valid @RequestBody ValidateWorkflowRequest request,
             @RequestHeader(name = "Authorization", required = false) String authorization) {
@@ -337,12 +233,9 @@ public class WorkflowsController {
                 """,
             tags = "Workflows",
             security = @SecurityRequirement(name = "bearerAuth"))
-    @ApiResponses({
-        @ApiResponse(responseCode = "202", description = "Execution queued"),
-        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked access token"),
-        @ApiResponse(responseCode = "404", description = "Workflow not found"),
-        @ApiResponse(responseCode = "409", description = "Workflow is not currently triggerable")
-    })
+    @ApiResponse(responseCode = "202", description = "Execution queued")
+    @ApiResponse(responseCode = "404", description = "Workflow not found")
+    @ApiResponse(responseCode = "409", description = "Workflow is not currently triggerable")
     public ResponseEntity<WorkflowTriggerResponse> trigger(
             @PathVariable UUID workflowId,
             @RequestBody(required = false) Map<String, Object> input,
@@ -427,21 +320,34 @@ public class WorkflowsController {
 
     @Schema(description = "A trigger, reaction or condition in the workflow definition")
     public record WorkflowNodeRequest(
-            @NotBlank @Pattern(regexp = "^[A-Za-z][A-Za-z0-9_]{0,63}$")
+            @Schema(description = "Node identifier, unique within the workflow", example = "trigger")
+            @NotBlank
+            @Pattern(regexp = "^[A-Za-z][A-Za-z0-9_]{0,63}$")
             String key,
 
-            @NotBlank @Pattern(regexp = "trigger|condition|reaction")
+            @Schema(
+                    description = "Node role",
+                    example = "trigger",
+                    allowableValues = {"trigger", "condition", "reaction"})
+            @NotBlank
+            @Pattern(regexp = "trigger|condition|reaction")
             String kind,
 
-            @NotBlank String typeKey,
+            @Schema(description = "Catalogue capability key", example = "area.manual") @NotBlank
+            String typeKey,
+
+            @Schema(description = "Capability parameters, as described by the catalogue", example = "{}")
             Map<String, Object> config,
 
+            @Schema(description = "Next node for triggers and reactions", example = "notify")
             @Pattern(regexp = "^[A-Za-z][A-Za-z0-9_]{0,63}$")
             String nextNodeKey,
 
+            @Schema(description = "Node to run when a condition is true")
             @Pattern(regexp = "^[A-Za-z][A-Za-z0-9_]{0,63}$")
             String trueNodeKey,
 
+            @Schema(description = "Node to run when a condition is false")
             @Pattern(regexp = "^[A-Za-z][A-Za-z0-9_]{0,63}$")
             String falseNodeKey) {}
 

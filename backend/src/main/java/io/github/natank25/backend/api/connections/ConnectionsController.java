@@ -7,11 +7,8 @@ import io.github.natank25.backend.auth.User;
 import io.github.natank25.backend.connections.ServiceConnection;
 import io.github.natank25.backend.connections.ServiceConnectionRepository;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import java.time.Instant;
 import java.util.List;
@@ -58,55 +55,7 @@ public class ConnectionsController {
                 """,
             tags = "Connections",
             security = @SecurityRequirement(name = "bearerAuth"))
-    @ApiResponses({
-        @ApiResponse(
-                responseCode = "200",
-                description = "The current user's connected services",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                schema = @Schema(implementation = ConnectionsResponse.class),
-                                examples = @ExampleObject(name = "Connected services", value = """
-                                    {
-                                      "connections": [
-                                        {
-                                          "serviceKey": "google",
-                                          "status": "active",
-                                          "scopes": ["gmail.readonly"],
-                                          "expiresAt": "2026-12-31T12:00:00Z"
-                                        }
-                                      ]
-                                    }
-                                    """))),
-        @ApiResponse(
-                responseCode = "401",
-                description = "Missing, invalid, expired or revoked access token",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                                examples = @ExampleObject(value = """
-                                    {
-                                      "type": "about:blank",
-                                      "title": "Unauthorized",
-                                      "status": 401,
-                                      "detail": "Invalid or expired session"
-                                    }
-                                    """))),
-        @ApiResponse(
-                responseCode = "403",
-                description = "The account is disabled",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                                examples = @ExampleObject(value = """
-                                    {
-                                      "type": "about:blank",
-                                      "title": "Forbidden",
-                                      "status": 403,
-                                      "detail": "This account is disabled"
-                                    }
-                                    """)))
-    })
+    @ApiResponse(responseCode = "200", description = "The current user's connected services")
     public ResponseEntity<ConnectionsResponse> connections(
             @RequestHeader(name = "Authorization", required = false) String authorization) {
         User user = authService.currentUser(bearerToken(authorization));
@@ -130,30 +79,14 @@ public class ConnectionsController {
                 """,
             tags = "Connections",
             security = @SecurityRequirement(name = "bearerAuth"))
-    @ApiResponses({
-        @ApiResponse(
-                responseCode = "302",
-                description = "Redirect to the service provider",
-                headers =
-                        @io.swagger.v3.oas.annotations.headers.Header(
-                                name = "Location",
-                                description = "Provider authorization URL")),
-        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked AREA access token"),
-        @ApiResponse(
-                responseCode = "404",
-                description = "Service or OAuth configuration is unavailable",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE,
-                                examples = @ExampleObject(value = """
-                                    {
-                                      "type": "about:blank",
-                                      "title": "Not Found",
-                                      "status": 404,
-                                      "detail": "OAuth authorization is not configured for this service"
-                                    }
-                                    """)))
-    })
+    @ApiResponse(
+            responseCode = "302",
+            description = "Redirect to the service provider",
+            headers =
+                    @io.swagger.v3.oas.annotations.headers.Header(
+                            name = "Location",
+                            description = "Provider authorization URL"))
+    @ApiResponse(responseCode = "404", description = "Service or OAuth configuration is unavailable")
     public ResponseEntity<Void> authorize(
             @PathVariable String service,
             @RequestHeader(name = "Authorization", required = false) String authorization) {
@@ -172,27 +105,9 @@ public class ConnectionsController {
         authorization code is exchanged using PKCE. The service connection is saved
         with encrypted credentials; only non-secret connection details are returned.
         """, tags = "Connections")
-    @ApiResponses({
-        @ApiResponse(
-                responseCode = "200",
-                description = "Service authorized",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                schema = @Schema(implementation = ConnectionResponse.class),
-                                examples = @ExampleObject(value = """
-                                    {
-                                      "serviceKey": "google",
-                                      "status": "active",
-                                      "scopes": ["gmail.readonly"],
-                                      "expiresAt": "2026-12-31T12:00:00Z"
-                                    }
-                                    """))),
-        @ApiResponse(
-                responseCode = "400",
-                description = "Invalid state, expired authorization or provider cancellation"),
-        @ApiResponse(responseCode = "502", description = "The provider token exchange failed")
-    })
+    @ApiResponse(responseCode = "200", description = "Service authorized")
+    @ApiResponse(responseCode = "400", description = "Invalid state, expired authorization or provider cancellation")
+    @ApiResponse(responseCode = "502", description = "The provider token exchange failed")
     public ResponseEntity<ConnectionResponse> callback(
             @PathVariable String service,
             @RequestParam(required = false) String code,
@@ -215,11 +130,7 @@ public class ConnectionsController {
                 """,
             tags = "Connections",
             security = @SecurityRequirement(name = "bearerAuth"))
-    @ApiResponses({
-        @ApiResponse(responseCode = "204", description = "Connection removed, or was not present"),
-        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked AREA access token"),
-        @ApiResponse(responseCode = "403", description = "The account is disabled")
-    })
+    @ApiResponse(responseCode = "204", description = "Connection removed, or was not present")
     public ResponseEntity<Void> disconnect(
             @PathVariable String service,
             @RequestHeader(name = "Authorization", required = false) String authorization) {

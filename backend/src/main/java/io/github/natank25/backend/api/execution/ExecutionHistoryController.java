@@ -8,10 +8,8 @@ import io.github.natank25.backend.execution.ExecutionDetail;
 import io.github.natank25.backend.execution.ExecutionHistory;
 import io.github.natank25.backend.execution.ExecutionSummary;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
-import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import java.util.List;
 import java.util.UUID;
@@ -45,21 +43,10 @@ public class ExecutionHistoryController {
             description = "Returns runs of a workflow owned by the authenticated account, newest first.",
             tags = "Execution history",
             security = @SecurityRequirement(name = "bearerAuth"))
-    @ApiResponses({
-        @ApiResponse(
-                responseCode = "200",
-                description = "Workflow runs",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                schema = @Schema(implementation = ExecutionListResponse.class))),
-        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked access token"),
-        @ApiResponse(responseCode = "403", description = "The account is disabled"),
-        @ApiResponse(
-                responseCode = "404",
-                description = "Workflow not found or does not belong to the authenticated account",
-                content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE))
-    })
+    @ApiResponse(responseCode = "200", description = "Workflow runs")
+    @ApiResponse(
+            responseCode = "404",
+            description = "Workflow not found or does not belong to the authenticated account")
     public ResponseEntity<ExecutionListResponse> listForWorkflow(
             @PathVariable UUID workflowId,
             @RequestHeader(name = "Authorization", required = false) String authorization) {
@@ -74,21 +61,10 @@ public class ExecutionHistoryController {
             description = "Returns an execution's status, errors, and recorded step inputs and results.",
             tags = "Execution history",
             security = @SecurityRequirement(name = "bearerAuth"))
-    @ApiResponses({
-        @ApiResponse(
-                responseCode = "200",
-                description = "Execution detail and step results",
-                content =
-                        @Content(
-                                mediaType = MediaType.APPLICATION_JSON_VALUE,
-                                schema = @Schema(implementation = ExecutionDetail.class))),
-        @ApiResponse(responseCode = "401", description = "Missing, invalid, expired or revoked access token"),
-        @ApiResponse(responseCode = "403", description = "The account is disabled"),
-        @ApiResponse(
-                responseCode = "404",
-                description = "Execution not found or does not belong to the authenticated account",
-                content = @Content(mediaType = MediaType.APPLICATION_PROBLEM_JSON_VALUE))
-    })
+    @ApiResponse(responseCode = "200", description = "Execution detail and step results")
+    @ApiResponse(
+            responseCode = "404",
+            description = "Execution not found or does not belong to the authenticated account")
     public ResponseEntity<ExecutionDetail> get(
             @PathVariable UUID executionId,
             @RequestHeader(name = "Authorization", required = false) String authorization) {

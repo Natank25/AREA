@@ -145,21 +145,41 @@ class ApiRuntimeIntegrationTests {
                 .contains("empty array", "never returned");
         assertThat(docs.at("/paths/~1api~1v1~1auth~1register/post/description").asString())
                 .contains("immediately activates", "72 UTF-8 bytes");
-        assertThat(docs.at("/paths/~1api~1v1~1auth~1register/post/requestBody/content/application~1json/examples/New"
-                                + " account/value/username")
+        assertThat(docs.at("/paths/~1api~1v1~1auth~1register/post/requestBody/content/application~1json/schema/$ref")
+                        .asString())
+                .isEqualTo("#/components/schemas/CredentialsRequest");
+        assertThat(docs.at("/components/schemas/CredentialsRequest/properties/username/example")
                         .asString())
                 .isEqualTo("alex_dev");
         assertThat(docs.at("/components/schemas/CredentialsRequest/properties/username/minLength")
                         .asInt())
                 .isEqualTo(3);
-        assertThat(docs.at(
-                                "/paths/~1api~1v1~1auth~1login/post/responses/200/content/application~1json/examples/Authenticated"
-                                        + " session")
-                        .isMissingNode())
-                .isFalse();
-        assertThat(registerResponses.at("/400").toString()).contains("Request validation failed");
-        assertThat(registerResponses.at("/409").toString()).contains("Username is already taken");
-        assertThat(loginResponses.at("/401").toString()).contains("Invalid username or password");
+        assertThat(loginResponses
+                        .at("/200/content/application~1json/schema/$ref")
+                        .asString())
+                .isEqualTo("#/components/schemas/LoginResponse");
+        assertThat(registerResponses
+                        .at("/400/content/application~1problem+json/example")
+                        .toString())
+                .isEqualTo("{\"title\":\"Bad Request\",\"status\":400,\"detail\":\"Invalid request\"}");
+        assertThat(registerResponses
+                        .at("/400/content/application~1problem+json/schema/$ref")
+                        .asString())
+                .isEqualTo("#/components/schemas/ValidationProblemDetail");
+        assertThat(registerResponses.at("/409/description").asString()).contains("already exists");
+        assertThat(registerResponses
+                        .at("/409/content/application~1problem+json/schema/$ref")
+                        .asString())
+                .isEqualTo("#/components/schemas/ProblemDetail");
+        assertThat(registerResponses
+                        .at("/409/content/application~1problem+json/example/status")
+                        .asInt())
+                .isEqualTo(409);
+        assertThat(registerResponses.has("401")).isFalse();
+        assertThat(loginResponses
+                        .at("/401/content/application~1problem+json/schema/$ref")
+                        .asString())
+                .isEqualTo("#/components/schemas/ProblemDetail");
         assertThat(catalogResponses
                         .at("/500/content/application~1problem+json/example/status")
                         .asInt())
@@ -189,9 +209,12 @@ class ApiRuntimeIntegrationTests {
         assertThat(createWorkflow.at("/security/0/bearerAuth").isArray()).isTrue();
         assertThat(createWorkflow.at("/responses/201").isMissingNode()).isFalse();
         assertThat(createWorkflow
-                        .at("/requestBody/content/application~1json/examples/Manual notification/value/nodes")
-                        .isArray())
-                .isTrue();
+                        .at("/requestBody/content/application~1json/schema/$ref")
+                        .asString())
+                .isEqualTo("#/components/schemas/CreateWorkflowRequest");
+        assertThat(docs.at("/components/schemas/WorkflowNodeRequest/properties/typeKey/example")
+                        .asString())
+                .isEqualTo("area.manual");
         assertThat(workflowsResponses.has("200")).isTrue();
         assertThat(getWorkflow.at("/security/0/bearerAuth").isArray()).isTrue();
         assertThat(updateWorkflow.at("/responses/200").isMissingNode()).isFalse();
@@ -245,6 +268,42 @@ class ApiRuntimeIntegrationTests {
         assertThat(loginResponses.has("200")).isTrue();
         assertThat(logoutResponses.has("204")).isTrue();
         assertThat(logoutResponses.has("401")).isTrue();
+
+        // Error responses use the shared problem schema, never the endpoint's success schema.
+        assertThat(adminUsers
+                        .at("/responses/401/content/application~1problem+json/schema/$ref")
+                        .asString())
+                .isEqualTo("#/components/schemas/ProblemDetail");
+        assertThat(adminUsers.at("/responses/403/description").asString())
+                .isEqualTo("Administrator privileges are required");
+        assertThat(adminUsers.at("/responses/403/content/application~1json").isMissingNode())
+                .isTrue();
+        assertThat(enableWorkflow
+                        .at("/responses/409/content/application~1problem+json/schema/$ref")
+                        .asString())
+                .isEqualTo("#/components/schemas/ProblemDetail");
+        assertThat(enableWorkflow.at("/responses/403/description").asString()).isEqualTo("The account is disabled");
+        assertThat(meResponses.has("400")).isFalse();
+        assertThat(logoutResponses.has("403")).isFalse();
+        // Admin and auth both define a UserResponse record; each must keep its own schema.
+        assertThat(adminUser
+                        .at("/responses/200/content/application~1json/schema/$ref")
+                        .asString())
+                .isEqualTo("#/components/schemas/AdminUserResponse");
+        assertThat(docs.at("/components/schemas/AdminUserResponse/properties/admin")
+                        .isMissingNode())
+                .isFalse();
+        assertThat(docs.at("/components/schemas/UserResponse/properties/admin").isMissingNode())
+                .isTrue();
+        assertThat(oidcCallback
+                        .at("/responses/403/content/application~1problem+json/schema/$ref")
+                        .asString())
+                .isEqualTo("#/components/schemas/ProblemDetail");
+        // Health reports its own status body when unavailable.
+        assertThat(healthResponses
+                        .at("/503/content/application~1json/schema/$ref")
+                        .asString())
+                .isEqualTo("#/components/schemas/HealthResponse");
     }
 
     @Test
