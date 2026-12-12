@@ -1,5 +1,6 @@
 package io.github.natank25.backend.api.system;
 
+import io.github.natank25.backend.api.config.ApiRoutes;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -14,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping("/api/v1")
+@RequestMapping(ApiRoutes.V1)
 @Profile("api")
 public class OpenApiController {
 

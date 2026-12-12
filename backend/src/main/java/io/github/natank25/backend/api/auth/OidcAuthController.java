@@ -16,7 +16,6 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.client.registration.ClientRegistrationRepository;
@@ -24,11 +23,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.util.UriComponentsBuilder;
 
 @RestController
+@RequestMapping(ApiRoutes.OIDC)
 @Profile("api")
 public class OidcAuthController {
 
@@ -52,7 +53,7 @@ public class OidcAuthController {
         this.authService = authService;
     }
 
-    @GetMapping(ApiRoutes.OIDC_LOGIN)
+    @GetMapping("/{provider}/login")
     @Operation(summary = "Start OIDC sign-in", description = """
         Redirects the browser to the configured identity provider's authorization flow.
         The provider must be configured on the server. Spring Security generates and
@@ -103,15 +104,12 @@ public class OidcAuthController {
     @ApiResponse(
             responseCode = "401",
             description = "The sign-in failed and was not started from a client to send the user back to")
-    @GetMapping(ApiRoutes.OIDC_CALLBACK)
+    @GetMapping(ApiRoutes.OIDC_CALLBACK_PATH)
     public ResponseEntity<Void> callbackHandledBySecurityFilter() {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
     }
 
-    @PostMapping(
-            value = ApiRoutes.OIDC_EXCHANGE,
-            consumes = MediaType.APPLICATION_JSON_VALUE,
-            produces = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping("/exchange")
     @Operation(summary = "Exchange an OIDC sign-in code for a session", description = """
         Exchanges the one-time `code` returned to the client after an OIDC sign-in for a
         30-day Bearer session. A code expires after 60 seconds and can be used only once.

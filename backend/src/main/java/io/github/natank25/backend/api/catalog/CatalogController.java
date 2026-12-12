@@ -7,11 +7,12 @@ import io.github.natank25.backend.catalog.CatalogServiceRepository;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequestMapping(ApiRoutes.V1 + "/catalog")
 @Profile("api")
 public class CatalogController {
 
@@ -24,7 +25,7 @@ public class CatalogController {
         this.catalogDefinitionRegistry = catalogDefinitionRegistry;
     }
 
-    @GetMapping(value = ApiRoutes.CATALOG, produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping
     @Operation(summary = "List available workflow capabilities", description = """
         Returns enabled services and their configured actions and reactions, plus the
         built-in condition and loop definitions. Services disabled by an administrator

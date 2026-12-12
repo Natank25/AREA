@@ -14,13 +14,14 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequestMapping(ApiRoutes.V1)
 @Profile("api")
 public class ExecutionHistoryController {
 
@@ -30,7 +31,7 @@ public class ExecutionHistoryController {
         this.executionHistory = executionHistory;
     }
 
-    @GetMapping(value = ApiRoutes.WORKFLOW_EXECUTIONS, produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping("/workflows/{workflowId}/executions")
     @Operation(
             summary = "List a workflow's executions",
             description = "Returns runs of a workflow owned by the authenticated account, newest first.",
@@ -46,7 +47,7 @@ public class ExecutionHistoryController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new ExecutionListResponse(executions));
     }
 
-    @GetMapping(value = ApiRoutes.EXECUTION, produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping("/executions/{executionId}")
     @Operation(
             summary = "Read an execution",
             description = "Returns an execution's status, errors, and recorded step inputs and results.",

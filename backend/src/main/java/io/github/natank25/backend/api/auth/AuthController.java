@@ -17,14 +17,15 @@ import java.util.UUID;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequestMapping(ApiRoutes.V1)
 @Profile("api")
 public class AuthController {
 
@@ -34,10 +35,7 @@ public class AuthController {
         this.authService = authService;
     }
 
-    @PostMapping(
-            value = ApiRoutes.AUTH_REGISTER,
-            consumes = MediaType.APPLICATION_JSON_VALUE,
-            produces = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping("/auth/register")
     @Operation(summary = "Create a local account", description = """
         Creates and immediately activates an account. Usernames are case-insensitive,
         3–32 characters, and may contain letters, digits, `.`, `_` or `-`.
@@ -51,10 +49,7 @@ public class AuthController {
         return ResponseEntity.status(HttpStatus.CREATED).body(UserResponse.from(user));
     }
 
-    @PostMapping(
-            value = ApiRoutes.AUTH_LOGIN,
-            consumes = MediaType.APPLICATION_JSON_VALUE,
-            produces = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping("/auth/login")
     @Operation(summary = "Sign in with a username and password", description = """
         Verifies a local account and creates a 30-day session.
         The opaque access token is returned once; only its SHA-256 hash is stored.
@@ -73,7 +68,7 @@ public class AuthController {
                 .body(body);
     }
 
-    @GetMapping(value = ApiRoutes.ME, produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping("/me")
     @Operation(
             summary = "Get the current account",
             description = """
@@ -91,7 +86,7 @@ public class AuthController {
                 .body(UserResponse.from(user));
     }
 
-    @PostMapping(ApiRoutes.AUTH_LOGOUT)
+    @PostMapping("/auth/logout")
     @Operation(
             summary = "Sign out and revoke the current session",
             description = """

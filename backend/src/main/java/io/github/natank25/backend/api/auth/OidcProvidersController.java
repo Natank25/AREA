@@ -6,11 +6,12 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import java.util.Comparator;
 import org.springframework.context.annotation.Profile;
-import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequestMapping(ApiRoutes.V1 + "/oidc")
 @Profile("api")
 public class OidcProvidersController {
 
@@ -20,7 +21,7 @@ public class OidcProvidersController {
         this.properties = properties;
     }
 
-    @GetMapping(value = ApiRoutes.OIDC_PROVIDERS, produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping("/providers")
     @Operation(summary = "List configured OIDC providers", description = """
         Returns public identifiers and display names for identity providers configured
         by the server. Returns an empty array when no providers are configured.

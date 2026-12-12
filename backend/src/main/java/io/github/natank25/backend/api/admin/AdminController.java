@@ -22,16 +22,17 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequestMapping(ApiRoutes.V1 + "/admin")
 @Profile("api")
 public class AdminController {
 
@@ -43,7 +44,7 @@ public class AdminController {
         this.adminService = adminService;
     }
 
-    @GetMapping(value = ApiRoutes.ADMIN_USERS, produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping("/users")
     @Operation(
             summary = "List users",
             description = """
@@ -62,10 +63,7 @@ public class AdminController {
                         adminService.users().stream().map(UserResponse::from).toList()));
     }
 
-    @PatchMapping(
-            value = ApiRoutes.ADMIN_USER,
-            consumes = MediaType.APPLICATION_JSON_VALUE,
-            produces = MediaType.APPLICATION_JSON_VALUE)
+    @PatchMapping("/users/{userId}")
     @Operation(
             summary = "Disable or re-enable a user",
             description = "Changes account availability. Only the disabled state is returned or audited.",
@@ -81,7 +79,7 @@ public class AdminController {
                 .body(UserResponse.from(adminService.setUserDisabled(actor.getId(), userId, request.disabled())));
     }
 
-    @GetMapping(value = ApiRoutes.ADMIN_SERVICES, produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping("/services")
     @Operation(
             summary = "List configured services",
             description =
@@ -99,10 +97,7 @@ public class AdminController {
                         .toList()));
     }
 
-    @PatchMapping(
-            value = ApiRoutes.ADMIN_SERVICE,
-            consumes = MediaType.APPLICATION_JSON_VALUE,
-            produces = MediaType.APPLICATION_JSON_VALUE)
+    @PatchMapping("/services/{serviceId}")
     @Operation(
             summary = "Disable or re-enable a service",
             description = "Changes service availability for workflow activation and event processing.",
@@ -119,7 +114,7 @@ public class AdminController {
                         adminService.setServiceDisabled(actor.getId(), serviceId, request.disabled())));
     }
 
-    @GetMapping(value = ApiRoutes.ADMIN_AUDIT_EVENTS, produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping("/audit-events")
     @Operation(
             summary = "List administrative audit events",
             description =

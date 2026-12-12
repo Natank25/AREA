@@ -27,7 +27,6 @@ import java.util.UUID;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,9 +34,11 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequestMapping(ApiRoutes.V1 + "/workflows")
 @Profile("api")
 public class WorkflowsController {
 
@@ -54,10 +55,7 @@ public class WorkflowsController {
         this.manualTrigger = manualTrigger;
     }
 
-    @PostMapping(
-            value = ApiRoutes.WORKFLOWS,
-            consumes = MediaType.APPLICATION_JSON_VALUE,
-            produces = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping
     @Operation(
             summary = "Create a workflow",
             description = """
@@ -88,7 +86,7 @@ public class WorkflowsController {
                         workflow.getUpdatedAt()));
     }
 
-    @GetMapping(value = ApiRoutes.WORKFLOWS, produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping
     @Operation(
             summary = "List the current account's workflows",
             description = "Returns only workflows owned by the authenticated account, most recently updated first.",
@@ -102,7 +100,7 @@ public class WorkflowsController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new WorkflowListResponse(summaries));
     }
 
-    @GetMapping(value = ApiRoutes.WORKFLOW, produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping("/{workflowId}")
     @Operation(
             summary = "Read a workflow and its current definition",
             description = "Returns the requested workflow only when it belongs to the authenticated account.",
@@ -116,10 +114,7 @@ public class WorkflowsController {
                 .body(definition(workflowCreationService.read(user.getId(), workflowId)));
     }
 
-    @PutMapping(
-            value = ApiRoutes.WORKFLOW,
-            consumes = MediaType.APPLICATION_JSON_VALUE,
-            produces = MediaType.APPLICATION_JSON_VALUE)
+    @PutMapping("/{workflowId}")
     @Operation(
             summary = "Update a workflow",
             description = """
@@ -138,7 +133,7 @@ public class WorkflowsController {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(definition(updated));
     }
 
-    @DeleteMapping(ApiRoutes.WORKFLOW)
+    @DeleteMapping("/{workflowId}")
     @Operation(
             summary = "Delete a workflow",
             description = "Deletes a workflow owned by the authenticated account and its dependent data.",
@@ -151,7 +146,7 @@ public class WorkflowsController {
         return ResponseEntity.noContent().build();
     }
 
-    @PostMapping(value = ApiRoutes.WORKFLOW_ENABLE, produces = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping("/{workflowId}/enable")
     @Operation(
             summary = "Enable a workflow",
             description = """
@@ -170,7 +165,7 @@ public class WorkflowsController {
         return ResponseEntity.ok(state(workflow));
     }
 
-    @PostMapping(value = ApiRoutes.WORKFLOW_DISABLE, produces = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping("/{workflowId}/disable")
     @Operation(
             summary = "Disable a workflow",
             description = "Disables the owned workflow and pauses its timer subscription.",
@@ -183,10 +178,7 @@ public class WorkflowsController {
         return ResponseEntity.ok(state(workflow));
     }
 
-    @PostMapping(
-            value = ApiRoutes.WORKFLOW_VALIDATE,
-            consumes = MediaType.APPLICATION_JSON_VALUE,
-            produces = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping("/validate")
     @Operation(
             summary = "Validate a workflow draft",
             description = "Validates the draft's node graph without saving a workflow, version or nodes.",
@@ -199,7 +191,7 @@ public class WorkflowsController {
         return ResponseEntity.ok(new WorkflowValidationResponse(errors.isEmpty(), errors));
     }
 
-    @PostMapping(value = ApiRoutes.WORKFLOW_RUN, produces = MediaType.APPLICATION_JSON_VALUE)
+    @PostMapping("/{workflowId}/run")
     @Operation(
             summary = "Run a manual workflow",
             description = """

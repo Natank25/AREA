@@ -7,12 +7,13 @@ import org.springframework.boot.health.actuate.endpoint.HealthDescriptor;
 import org.springframework.boot.health.actuate.endpoint.HealthEndpoint;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@RequestMapping(ApiRoutes.V1)
 @Profile("api")
 public class HealthController {
 
@@ -22,7 +23,7 @@ public class HealthController {
         this.healthEndpoint = healthEndpoint;
     }
 
-    @GetMapping(value = ApiRoutes.HEALTH, produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping("/health")
     @Operation(summary = "Check API health", description = """
         Returns only the aggregate health status. Component names, database details and other
         diagnostic information are deliberately omitted from this public endpoint.
