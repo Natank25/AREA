@@ -2,9 +2,9 @@ package io.github.natank25.backend.api.admin;
 
 import io.github.natank25.backend.admin.AdminService;
 import io.github.natank25.backend.admin.AuditEvent;
+import io.github.natank25.backend.api.auth.CurrentUser;
 import io.github.natank25.backend.api.config.ApiRoutes;
 import io.github.natank25.backend.auth.AuthException;
-import io.github.natank25.backend.auth.AuthService;
 import io.github.natank25.backend.auth.User;
 import io.github.natank25.backend.catalog.CatalogService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -28,7 +28,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -36,14 +35,11 @@ import org.springframework.web.bind.annotation.RestController;
 @Profile("api")
 public class AdminController {
 
-    private static final String BEARER_PREFIX = "Bearer ";
     private static final int MAX_PAGE_SIZE = 100;
 
-    private final AuthService authService;
     private final AdminService adminService;
 
-    public AdminController(AuthService authService, AdminService adminService) {
-        this.authService = authService;
+    public AdminController(AdminService adminService) {
         this.adminService = adminService;
     }
 
@@ -58,9 +54,8 @@ public class AdminController {
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponse(responseCode = "200", description = "Account metadata")
     @ApiResponse(responseCode = "403", description = "Administrator privileges are required")
-    public ResponseEntity<UsersResponse> users(
-            @RequestHeader(name = "Authorization", required = false) String authorization) {
-        requireAdministrator(authorization);
+    public ResponseEntity<UsersResponse> users(@CurrentUser User user) {
+        requireAdministrator(user);
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(new UsersResponse(
@@ -80,10 +75,8 @@ public class AdminController {
     @ApiResponse(responseCode = "403", description = "Administrator privileges are required")
     @ApiResponse(responseCode = "404", description = "User not found")
     public ResponseEntity<UserResponse> setUserDisabled(
-            @PathVariable UUID userId,
-            @Valid @RequestBody DisabledRequest request,
-            @RequestHeader(name = "Authorization", required = false) String authorization) {
-        User actor = requireAdministrator(authorization);
+            @PathVariable UUID userId, @Valid @RequestBody DisabledRequest request, @CurrentUser User user) {
+        User actor = requireAdministrator(user);
         return ResponseEntity.ok()
                 .body(UserResponse.from(adminService.setUserDisabled(actor.getId(), userId, request.disabled())));
     }
@@ -97,9 +90,8 @@ public class AdminController {
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponse(responseCode = "200", description = "Configured service status")
     @ApiResponse(responseCode = "403", description = "Administrator privileges are required")
-    public ResponseEntity<ServicesResponse> services(
-            @RequestHeader(name = "Authorization", required = false) String authorization) {
-        requireAdministrator(authorization);
+    public ResponseEntity<ServicesResponse> services(@CurrentUser User user) {
+        requireAdministrator(user);
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(new ServicesResponse(adminService.services().stream()
@@ -120,10 +112,8 @@ public class AdminController {
     @ApiResponse(responseCode = "403", description = "Administrator privileges are required")
     @ApiResponse(responseCode = "404", description = "Service not found")
     public ResponseEntity<ServiceResponse> setServiceDisabled(
-            @PathVariable String serviceId,
-            @Valid @RequestBody DisabledRequest request,
-            @RequestHeader(name = "Authorization", required = false) String authorization) {
-        User actor = requireAdministrator(authorization);
+            @PathVariable String serviceId, @Valid @RequestBody DisabledRequest request, @CurrentUser User user) {
+        User actor = requireAdministrator(user);
         return ResponseEntity.ok()
                 .body(ServiceResponse.from(
                         adminService.setServiceDisabled(actor.getId(), serviceId, request.disabled())));
@@ -141,8 +131,8 @@ public class AdminController {
     public ResponseEntity<AuditEventsResponse> auditEvents(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size,
-            @RequestHeader(name = "Authorization", required = false) String authorization) {
-        requireAdministrator(authorization);
+            @CurrentUser User user) {
+        requireAdministrator(user);
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
             throw new AuthException(
                     HttpStatus.BAD_REQUEST, "page must be non-negative and size must be between 1 and 100");
@@ -160,21 +150,11 @@ public class AdminController {
                         events.getTotalPages()));
     }
 
-    private User requireAdministrator(String authorization) {
-        User user = authService.currentUser(bearerToken(authorization));
+    private static User requireAdministrator(User user) {
         if (!user.isAdmin()) {
             throw new AuthException(HttpStatus.FORBIDDEN, "Administrator privileges are required");
         }
         return user;
-    }
-
-    private static String bearerToken(String authorization) {
-        if (authorization == null
-                || !authorization.startsWith(BEARER_PREFIX)
-                || authorization.length() == BEARER_PREFIX.length()) {
-            throw new AuthException(HttpStatus.UNAUTHORIZED, "A valid Bearer token is required");
-        }
-        return authorization.substring(BEARER_PREFIX.length());
     }
 
     @Schema(description = "User account information safe for administrative inspection")

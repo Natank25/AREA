@@ -10,7 +10,6 @@ import io.swagger.v3.oas.models.media.MediaType;
 import io.swagger.v3.oas.models.media.ObjectSchema;
 import io.swagger.v3.oas.models.media.Schema;
 import io.swagger.v3.oas.models.media.StringSchema;
-import io.swagger.v3.oas.models.parameters.Parameter;
 import io.swagger.v3.oas.models.responses.ApiResponse;
 import io.swagger.v3.oas.models.responses.ApiResponses;
 import io.swagger.v3.oas.models.security.SecurityScheme;
@@ -28,7 +27,6 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.AnnotatedElementUtils;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.method.HandlerMethod;
 
@@ -119,12 +117,7 @@ class ApiOpenApiConfiguration {
     private static boolean acceptsInput(Operation operation) {
         return operation.getRequestBody() != null
                 || (operation.getParameters() != null
-                        && operation.getParameters().stream().anyMatch(parameter -> !isAuthorizationHeader(parameter)));
-    }
-
-    /** A malformed Authorization header is reported as 401, not as a validation error. */
-    private static boolean isAuthorizationHeader(Parameter parameter) {
-        return "header".equals(parameter.getIn()) && HttpHeaders.AUTHORIZATION.equalsIgnoreCase(parameter.getName());
+                        && !operation.getParameters().isEmpty());
     }
 
     private static boolean requiresBearerAuth(Operation operation) {

@@ -2,7 +2,6 @@ package io.github.natank25.backend.api.auth;
 
 import io.github.natank25.backend.api.config.ApiRoutes;
 import io.github.natank25.backend.api.config.OmitDefaultApiResponses;
-import io.github.natank25.backend.auth.AuthException;
 import io.github.natank25.backend.auth.AuthService;
 import io.github.natank25.backend.auth.User;
 import io.swagger.v3.oas.annotations.Operation;
@@ -23,14 +22,11 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @Profile("api")
 public class AuthController {
-
-    private static final String BEARER_PREFIX = "Bearer ";
 
     private final AuthService authService;
 
@@ -90,14 +86,7 @@ public class AuthController {
             tags = "Authentication",
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponse(responseCode = "200", description = "Current account")
-    public ResponseEntity<UserResponse> me(
-            @RequestHeader(name = "Authorization", required = false) String authorization) {
-        if (authorization == null
-                || !authorization.startsWith(BEARER_PREFIX)
-                || authorization.length() == BEARER_PREFIX.length()) {
-            throw new AuthException(HttpStatus.UNAUTHORIZED, "A valid ****** is required");
-        }
-        User user = authService.currentUser(authorization.substring(BEARER_PREFIX.length()));
+    public ResponseEntity<UserResponse> me(@CurrentUser User user) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .header("Pragma", "no-cache")
@@ -116,13 +105,8 @@ public class AuthController {
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponse(responseCode = "204", description = "Session revoked")
     @OmitDefaultApiResponses("403")
-    public ResponseEntity<Void> logout(@RequestHeader(name = "Authorization", required = false) String authorization) {
-        if (authorization == null
-                || !authorization.startsWith(BEARER_PREFIX)
-                || authorization.length() == BEARER_PREFIX.length()) {
-            throw new AuthException(HttpStatus.UNAUTHORIZED, "A valid Bearer token is required");
-        }
-        authService.logout(authorization.substring(BEARER_PREFIX.length()));
+    public ResponseEntity<Void> logout(@BearerToken String token) {
+        authService.logout(token);
         return ResponseEntity.noContent().build();
     }
 

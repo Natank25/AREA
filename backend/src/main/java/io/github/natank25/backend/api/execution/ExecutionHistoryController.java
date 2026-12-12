@@ -1,8 +1,7 @@
 package io.github.natank25.backend.api.execution;
 
+import io.github.natank25.backend.api.auth.CurrentUser;
 import io.github.natank25.backend.api.config.ApiRoutes;
-import io.github.natank25.backend.auth.AuthException;
-import io.github.natank25.backend.auth.AuthService;
 import io.github.natank25.backend.auth.User;
 import io.github.natank25.backend.execution.ExecutionDetail;
 import io.github.natank25.backend.execution.ExecutionHistory;
@@ -15,25 +14,19 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.CacheControl;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @Profile("api")
 public class ExecutionHistoryController {
 
-    private static final String BEARER_PREFIX = "Bearer ";
-
-    private final AuthService authService;
     private final ExecutionHistory executionHistory;
 
-    public ExecutionHistoryController(AuthService authService, ExecutionHistory executionHistory) {
-        this.authService = authService;
+    public ExecutionHistoryController(ExecutionHistory executionHistory) {
         this.executionHistory = executionHistory;
     }
 
@@ -48,9 +41,7 @@ public class ExecutionHistoryController {
             responseCode = "404",
             description = "Workflow not found or does not belong to the authenticated account")
     public ResponseEntity<ExecutionListResponse> listForWorkflow(
-            @PathVariable UUID workflowId,
-            @RequestHeader(name = "Authorization", required = false) String authorization) {
-        User user = authService.currentUser(bearerToken(authorization));
+            @PathVariable UUID workflowId, @CurrentUser User user) {
         List<ExecutionSummary> executions = executionHistory.listForWorkflow(user.getId(), workflowId);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new ExecutionListResponse(executions));
     }
@@ -65,22 +56,10 @@ public class ExecutionHistoryController {
     @ApiResponse(
             responseCode = "404",
             description = "Execution not found or does not belong to the authenticated account")
-    public ResponseEntity<ExecutionDetail> get(
-            @PathVariable UUID executionId,
-            @RequestHeader(name = "Authorization", required = false) String authorization) {
-        User user = authService.currentUser(bearerToken(authorization));
+    public ResponseEntity<ExecutionDetail> get(@PathVariable UUID executionId, @CurrentUser User user) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(executionHistory.get(user.getId(), executionId));
-    }
-
-    private static String bearerToken(String authorization) {
-        if (authorization == null
-                || !authorization.startsWith(BEARER_PREFIX)
-                || authorization.length() == BEARER_PREFIX.length()) {
-            throw new AuthException(HttpStatus.UNAUTHORIZED, "A valid Bearer token is required");
-        }
-        return authorization.substring(BEARER_PREFIX.length());
     }
 
     @Schema(description = "Runs of a workflow, newest first")

@@ -1,8 +1,7 @@
 package io.github.natank25.backend.api.workflow;
 
+import io.github.natank25.backend.api.auth.CurrentUser;
 import io.github.natank25.backend.api.config.ApiRoutes;
-import io.github.natank25.backend.auth.AuthException;
-import io.github.natank25.backend.auth.AuthService;
 import io.github.natank25.backend.auth.User;
 import io.github.natank25.backend.hooks.ManualTrigger;
 import io.github.natank25.backend.workflow.NodeKind;
@@ -36,26 +35,20 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @Profile("api")
 public class WorkflowsController {
 
-    private static final String BEARER_PREFIX = "Bearer ";
-
-    private final AuthService authService;
     private final WorkflowCreationService workflowCreationService;
     private final WorkflowActivationService workflowActivationService;
     private final ManualTrigger manualTrigger;
 
     public WorkflowsController(
-            AuthService authService,
             WorkflowCreationService workflowCreationService,
             WorkflowActivationService workflowActivationService,
             ManualTrigger manualTrigger) {
-        this.authService = authService;
         this.workflowCreationService = workflowCreationService;
         this.workflowActivationService = workflowActivationService;
         this.manualTrigger = manualTrigger;
@@ -78,9 +71,7 @@ public class WorkflowsController {
     @ApiResponse(responseCode = "201", description = "Workflow and its first version created")
     @ApiResponse(responseCode = "400", description = "Invalid request or workflow structure")
     public ResponseEntity<WorkflowCreatedResponse> create(
-            @Valid @RequestBody CreateWorkflowRequest request,
-            @RequestHeader(name = "Authorization", required = false) String authorization) {
-        User user = authService.currentUser(bearerToken(authorization));
+            @Valid @RequestBody CreateWorkflowRequest request, @CurrentUser User user) {
         Workflow workflow =
                 workflowCreationService.create(user.getId(), request.name(), nodeDefinitions(request.nodes()));
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -101,9 +92,7 @@ public class WorkflowsController {
             tags = "Workflows",
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponse(responseCode = "200", description = "Workflows belonging to the current account")
-    public ResponseEntity<WorkflowListResponse> list(
-            @RequestHeader(name = "Authorization", required = false) String authorization) {
-        User user = authService.currentUser(bearerToken(authorization));
+    public ResponseEntity<WorkflowListResponse> list(@CurrentUser User user) {
         List<WorkflowSummaryResponse> summaries = workflowCreationService.list(user.getId()).stream()
                 .map(WorkflowsController::summary)
                 .toList();
@@ -118,10 +107,7 @@ public class WorkflowsController {
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponse(responseCode = "200", description = "Workflow and current immutable version")
     @ApiResponse(responseCode = "404", description = "Workflow not found")
-    public ResponseEntity<WorkflowDefinitionResponse> get(
-            @PathVariable UUID workflowId,
-            @RequestHeader(name = "Authorization", required = false) String authorization) {
-        User user = authService.currentUser(bearerToken(authorization));
+    public ResponseEntity<WorkflowDefinitionResponse> get(@PathVariable UUID workflowId, @CurrentUser User user) {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(definition(workflowCreationService.read(user.getId(), workflowId)));
@@ -143,10 +129,7 @@ public class WorkflowsController {
     @ApiResponse(responseCode = "400", description = "Invalid request or workflow structure")
     @ApiResponse(responseCode = "404", description = "Workflow not found")
     public ResponseEntity<WorkflowDefinitionResponse> update(
-            @PathVariable UUID workflowId,
-            @Valid @RequestBody CreateWorkflowRequest request,
-            @RequestHeader(name = "Authorization", required = false) String authorization) {
-        User user = authService.currentUser(bearerToken(authorization));
+            @PathVariable UUID workflowId, @Valid @RequestBody CreateWorkflowRequest request, @CurrentUser User user) {
         WorkflowDefinition updated = workflowCreationService.update(
                 user.getId(), workflowId, request.name(), nodeDefinitions(request.nodes()));
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(definition(updated));
@@ -160,10 +143,7 @@ public class WorkflowsController {
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponse(responseCode = "204", description = "Workflow deleted")
     @ApiResponse(responseCode = "404", description = "Workflow not found")
-    public ResponseEntity<Void> delete(
-            @PathVariable UUID workflowId,
-            @RequestHeader(name = "Authorization", required = false) String authorization) {
-        User user = authService.currentUser(bearerToken(authorization));
+    public ResponseEntity<Void> delete(@PathVariable UUID workflowId, @CurrentUser User user) {
         workflowCreationService.delete(user.getId(), workflowId);
         return ResponseEntity.noContent().build();
     }
@@ -182,10 +162,7 @@ public class WorkflowsController {
     @ApiResponse(responseCode = "400", description = "Invalid trigger configuration")
     @ApiResponse(responseCode = "404", description = "Workflow not found")
     @ApiResponse(responseCode = "409", description = "Workflow cannot be enabled")
-    public ResponseEntity<WorkflowStateResponse> enable(
-            @PathVariable UUID workflowId,
-            @RequestHeader(name = "Authorization", required = false) String authorization) {
-        User user = authService.currentUser(bearerToken(authorization));
+    public ResponseEntity<WorkflowStateResponse> enable(@PathVariable UUID workflowId, @CurrentUser User user) {
         Workflow workflow = workflowActivationService.enable(user.getId(), workflowId);
         return ResponseEntity.ok(state(workflow));
     }
@@ -198,10 +175,7 @@ public class WorkflowsController {
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponse(responseCode = "200", description = "Workflow disabled")
     @ApiResponse(responseCode = "404", description = "Workflow not found")
-    public ResponseEntity<WorkflowStateResponse> disable(
-            @PathVariable UUID workflowId,
-            @RequestHeader(name = "Authorization", required = false) String authorization) {
-        User user = authService.currentUser(bearerToken(authorization));
+    public ResponseEntity<WorkflowStateResponse> disable(@PathVariable UUID workflowId, @CurrentUser User user) {
         Workflow workflow = workflowActivationService.disable(user.getId(), workflowId);
         return ResponseEntity.ok(state(workflow));
     }
@@ -217,9 +191,7 @@ public class WorkflowsController {
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponse(responseCode = "200", description = "Draft validation result")
     public ResponseEntity<WorkflowValidationResponse> validate(
-            @Valid @RequestBody ValidateWorkflowRequest request,
-            @RequestHeader(name = "Authorization", required = false) String authorization) {
-        authService.currentUser(bearerToken(authorization));
+            @Valid @RequestBody ValidateWorkflowRequest request, @CurrentUser User user) {
         List<String> errors = workflowCreationService.validate(nodeDefinitions(request.nodes()));
         return ResponseEntity.ok(new WorkflowValidationResponse(errors.isEmpty(), errors));
     }
@@ -239,8 +211,7 @@ public class WorkflowsController {
     public ResponseEntity<WorkflowTriggerResponse> trigger(
             @PathVariable UUID workflowId,
             @RequestBody(required = false) Map<String, Object> input,
-            @RequestHeader(name = "Authorization", required = false) String authorization) {
-        User user = authService.currentUser(bearerToken(authorization));
+            @CurrentUser User user) {
         UUID executionId = manualTrigger.fire(user.getId(), workflowId, input == null ? Map.of() : input);
         return ResponseEntity.accepted().body(new WorkflowTriggerResponse(executionId));
     }
@@ -298,15 +269,6 @@ public class WorkflowsController {
                 node.nextNodeKey(),
                 node.trueNodeKey(),
                 node.falseNodeKey());
-    }
-
-    private static String bearerToken(String authorization) {
-        if (authorization == null
-                || !authorization.startsWith(BEARER_PREFIX)
-                || authorization.length() == BEARER_PREFIX.length()) {
-            throw new AuthException(HttpStatus.UNAUTHORIZED, "A valid Bearer token is required");
-        }
-        return authorization.substring(BEARER_PREFIX.length());
     }
 
     @Schema(description = "Name and complete definition of a new workflow")

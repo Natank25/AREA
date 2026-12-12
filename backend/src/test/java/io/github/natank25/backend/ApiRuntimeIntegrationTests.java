@@ -284,6 +284,9 @@ class ApiRuntimeIntegrationTests {
                 .isEqualTo("#/components/schemas/ProblemDetail");
         assertThat(enableWorkflow.at("/responses/403/description").asString()).isEqualTo("The account is disabled");
         assertThat(meResponses.has("400")).isFalse();
+        // The bearer token is documented by the bearerAuth security scheme, not as a header parameter.
+        assertThat(docs.at("/paths/~1api~1v1~1me/get/parameters").isMissingNode())
+                .isTrue();
         assertThat(logoutResponses.has("403")).isFalse();
         // Admin and auth both define a UserResponse record; each must keep its own schema.
         assertThat(adminUser
@@ -1104,6 +1107,11 @@ class ApiRuntimeIntegrationTests {
                 HttpRequest.newBuilder(apiUri.resolve("/api/v1/me")).GET().build(),
                 HttpResponse.BodyHandlers.ofString());
         assertThat(unauthenticatedMe.statusCode()).isEqualTo(401);
+        assertThat(JsonMapper.shared()
+                        .readTree(unauthenticatedMe.body())
+                        .get("detail")
+                        .asString())
+                .isEqualTo("A valid Bearer token is required");
 
         HttpResponse<String> unauthenticatedLogout = httpClient.send(
                 HttpRequest.newBuilder(apiUri.resolve("/api/v1/auth/logout"))
@@ -1111,6 +1119,11 @@ class ApiRuntimeIntegrationTests {
                         .build(),
                 HttpResponse.BodyHandlers.ofString());
         assertThat(unauthenticatedLogout.statusCode()).isEqualTo(401);
+        assertThat(JsonMapper.shared()
+                        .readTree(unauthenticatedLogout.body())
+                        .get("detail")
+                        .asString())
+                .isEqualTo("A valid Bearer token is required");
 
         HttpResponse<String> logout = httpClient.send(
                 HttpRequest.newBuilder(apiUri.resolve("/api/v1/auth/logout"))

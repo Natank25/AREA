@@ -1,8 +1,7 @@
 package io.github.natank25.backend.api.connections;
 
+import io.github.natank25.backend.api.auth.CurrentUser;
 import io.github.natank25.backend.api.config.ApiRoutes;
-import io.github.natank25.backend.auth.AuthException;
-import io.github.natank25.backend.auth.AuthService;
 import io.github.natank25.backend.auth.User;
 import io.github.natank25.backend.connections.ServiceConnection;
 import io.github.natank25.backend.connections.ServiceConnectionRepository;
@@ -21,7 +20,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -29,17 +27,11 @@ import org.springframework.web.bind.annotation.RestController;
 @Profile("api")
 public class ConnectionsController {
 
-    private static final String BEARER_PREFIX = "Bearer ";
-
-    private final AuthService authService;
     private final ServiceConnectionRepository connectionRepository;
     private final ConnectionOAuthService connectionOAuthService;
 
     public ConnectionsController(
-            AuthService authService,
-            ServiceConnectionRepository connectionRepository,
-            ConnectionOAuthService connectionOAuthService) {
-        this.authService = authService;
+            ServiceConnectionRepository connectionRepository, ConnectionOAuthService connectionOAuthService) {
         this.connectionRepository = connectionRepository;
         this.connectionOAuthService = connectionOAuthService;
     }
@@ -56,9 +48,7 @@ public class ConnectionsController {
             tags = "Connections",
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponse(responseCode = "200", description = "The current user's connected services")
-    public ResponseEntity<ConnectionsResponse> connections(
-            @RequestHeader(name = "Authorization", required = false) String authorization) {
-        User user = authService.currentUser(bearerToken(authorization));
+    public ResponseEntity<ConnectionsResponse> connections(@CurrentUser User user) {
         List<ConnectionResponse> connections =
                 connectionRepository.findAllByUserIdOrderByServiceKeyAsc(user.getId()).stream()
                         .map(ConnectionResponse::from)
@@ -87,10 +77,7 @@ public class ConnectionsController {
                             name = "Location",
                             description = "Provider authorization URL"))
     @ApiResponse(responseCode = "404", description = "Service or OAuth configuration is unavailable")
-    public ResponseEntity<Void> authorize(
-            @PathVariable String service,
-            @RequestHeader(name = "Authorization", required = false) String authorization) {
-        User user = authService.currentUser(bearerToken(authorization));
+    public ResponseEntity<Void> authorize(@PathVariable String service, @CurrentUser User user) {
         ConnectionOAuthService.ConnectionAuthorization request = connectionOAuthService.start(user.getId(), service);
         return ResponseEntity.status(HttpStatus.FOUND)
                 .header("Location", request.location())
@@ -131,21 +118,9 @@ public class ConnectionsController {
             tags = "Connections",
             security = @SecurityRequirement(name = "bearerAuth"))
     @ApiResponse(responseCode = "204", description = "Connection removed, or was not present")
-    public ResponseEntity<Void> disconnect(
-            @PathVariable String service,
-            @RequestHeader(name = "Authorization", required = false) String authorization) {
-        User user = authService.currentUser(bearerToken(authorization));
+    public ResponseEntity<Void> disconnect(@PathVariable String service, @CurrentUser User user) {
         connectionRepository.deleteByUserIdAndServiceKey(user.getId(), service);
         return ResponseEntity.noContent().build();
-    }
-
-    private static String bearerToken(String authorization) {
-        if (authorization == null
-                || !authorization.startsWith(BEARER_PREFIX)
-                || authorization.length() == BEARER_PREFIX.length()) {
-            throw new AuthException(HttpStatus.UNAUTHORIZED, "A valid ****** is required");
-        }
-        return authorization.substring(BEARER_PREFIX.length());
     }
 
     @Schema(description = "Connected services for the authenticated account")
