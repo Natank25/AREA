@@ -26,10 +26,6 @@ export default function SignUp() {
 							<Input id="username" name="username" autoComplete="username" required />
 						</div>
 						<div className="flex flex-col gap-2">
-							<Label htmlFor="email">Email</Label>
-							<Input id="email" name="email" type="email" autoComplete="email" required />
-						</div>
-						<div className="flex flex-col gap-2">
 							<Label htmlFor="password">Password</Label>
 							<Input id="password" name="password" type="password" autoComplete="new-password" required />
 						</div>
