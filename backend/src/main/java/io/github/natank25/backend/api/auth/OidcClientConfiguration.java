@@ -1,5 +1,6 @@
 package io.github.natank25.backend.api.auth;
 
+import io.github.natank25.backend.api.config.ApiRoutes;
 import java.util.LinkedHashMap;
 import java.util.Map;
 import org.springframework.context.annotation.Bean;
@@ -30,7 +31,7 @@ class OidcClientConfiguration {
                         .clientSecret(provider.getClientSecret())
                         .clientName(provider.getName())
                         .scope(provider.getScopes().toArray(String[]::new))
-                        .redirectUri("{baseUrl}/api/v1/auth/oidc/{registrationId}/callback")
+                        .redirectUri(ApiRoutes.OIDC_CALLBACK_REDIRECT_URI_TEMPLATE)
                         .build();
                 registrations.put(registrationId, registration);
             }

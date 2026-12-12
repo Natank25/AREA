@@ -61,7 +61,7 @@ public class OidcAuthController {
         nonce and ID-token validation are handled by Spring Security. On success, the
         API returns a local 30-day Bearer session; provider tokens are not returned.
         """, tags = "Authentication")
-    @GetMapping(value = "/api/v1/auth/oidc/{provider}/callback", produces = MediaType.APPLICATION_JSON_VALUE)
+    @GetMapping(value = ApiRoutes.OIDC_CALLBACK, produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<Void> callbackHandledBySecurityFilter() {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).build();
     }

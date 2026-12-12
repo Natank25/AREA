@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import io.github.natank25.backend.api.auth.OidcAuthController;
 import io.github.natank25.backend.api.config.ApiProblemDetailAdvice;
+import io.github.natank25.backend.api.config.ApiRoutes;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -53,7 +54,7 @@ class OidcAuthControllerTests {
                     .clientName("Google")
                     .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
                     .authorizationGrantType(AuthorizationGrantType.AUTHORIZATION_CODE)
-                    .redirectUri("{baseUrl}/api/v1/auth/oidc/{registrationId}/callback")
+                    .redirectUri(ApiRoutes.OIDC_CALLBACK_REDIRECT_URI_TEMPLATE)
                     .authorizationUri("https://identity.example.test/authorize")
                     .tokenUri("https://identity.example.test/token")
                     .userInfoUri("https://identity.example.test/userinfo")

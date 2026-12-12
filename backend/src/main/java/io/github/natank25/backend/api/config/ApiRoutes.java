@@ -29,7 +29,16 @@ public final class ApiRoutes {
     public static final String ADMIN_SERVICE = "/api/v1/admin/services/{serviceId}";
     public static final String ADMIN_AUDIT_EVENTS = "/api/v1/admin/audit-events";
     public static final String OIDC_LOGIN = "/api/v1/auth/oidc/{provider}/login";
-    public static final String OIDC_CALLBACK = "/api/v1/auth/oidc/*/callback";
+    /**
+     * OIDC redirect URI: the provider sends the browser back here and Spring Security's login filter handles it.
+     * Provider consoles must register this exact path.
+     */
+    public static final String OIDC_CALLBACK = "/api/v1/auth/oidc/{provider}/callback";
+    /** {@link #OIDC_CALLBACK} as the path pattern Spring Security's redirection endpoint matches. */
+    public static final String OIDC_CALLBACK_PATTERN = OIDC_CALLBACK.replace("{provider}", "*");
+    /** {@link #OIDC_CALLBACK} as the redirect URI template of a Spring Security client registration. */
+    public static final String OIDC_CALLBACK_REDIRECT_URI_TEMPLATE =
+            "{baseUrl}" + OIDC_CALLBACK.replace("{provider}", "{registrationId}");
 
     private ApiRoutes() {}
 }

@@ -66,7 +66,7 @@ public class ApiSecurityConfiguration {
         if (clientRegistrations.getIfAvailable() != null) {
             http.oauth2Login(oauth2 -> oauth2.authorizedClientRepository(NO_AUTHORIZED_CLIENT_STORAGE)
                     .securityContextRepository(new NullSecurityContextRepository())
-                    .redirectionEndpoint(endpoint -> endpoint.baseUri(ApiRoutes.OIDC_CALLBACK))
+                    .redirectionEndpoint(endpoint -> endpoint.baseUri(ApiRoutes.OIDC_CALLBACK_PATTERN))
                     .successHandler(successHandler.getObject())
                     .failureHandler(failureHandler.getObject()));
         }
