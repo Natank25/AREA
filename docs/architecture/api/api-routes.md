@@ -108,6 +108,23 @@ and changes their enabled state.
 | `GET` | `/workflows/{workflowId}/executions` | List runs for a workflow. | Web, mobile |
 | `GET` | `/executions/{executionId}` | Read a run, its status, results and errors. | Web, mobile |
 
+## Notifications
+
+The `area.notify` reaction sends a notification to the owner of the workflow.
+The list is newest first and paginated with `page` (from `0`) and `size` (`1` to
+`100`, default `20`); `unread=true` keeps only the unread ones. An invalid `page`
+or `size` returns `400`. Another user's notification returns `404`, like a
+missing one. Clients poll `/notifications/unread-count` until live delivery
+exists.
+
+| Method | Route | Purpose | Client |
+|---|---|---|---|
+| `GET` | `/notifications` | List the current user's notifications. | Web, mobile |
+| `GET` | `/notifications/unread-count` | Count the current user's unread notifications. | Web, mobile |
+| `POST` | `/notifications/{notificationId}/read` | Mark a notification as read; one already read is left unchanged. | Web, mobile |
+| `POST` | `/notifications/read-all` | Mark every unread notification as read. | Web, mobile |
+| `DELETE` | `/notifications/{notificationId}` | Delete a notification. | Web, mobile |
+
 ## Administration
 
 These routes require an administrator account.
