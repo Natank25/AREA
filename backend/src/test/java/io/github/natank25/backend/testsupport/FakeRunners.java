@@ -1,5 +1,6 @@
 package io.github.natank25.backend.testsupport;
 
+import io.github.natank25.backend.connectors.CapabilityDefinition;
 import io.github.natank25.backend.connectors.ReactionRunner;
 import io.github.natank25.backend.connectors.StepContext;
 import io.github.natank25.backend.connectors.StepException;
@@ -95,6 +96,11 @@ public class FakeRunners {
             @Override
             public String typeKey() {
                 return typeKey;
+            }
+
+            @Override
+            public CapabilityDefinition definition() {
+                return new CapabilityDefinition(typeKey, typeKey, "Test reaction.", List.of(), List.of(), true);
             }
 
             @Override

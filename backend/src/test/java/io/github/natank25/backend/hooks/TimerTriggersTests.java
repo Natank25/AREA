@@ -3,6 +3,7 @@ package io.github.natank25.backend.hooks;
 import static io.github.natank25.backend.testsupport.EngineIntegrationTest.NodeSpec.trigger;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.natank25.backend.connectors.CapabilityDefinition;
 import io.github.natank25.backend.connectors.ScheduledTrigger;
 import io.github.natank25.backend.execution.ExecutionRepository;
 import io.github.natank25.backend.testsupport.EngineIntegrationTest;
@@ -34,6 +35,11 @@ class TimerTriggersTests extends EngineIntegrationTest {
                 @Override
                 public String typeKey() {
                     return BROKEN;
+                }
+
+                @Override
+                public CapabilityDefinition definition() {
+                    return new CapabilityDefinition(BROKEN, BROKEN, "Test trigger.", List.of(), List.of());
                 }
 
                 @Override

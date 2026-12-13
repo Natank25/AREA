@@ -1,11 +1,15 @@
 package io.github.natank25.backend.connectors.area;
 
+import io.github.natank25.backend.connectors.CapabilityDefinition;
+import io.github.natank25.backend.connectors.OutputDefinition;
+import io.github.natank25.backend.connectors.ParameterDefinition;
 import io.github.natank25.backend.connectors.ReactionRunner;
 import io.github.natank25.backend.connectors.StepContext;
 import io.github.natank25.backend.connectors.StepException;
 import io.github.natank25.backend.notification.Notification;
 import io.github.natank25.backend.notification.NotificationService;
 import io.github.natank25.backend.notification.NotificationView;
+import java.util.List;
 import java.util.Map;
 import org.springframework.stereotype.Component;
 
@@ -29,6 +33,29 @@ public class NotifyReaction implements ReactionRunner {
     @Override
     public String typeKey() {
         return TYPE_KEY;
+    }
+
+    @Override
+    public CapabilityDefinition definition() {
+        return new CapabilityDefinition(
+                TYPE_KEY,
+                "Send notification",
+                "Sends a notification to the owner of the workflow.",
+                List.of(
+                        ParameterDefinition.required(
+                                "title",
+                                "Title",
+                                "string",
+                                "Notification title; text longer than " + Notification.TITLE_MAX_LENGTH
+                                        + " characters is cut."),
+                        ParameterDefinition.optional(
+                                "body",
+                                "Body",
+                                "string",
+                                "Notification text; text longer than " + Notification.BODY_MAX_LENGTH
+                                        + " characters is cut.")),
+                List.of(new OutputDefinition(
+                        "notificationId", "Notification", "string", "Identifier of the notification sent.")));
     }
 
     /** A step run again finds the notification it already created (see {@link NotificationService#create}). */
