@@ -15,7 +15,7 @@ class ArchitectureTests {
 
     private static final String BASE = "io.github.natank25.backend";
     private static final String[] FEATURES = {
-        "auth", "connections", "catalog", "connectors", "workflow", "hooks", "execution", "common"
+        "auth", "connections", "catalog", "connectors", "workflow", "hooks", "execution", "admin", "common"
     };
     private static final String[] RUNTIMES = {"api", "worker"};
 

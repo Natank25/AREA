@@ -1,0 +1,92 @@
+name: Backend CI
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "backend/**"
+      - "docker-compose.yml"
+      - ".github/workflows/backend.yml"
+  pull_request:
+    paths:
+      - "backend/**"
+      - "docker-compose.yml"
+      - ".github/workflows/backend.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Validate root Compose file
+        working-directory: .
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+
+      - name: Set up Java 25
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "25"
+
+      # Caches Gradle and validates the committed wrapper
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          validate-wrappers: true
+
+      - name: Check formatting
+        run: |
+          set +e
+          ./gradlew spotlessCheck --no-daemon 2>&1 | tee "$RUNNER_TEMP/spotless.log"
+          status=${PIPESTATUS[0]}
+          # Show the hint only for real violations, not for e.g. dependency download errors
+          if [ "$status" -ne 0 ] && grep -q "format violations" "$RUNNER_TEMP/spotless.log"; then
+            echo "::error title=Formatting violations::Run './gradlew spotlessApply' in backend/ and commit the result."
+          fi
+          exit "$status"
+
+      - name: Run tests and other checks
+        run: ./gradlew check -x spotlessCheck --no-daemon
+
+      - name: Build application jar
+        run: ./gradlew bootJar --no-daemon
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v7
+        with:
+          context: backend
+          push: false
+          tags: area-backend:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: backend-test-reports
+          path: |
+            backend/build/reports/tests/
+            backend/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 7

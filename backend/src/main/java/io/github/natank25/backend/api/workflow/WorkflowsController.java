@@ -1,0 +1,384 @@
+package io.github.natank25.backend.api.workflow;
+
+import io.github.natank25.backend.api.auth.CurrentUser;
+import io.github.natank25.backend.api.config.ApiRoutes;
+import io.github.natank25.backend.auth.User;
+import io.github.natank25.backend.hooks.ManualTrigger;
+import io.github.natank25.backend.workflow.NodeKind;
+import io.github.natank25.backend.workflow.Workflow;
+import io.github.natank25.backend.workflow.WorkflowCreationService;
+import io.github.natank25.backend.workflow.WorkflowCreationService.NodeDefinition;
+import io.github.natank25.backend.workflow.WorkflowCreationService.WorkflowDefinition;
+import io.github.natank25.backend.workflow.WorkflowCreationService.WorkflowSummary;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.context.annotation.Profile;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping(ApiRoutes.V1 + "/workflows")
+@Profile("api")
+public class WorkflowsController {
+
+    private final WorkflowCreationService workflowCreationService;
+    private final WorkflowActivationService workflowActivationService;
+    private final ManualTrigger manualTrigger;
+
+    public WorkflowsController(
+            WorkflowCreationService workflowCreationService,
+            WorkflowActivationService workflowActivationService,
+            ManualTrigger manualTrigger) {
+        this.workflowCreationService = workflowCreationService;
+        this.workflowActivationService = workflowActivationService;
+        this.manualTrigger = manualTrigger;
+    }
+
+    @PostMapping
+    @Operation(
+            summary = "Create a workflow",
+            description = """
+                Creates a workflow for the authenticated account and saves its initial immutable
+                version. The submitted definition must contain exactly one action, at least one
+                reaction, and no more than one condition. Every node must be reachable from the
+                action; condition branches may end without a successor but must not merge.
+                Each node's `typeKey` must be a catalogue capability of its kind, its `config`
+                must match the capability's parameters, and its `{{ nodeKey.field }}` references
+                may only read nodes that run before it.
+                """,
+            tags = "Workflows",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponse(responseCode = "201", description = "Workflow and its first version created")
+    @ApiResponse(responseCode = "400", description = "Invalid request or workflow structure")
+    public ResponseEntity<WorkflowCreatedResponse> create(
+            @Valid @RequestBody CreateWorkflowRequest request, @CurrentUser User user) {
+        Workflow workflow =
+                workflowCreationService.create(user.getId(), request.name(), nodeDefinitions(request.nodes()));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(new WorkflowCreatedResponse(
+                        workflow.getId(),
+                        workflow.getName(),
+                        workflow.isEnabled(),
+                        workflow.getCurrentVersionId(),
+                        1,
+                        workflow.getCreatedAt(),
+                        workflow.getUpdatedAt()));
+    }
+
+    @GetMapping
+    @Operation(
+            summary = "List the current account's workflows",
+            description = "Returns only workflows owned by the authenticated account, most recently updated first.",
+            tags = "Workflows",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponse(responseCode = "200", description = "Workflows belonging to the current account")
+    public ResponseEntity<WorkflowListResponse> list(@CurrentUser User user) {
+        List<WorkflowSummaryResponse> summaries = workflowCreationService.list(user.getId()).stream()
+                .map(WorkflowsController::summary)
+                .toList();
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new WorkflowListResponse(summaries));
+    }
+
+    @GetMapping("/{workflowId}")
+    @Operation(
+            summary = "Read a workflow and its current definition",
+            description = "Returns the requested workflow only when it belongs to the authenticated account.",
+            tags = "Workflows",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponse(responseCode = "200", description = "Workflow and current immutable version")
+    @ApiResponse(responseCode = "404", description = "Workflow not found")
+    public ResponseEntity<WorkflowDefinitionResponse> get(@PathVariable UUID workflowId, @CurrentUser User user) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(definition(workflowCreationService.read(user.getId(), workflowId)));
+    }
+
+    @PutMapping("/{workflowId}")
+    @Operation(
+            summary = "Update a workflow",
+            description = """
+                Validates and saves the complete replacement definition as a new immutable version.
+                Existing executions keep using the version with which they started.
+                """,
+            tags = "Workflows",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponse(responseCode = "200", description = "Workflow updated")
+    @ApiResponse(responseCode = "400", description = "Invalid request or workflow structure")
+    @ApiResponse(responseCode = "404", description = "Workflow not found")
+    public ResponseEntity<WorkflowDefinitionResponse> update(
+            @PathVariable UUID workflowId, @Valid @RequestBody CreateWorkflowRequest request, @CurrentUser User user) {
+        WorkflowDefinition updated = workflowCreationService.update(
+                user.getId(), workflowId, request.name(), nodeDefinitions(request.nodes()));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(definition(updated));
+    }
+
+    @DeleteMapping("/{workflowId}")
+    @Operation(
+            summary = "Delete a workflow",
+            description = "Deletes a workflow owned by the authenticated account and its dependent data.",
+            tags = "Workflows",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponse(responseCode = "204", description = "Workflow deleted")
+    @ApiResponse(responseCode = "404", description = "Workflow not found")
+    public ResponseEntity<Void> delete(@PathVariable UUID workflowId, @CurrentUser User user) {
+        workflowCreationService.delete(user.getId(), workflowId);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{workflowId}/enable")
+    @Operation(
+            summary = "Enable a workflow",
+            description = """
+                Enables an owned workflow and creates or updates its action subscription.
+                Timer actions are scheduled for their next configured run. Unsupported actions
+                and disabled services prevent activation.
+                """,
+            tags = "Workflows",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponse(responseCode = "200", description = "Workflow enabled")
+    @ApiResponse(responseCode = "400", description = "Invalid action configuration")
+    @ApiResponse(responseCode = "404", description = "Workflow not found")
+    @ApiResponse(responseCode = "409", description = "Workflow cannot be enabled")
+    public ResponseEntity<WorkflowStateResponse> enable(@PathVariable UUID workflowId, @CurrentUser User user) {
+        Workflow workflow = workflowActivationService.enable(user.getId(), workflowId);
+        return ResponseEntity.ok(state(workflow));
+    }
+
+    @PostMapping("/{workflowId}/disable")
+    @Operation(
+            summary = "Disable a workflow",
+            description = "Disables the owned workflow and pauses its timer subscription.",
+            tags = "Workflows",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponse(responseCode = "200", description = "Workflow disabled")
+    @ApiResponse(responseCode = "404", description = "Workflow not found")
+    public ResponseEntity<WorkflowStateResponse> disable(@PathVariable UUID workflowId, @CurrentUser User user) {
+        Workflow workflow = workflowActivationService.disable(user.getId(), workflowId);
+        return ResponseEntity.ok(state(workflow));
+    }
+
+    @PostMapping("/validate")
+    @Operation(
+            summary = "Validate a workflow draft",
+            description = "Validates the draft's node graph without saving a workflow, version or nodes.",
+            tags = "Workflows",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponse(responseCode = "200", description = "Draft validation result")
+    public ResponseEntity<WorkflowValidationResponse> validate(
+            @Valid @RequestBody ValidateWorkflowRequest request, @CurrentUser User user) {
+        List<String> errors = workflowCreationService.validate(nodeDefinitions(request.nodes()));
+        return ResponseEntity.ok(new WorkflowValidationResponse(errors.isEmpty(), errors));
+    }
+
+    @PostMapping("/{workflowId}/run")
+    @Operation(
+            summary = "Run a manual workflow",
+            description = """
+                Starts an enabled workflow whose action is manual. An optional JSON object is
+                passed as the action output. The response identifies the queued execution.
+                """,
+            tags = "Workflows",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponse(responseCode = "202", description = "Execution queued")
+    @ApiResponse(responseCode = "404", description = "Workflow not found")
+    @ApiResponse(responseCode = "409", description = "Workflow cannot be started")
+    public ResponseEntity<WorkflowRunResponse> run(
+            @PathVariable UUID workflowId,
+            @RequestBody(required = false) Map<String, Object> input,
+            @CurrentUser User user) {
+        UUID executionId = manualTrigger.fire(user.getId(), workflowId, input == null ? Map.of() : input);
+        return ResponseEntity.accepted().body(new WorkflowRunResponse(executionId));
+    }
+
+    private static List<NodeDefinition> nodeDefinitions(List<WorkflowNodeRequest> nodes) {
+        return nodes.stream()
+                .map(node -> new NodeDefinition(
+                        node.key(),
+                        nodeKind(node.kind()),
+                        node.typeKey(),
+                        node.config() == null ? Map.of() : node.config(),
+                        node.nextNodeKey(),
+                        node.trueNodeKey(),
+                        node.falseNodeKey()))
+                .toList();
+    }
+
+    /** The API calls the node that starts a workflow an action; the engine calls it a trigger. */
+    private static NodeKind nodeKind(String kind) {
+        return switch (kind) {
+            case "action" -> NodeKind.TRIGGER;
+            case "condition" -> NodeKind.CONDITION;
+            case "reaction" -> NodeKind.REACTION;
+            default -> throw new IllegalArgumentException("Unknown node kind " + kind);
+        };
+    }
+
+    private static String apiKind(NodeKind kind) {
+        return switch (kind) {
+            case TRIGGER -> "action";
+            case CONDITION -> "condition";
+            case REACTION -> "reaction";
+        };
+    }
+
+    private static WorkflowSummaryResponse summary(WorkflowSummary summary) {
+        Workflow workflow = summary.workflow();
+        return new WorkflowSummaryResponse(
+                workflow.getId(),
+                workflow.getName(),
+                workflow.isEnabled(),
+                workflow.getCurrentVersionId(),
+                summary.version(),
+                workflow.getCreatedAt(),
+                workflow.getUpdatedAt());
+    }
+
+    private static WorkflowStateResponse state(Workflow workflow) {
+        return new WorkflowStateResponse(workflow.getId(), workflow.isEnabled());
+    }
+
+    private static WorkflowDefinitionResponse definition(WorkflowDefinition definition) {
+        Workflow workflow = definition.workflow();
+        return new WorkflowDefinitionResponse(
+                workflow.getId(),
+                workflow.getName(),
+                workflow.isEnabled(),
+                workflow.getCurrentVersionId(),
+                definition.version(),
+                workflow.getCreatedAt(),
+                workflow.getUpdatedAt(),
+                definition.nodes().stream()
+                        .map(WorkflowsController::nodeResponse)
+                        .toList());
+    }
+
+    private static WorkflowNodeResponse nodeResponse(NodeDefinition node) {
+        return new WorkflowNodeResponse(
+                node.key(),
+                apiKind(node.kind()),
+                node.typeKey(),
+                node.config(),
+                node.nextNodeKey(),
+                node.trueNodeKey(),
+                node.falseNodeKey());
+    }
+
+    @Schema(description = "Name and complete definition of a new workflow")
+    public record CreateWorkflowRequest(
+            @Schema(description = "Workflow name", example = "Notify me", minLength = 1, maxLength = 100)
+            @NotBlank
+            @Size(max = 100)
+            String name,
+
+            @NotEmpty @Valid List<@NotNull @Valid WorkflowNodeRequest> nodes) {}
+
+    @Schema(description = "An action, reaction or condition in the workflow definition")
+    public record WorkflowNodeRequest(
+            @Schema(description = "Node identifier, unique within the workflow", example = "start")
+            @NotBlank
+            @Pattern(regexp = "^[A-Za-z][A-Za-z0-9_]{0,63}$")
+            String key,
+
+            @Schema(
+                    description = "Node role",
+                    example = "action",
+                    allowableValues = {"action", "condition", "reaction"})
+            @NotBlank
+            @Pattern(regexp = "action|condition|reaction")
+            String kind,
+
+            @Schema(description = "Catalogue capability key", example = "area.manual") @NotBlank
+            String typeKey,
+
+            @Schema(description = "Capability parameters, as described by the catalogue", example = "{}")
+            Map<String, Object> config,
+
+            @Schema(description = "Next node for actions and reactions", example = "notify")
+            @Pattern(regexp = "^[A-Za-z][A-Za-z0-9_]{0,63}$")
+            String nextNodeKey,
+
+            @Schema(description = "Node to run when a condition is true")
+            @Pattern(regexp = "^[A-Za-z][A-Za-z0-9_]{0,63}$")
+            String trueNodeKey,
+
+            @Schema(description = "Node to run when a condition is false")
+            @Pattern(regexp = "^[A-Za-z][A-Za-z0-9_]{0,63}$")
+            String falseNodeKey) {}
+
+    @Schema(description = "Node definition draft to validate without saving")
+    public record ValidateWorkflowRequest(@NotEmpty @Valid List<@NotNull @Valid WorkflowNodeRequest> nodes) {}
+
+    @Schema(description = "Result of validating a workflow draft")
+    public record WorkflowValidationResponse(boolean valid, List<String> errors) {}
+
+    @Schema(description = "Workflow enabled state")
+    public record WorkflowStateResponse(UUID id, boolean enabled) {}
+
+    @Schema(description = "Queued workflow execution")
+    public record WorkflowRunResponse(UUID executionId) {}
+
+    @Schema(description = "Summary of the created workflow")
+    public record WorkflowCreatedResponse(
+            UUID id,
+            String name,
+            boolean enabled,
+            UUID currentVersionId,
+            int version,
+            Instant createdAt,
+            Instant updatedAt) {}
+
+    @Schema(description = "Workflows owned by the authenticated account")
+    public record WorkflowListResponse(List<WorkflowSummaryResponse> workflows) {}
+
+    @Schema(description = "Workflow details and its current definition")
+    public record WorkflowDefinitionResponse(
+            UUID id,
+            String name,
+            boolean enabled,
+            UUID currentVersionId,
+            int version,
+            Instant createdAt,
+            Instant updatedAt,
+            List<WorkflowNodeResponse> nodes) {}
+
+    @Schema(description = "Workflow summary")
+    public record WorkflowSummaryResponse(
+            UUID id,
+            String name,
+            boolean enabled,
+            UUID currentVersionId,
+            int version,
+            Instant createdAt,
+            Instant updatedAt) {}
+
+    @Schema(description = "Workflow node and its successor configuration")
+    public record WorkflowNodeResponse(
+            String key,
+            String kind,
+            String typeKey,
+            Map<String, Object> config,
+            String nextNodeKey,
+            String trueNodeKey,
+            String falseNodeKey) {}
+}
