@@ -46,8 +46,20 @@ public class CatalogDefinitionRegistry {
                     List.of(new CapabilityDefinition(
                             "area.notify",
                             "Send notification",
-                            "Sends a notification through AREA.",
-                            List.of(parameter("message", "Message", "string", true, "Notification text."))))),
+                            "Sends a notification to the owner of the workflow.",
+                            List.of(
+                                    parameter(
+                                            "title",
+                                            "Title",
+                                            "string",
+                                            true,
+                                            "Notification title; text longer than 200 characters is cut."),
+                                    parameter(
+                                            "body",
+                                            "Body",
+                                            "string",
+                                            false,
+                                            "Notification text; text longer than 4000 characters is cut."))))),
             // Google mail actions and reactions are listed once they are implemented.
             new ServiceDefinition("google", "Google", "Google account connection.", true, List.of(), List.of()));
 

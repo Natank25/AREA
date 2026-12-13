@@ -447,12 +447,9 @@ class ApiRuntimeIntegrationTests {
             }
             for (JsonNode reaction : service.at("/reactions")) {
                 String typeKey = reaction.at("/key").asString();
-                // TODO: remove once the area.notify reaction from the notifications branch is merged.
-                if (!"area.notify".equals(typeKey)) {
-                    assertThatCode(() -> runners.reaction(typeKey))
-                            .as("reaction %s has a runner", typeKey)
-                            .doesNotThrowAnyException();
-                }
+                assertThatCode(() -> runners.reaction(typeKey))
+                        .as("reaction %s has a runner", typeKey)
+                        .doesNotThrowAnyException();
             }
         }
         for (JsonNode condition : catalog.at("/conditions")) {
@@ -738,7 +735,7 @@ class ApiRuntimeIntegrationTests {
                   "key": "notify",
                   "kind": "reaction",
                   "typeKey": "area.notify",
-                  "config": {"message": "Workflow started"}
+                  "config": {"title": "Workflow started"}
                 }
               ]
             }
@@ -810,7 +807,7 @@ class ApiRuntimeIntegrationTests {
               "name": "Version one",
               "nodes": [
                 {"key":"trigger","kind":"action","typeKey":"area.manual","nextNodeKey":"notify"},
-                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"first"}}
+                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"title":"first"}}
               ]
             }
             """;
@@ -864,7 +861,7 @@ class ApiRuntimeIntegrationTests {
         assertThat(read.statusCode()).isEqualTo(200);
         assertThat(JsonMapper.shared()
                         .readTree(read.body())
-                        .at("/nodes/0/config/message")
+                        .at("/nodes/0/config/title")
                         .asString())
                 .isEqualTo("first");
 
@@ -873,7 +870,7 @@ class ApiRuntimeIntegrationTests {
               "name": "Version two",
               "nodes": [
                 {"key":"trigger","kind":"action","typeKey":"area.manual","nextNodeKey":"notify"},
-                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"second"}}
+                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"title":"second"}}
               ]
             }
             """;
@@ -884,14 +881,14 @@ class ApiRuntimeIntegrationTests {
         JsonNode updatedBody = JsonMapper.shared().readTree(updated.body());
         assertThat(updatedBody.get("name").asString()).isEqualTo("Version two");
         assertThat(updatedBody.get("version").asInt()).isEqualTo(2);
-        assertThat(updatedBody.at("/nodes/0/config/message").asString()).isEqualTo("second");
+        assertThat(updatedBody.at("/nodes/0/config/title").asString()).isEqualTo("second");
         assertThat(jdbcTemplate.queryForObject(
                         "SELECT COUNT(*) FROM workflow.workflow_versions WHERE workflow_id = ?",
                         Integer.class,
                         java.util.UUID.fromString(workflowId)))
                 .isEqualTo(2);
         assertThat(jdbcTemplate.queryForObject(
-                        "SELECT config ->> 'message' FROM workflow.nodes WHERE version_id = ? AND node_key = 'notify'",
+                        "SELECT config ->> 'title' FROM workflow.nodes WHERE version_id = ? AND node_key = 'notify'",
                         String.class,
                         java.util.UUID.fromString(firstVersionId)))
                 .isEqualTo("first");
@@ -925,7 +922,7 @@ class ApiRuntimeIntegrationTests {
               "name": "Manual workflow",
               "nodes": [
                 {"key":"trigger","kind":"action","typeKey":"area.manual","nextNodeKey":"notify"},
-                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"hello"}}
+                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"title":"hello"}}
               ]
             }
             """;
@@ -934,7 +931,7 @@ class ApiRuntimeIntegrationTests {
                 jsonRequest(apiUri.resolve("/api/v1/workflows/validate"), token, "POST", """
                     {"nodes":[
                       {"key":"trigger","kind":"action","typeKey":"area.manual","nextNodeKey":"notify"},
-                      {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"hello"}}
+                      {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"title":"hello"}}
                     ]}
                     """),
                 HttpResponse.BodyHandlers.ofString());
@@ -1015,7 +1012,7 @@ class ApiRuntimeIntegrationTests {
               "name": "Scheduled workflow",
               "nodes": [
                 {"key":"trigger","kind":"action","typeKey":"timer.every","config":{"every":"PT1H"},"nextNodeKey":"notify"},
-                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"hourly"}}
+                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"title":"hourly"}}
               ]
             }
             """;
@@ -1061,7 +1058,7 @@ class ApiRuntimeIntegrationTests {
               "name": "Execution history",
               "nodes": [
                 {"key":"trigger","kind":"action","typeKey":"area.manual","nextNodeKey":"notify"},
-                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"hello"}}
+                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"title":"hello"}}
               ]
             }
             """;

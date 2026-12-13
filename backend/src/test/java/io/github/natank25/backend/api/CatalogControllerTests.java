@@ -48,7 +48,7 @@ class CatalogControllerTests {
                 .andExpect(jsonPath("$.services[?(@.key == 'timer')].actions[0].key")
                         .value("timer.every"))
                 .andExpect(jsonPath("$.services[?(@.key == 'area')].reactions[0].parameters[0].key")
-                        .value("message"))
+                        .value("title"))
                 .andExpect(jsonPath("$.services[?(@.key == 'google')].requiresOauth")
                         .value(true))
                 .andExpect(jsonPath("$.services[?(@.key == 'timer')].actions[0].parameters[0].key")
