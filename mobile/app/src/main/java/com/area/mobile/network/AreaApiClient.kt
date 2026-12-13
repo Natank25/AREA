@@ -1,4 +1,4 @@
-package com.area.mobile.network
+package com.area.mobile.com.area.mobile.network
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext

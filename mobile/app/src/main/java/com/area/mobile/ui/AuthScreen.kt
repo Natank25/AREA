@@ -1,4 +1,4 @@
-package com.area.mobile.ui
+package com.area.mobile.com.area.mobile.ui
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
@@ -17,7 +17,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -44,8 +43,8 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.area.mobile.network.PingState
-import com.area.mobile.network.sendPing
+import com.area.mobile.com.area.mobile.network.PingState
+import com.area.mobile.com.area.mobile.network.sendPing
 import com.area.mobile.ui.theme.LocalAreaExtraColors
 import kotlinx.coroutines.launch
 
