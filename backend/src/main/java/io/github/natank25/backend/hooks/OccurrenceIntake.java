@@ -1,5 +1,6 @@
 package io.github.natank25.backend.hooks;
 
+import io.github.natank25.backend.auth.UserRepository;
 import io.github.natank25.backend.catalog.CatalogServiceRepository;
 import io.github.natank25.backend.execution.Execution;
 import io.github.natank25.backend.execution.ExecutionRepository;
@@ -34,6 +35,7 @@ public class OccurrenceIntake {
     private final SubscriptionRepository subscriptions;
     private final OccurrenceRepository occurrences;
     private final WorkflowRepository workflows;
+    private final UserRepository users;
     private final NodeRepository nodes;
     private final CatalogServiceRepository services;
     private final ExecutionRepository executions;
@@ -43,6 +45,7 @@ public class OccurrenceIntake {
             SubscriptionRepository subscriptions,
             OccurrenceRepository occurrences,
             WorkflowRepository workflows,
+            UserRepository users,
             NodeRepository nodes,
             CatalogServiceRepository services,
             ExecutionRepository executions,
@@ -50,6 +53,7 @@ public class OccurrenceIntake {
         this.subscriptions = subscriptions;
         this.occurrences = occurrences;
         this.workflows = workflows;
+        this.users = users;
         this.nodes = nodes;
         this.services = services;
         this.executions = executions;
@@ -61,7 +65,7 @@ public class OccurrenceIntake {
      *
      * @param externalEventId the event's id at its source, used to drop repeated deliveries (D9)
      * @return the new execution id, or empty when nothing was started: the event was already
-     *     recorded, or the workflow or one of its services is disabled
+     *     recorded, or the workflow, its owner or one of its services is disabled
      */
     @Transactional
     public Optional<UUID> accept(UUID subscriptionId, String externalEventId, Map<String, Object> payload) {
@@ -88,6 +92,12 @@ public class OccurrenceIntake {
     /** True when the workflow is enabled, has a version and uses no service disabled by an admin. */
     private boolean canStart(Workflow workflow) {
         if (!workflow.isEnabled() || workflow.getCurrentVersionId() == null) {
+            return false;
+        }
+        boolean ownerActive = users.findById(workflow.getOwnerId())
+                .map(owner -> owner.getDisabledAt() == null)
+                .orElse(false);
+        if (!ownerActive) {
             return false;
         }
         Set<String> serviceKeys = nodes.findByIdVersionId(workflow.getCurrentVersionId()).stream()

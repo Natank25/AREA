@@ -6,6 +6,6 @@ import java.util.UUID;
 public class WorkflowNotTriggerableException extends RuntimeException {
 
     public WorkflowNotTriggerableException(UUID workflowId, String reason) {
-        super("Workflow " + workflowId + " cannot be triggered: " + reason);
+        super("Workflow " + workflowId + " cannot be started: " + reason);
     }
 }

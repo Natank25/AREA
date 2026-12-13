@@ -1,0 +1,176 @@
+package io.github.natank25.backend.workflow;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import io.github.natank25.backend.catalog.CatalogDefinitionRegistry;
+import io.github.natank25.backend.connectors.ScheduledTrigger;
+import io.github.natank25.backend.connectors.timer.EveryTrigger;
+import io.github.natank25.backend.workflow.WorkflowCreationService.NodeDefinition;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.support.DefaultListableBeanFactory;
+
+class WorkflowValidationTests {
+
+    private final WorkflowCreationService service = service();
+
+    private static WorkflowCreationService service() {
+        DefaultListableBeanFactory beans = new DefaultListableBeanFactory();
+        beans.registerSingleton("everyTrigger", new EveryTrigger());
+        return new WorkflowCreationService(
+                null, null, null, new CatalogDefinitionRegistry(), beans.getBeanProvider(ScheduledTrigger.class));
+    }
+
+    private static NodeDefinition action(String typeKey, Map<String, Object> config, String next) {
+        return new NodeDefinition("start", NodeKind.TRIGGER, typeKey, config, next, null, null);
+    }
+
+    private static NodeDefinition reaction(String key, String typeKey, Map<String, Object> config, String next) {
+        return new NodeDefinition(key, NodeKind.REACTION, typeKey, config, next, null, null);
+    }
+
+    private static NodeDefinition condition(Map<String, Object> config, String whenTrue, String whenFalse) {
+        return new NodeDefinition("check", NodeKind.CONDITION, "area.contains", config, null, whenTrue, whenFalse);
+    }
+
+    private static Map<String, Object> notify(String message) {
+        return Map.of("message", message);
+    }
+
+    private List<String> validate(NodeDefinition... nodes) {
+        return service.validate(List.of(nodes));
+    }
+
+    @Test
+    void acceptsAWorkflowReadingEarlierOutputs() {
+        assertThat(validate(
+                        action("area.manual", Map.of(), "check"),
+                        condition(Map.of("value", "{{ start.subject }}", "contains", "urgent"), "first", null),
+                        reaction("first", "area.notify", notify("{{ start.subject }}: {{ check.result }}"), "second"),
+                        reaction("second", "area.notify", Map.of("message", "{{ first.id }}"), null)))
+                .isEmpty();
+    }
+
+    @Test
+    void acceptsAReferenceForANonStringParameter() {
+        assertThat(validate(
+                        action("area.manual", Map.of(), "check"),
+                        condition(
+                                Map.of("value", "text", "contains", "x", "ignoreCase", "{{ start.flag }}"),
+                                "first",
+                                null),
+                        reaction("first", "area.notify", notify("hi"), null)))
+                .isEmpty();
+    }
+
+    @Test
+    void rejectsAnUnknownType() {
+        assertThat(validate(
+                        action("area.manual", Map.of(), "send"), reaction("send", "google.send_mail", Map.of(), null)))
+                .containsExactly("Node send uses unknown reaction type google.send_mail");
+    }
+
+    @Test
+    void rejectsATypeUsedAsTheWrongKind() {
+        assertThat(validate(
+                        action("area.notify", notify("hi"), "send"),
+                        reaction("send", "area.notify", notify("hi"), null)))
+                .containsExactly("Node start uses unknown action type area.notify");
+    }
+
+    @Test
+    void rejectsAMissingRequiredParameter() {
+        assertThat(validate(action("area.manual", Map.of(), "send"), reaction("send", "area.notify", Map.of(), null)))
+                .containsExactly("Node send: parameter message is required");
+    }
+
+    @Test
+    void rejectsABlankRequiredParameter() {
+        assertThat(validate(
+                        action("area.manual", Map.of(), "send"), reaction("send", "area.notify", notify(" "), null)))
+                .containsExactly("Node send: parameter message must not be blank");
+    }
+
+    @Test
+    void rejectsAnUnknownParameter() {
+        assertThat(validate(
+                        action("area.manual", Map.of(), "send"),
+                        reaction("send", "area.notify", Map.of("message", "hi", "to", "me"), null)))
+                .containsExactly("Node send: unknown parameter to for area.notify");
+    }
+
+    @Test
+    void rejectsAValueOfTheWrongType() {
+        assertThat(validate(
+                        action("area.manual", Map.of(), "check"),
+                        condition(Map.of("value", "a", "contains", "b", "ignoreCase", "no"), "send", null),
+                        reaction("send", "area.notify", notify("hi"), null)))
+                .containsExactly("Node check: parameter ignoreCase must be a boolean");
+        assertThat(validate(
+                        action("area.manual", Map.of(), "send"),
+                        reaction("send", "area.notify", Map.of("message", 3), null)))
+                .containsExactly("Node send: parameter message must be a string");
+    }
+
+    @Test
+    void rejectsAnInvalidSchedule() {
+        assertThat(validate(
+                        action("timer.every", Map.of("every", "hourly"), "send"),
+                        reaction("send", "area.notify", notify("hi"), null)))
+                .containsExactly("Node start: every must be an ISO-8601 duration, such as PT1H");
+    }
+
+    @Test
+    void rejectsReferencesToNodesThatDoNotRunBefore() {
+        assertThat(validate(
+                        action("area.manual", Map.of(), "send"),
+                        reaction("send", "area.notify", notify("{{ send.id }}"), null)))
+                .containsExactly("Node send references send, which is not a node that runs before it");
+        assertThat(validate(
+                        action("area.manual", Map.of(), "first"),
+                        reaction("first", "area.notify", notify("{{ second.id }}"), "second"),
+                        reaction("second", "area.notify", notify("hi"), null)))
+                .containsExactly("Node first references second, which is not a node that runs before it");
+        assertThat(validate(
+                        action("area.manual", Map.of(), "send"),
+                        reaction("send", "area.notify", notify("{{ ghost.x }}"), null)))
+                .containsExactly("Node send references ghost, which is not a node that runs before it");
+    }
+
+    @Test
+    void rejectsAReferenceToTheOtherBranch() {
+        assertThat(validate(
+                        action("area.manual", Map.of(), "check"),
+                        condition(Map.of("value", "a", "contains", "b"), "yes", "no"),
+                        reaction("yes", "area.notify", notify("hi"), null),
+                        reaction("no", "area.notify", notify("{{ yes.id }}"), null)))
+                .containsExactly("Node no references yes, which is not a node that runs before it");
+    }
+
+    @Test
+    void findsReferencesInsideNestedValues() {
+        assertThat(References.nodeKeys(Map.of(
+                        "list",
+                        List.of(Map.of("x", "{{ later.y }}")),
+                        "text",
+                        "{{start}} and {{ check.result.0 }}",
+                        "number",
+                        3)))
+                .containsExactlyInAnyOrder("later", "start", "check");
+    }
+
+    @Test
+    void rejectsAReferenceInTheActionConfig() {
+        assertThat(validate(
+                        action("timer.every", Map.of("every", "{{ start.every }}"), "send"),
+                        reaction("send", "area.notify", notify("hi"), null)))
+                .containsExactly("Node start: every must be an ISO-8601 duration, such as PT1H");
+    }
+
+    @Test
+    void structuralErrorsComeFirst() {
+        assertThat(validate(action("google.mail_received", Map.of(), null)))
+                .containsExactly("A workflow must have at least one reaction");
+    }
+}

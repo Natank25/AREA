@@ -1,0 +1,11 @@
+entryPoints:
+  web:
+    address: ":80"
+
+# Routes come from a file, not from the Docker socket.
+providers:
+  file:
+    filename: /etc/traefik/dynamic.yml
+
+log:
+  level: INFO
