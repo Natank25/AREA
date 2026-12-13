@@ -1,7 +1,7 @@
 # Database schema
 
 One PostgreSQL database (D2). Each module has its own schema and its own group role.
-The migrations are in `backend/src/main/resources/db/migration/`. `V2__initial_schema.sql` creates everything below, except the `notification` schema (`V6__notifications.sql`).
+The migrations are in `backend/src/main/resources/db/migration/`. `V2__initial_schema.sql` creates everything below, except the `notification` schema (`V7__notifications.sql`).
 
 ## Roles
 
