@@ -64,4 +64,4 @@ The logo files are in [`../assets/logos/`](../assets/logos/).
 
 ## meetings/
 
-One report for each meeting, named with the date of the meeting. Armand wrote the report of the 30 November meeting on 1 December.
+One report for each meeting, named with the date of the meeting.
