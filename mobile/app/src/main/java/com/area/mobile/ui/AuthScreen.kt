@@ -1,7 +1,6 @@
-package com.area.mobile.com.area.mobile.ui
+package com.area.mobile.ui
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -9,8 +8,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material3.AlertDialog
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -22,8 +22,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -34,178 +32,39 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import com.area.mobile.com.area.mobile.network.PingState
-import com.area.mobile.com.area.mobile.network.sendPing
+import com.area.mobile.model.AppLanguage
+import com.area.mobile.network.AreaApiClient
+import com.area.mobile.network.RequestStatus
 import com.area.mobile.ui.theme.LocalAreaExtraColors
 import kotlinx.coroutines.launch
 
-enum class AppLanguage { EN, FR }
-
-private data class ScreenStrings(
-    val title: String,
-    val settingsLabel: String,
-    val connectionCardTitle: String,
-    val serverUrlLabel: String,
-    val workflowActive: String,
-    val workflowPaused: String,
-    val testPing: String,
-    val testing: String,
-    val readyMessage: String,
-    val settingsTitle: String,
-    val languageSection: String,
-    val themeSection: String,
-    val darkLabel: String,
-    val lightLabel: String,
-    val colorVisionSection: String,
-    val defaultVisionLabel: String,
-    val cvdVisionLabel: String,
-    val closeLabel: String
-)
-
-private fun stringsFor(lang: AppLanguage): ScreenStrings = when (lang) {
-    AppLanguage.EN -> ScreenStrings(
-        title = "AREA Mobile",
-        settingsLabel = "Settings",
-        connectionCardTitle = "Server connection",
-        serverUrlLabel = "Server URL",
-        workflowActive = "Workflow active",
-        workflowPaused = "Workflow paused",
-        testPing = "Test /ping",
-        testing = "Testing...",
-        readyMessage = "Ready to test /ping",
-        settingsTitle = "Settings",
-        languageSection = "Language",
-        themeSection = "Theme",
-        darkLabel = "Dark",
-        lightLabel = "Light",
-        colorVisionSection = "Color vision",
-        defaultVisionLabel = "Default",
-        cvdVisionLabel = "Color vision mode",
-        closeLabel = "Close"
-    )
-
-    AppLanguage.FR -> ScreenStrings(
-        title = "AREA Mobile",
-        settingsLabel = "Paramètres",
-        connectionCardTitle = "Connexion serveur",
-        serverUrlLabel = "URL du serveur",
-        workflowActive = "Workflow actif",
-        workflowPaused = "Workflow en pause",
-        testPing = "Tester /ping",
-        testing = "Test en cours...",
-        readyMessage = "Prêt à tester /ping",
-        settingsTitle = "Paramètres",
-        languageSection = "Langue",
-        themeSection = "Thème",
-        darkLabel = "Sombre",
-        lightLabel = "Clair",
-        colorVisionSection = "Vision des couleurs",
-        defaultVisionLabel = "Par défaut",
-        cvdVisionLabel = "Mode daltonisme",
-        closeLabel = "Fermer"
-    )
-}
+enum class AuthTab { LOGIN, REGISTER }
 
 @Composable
-private fun SettingsGearIcon(
-    tint: Color,
-    modifier: Modifier = Modifier
-) {
-    Canvas(modifier = modifier.size(20.dp)) {
-        val stroke = 2.dp.toPx()
-        drawCircle(
-            color = tint,
-            radius = size.minDimension * 0.16f,
-            style = Stroke(width = stroke)
-        )
-        drawCircle(
-            color = tint,
-            radius = size.minDimension * 0.36f,
-            style = Stroke(width = stroke)
-        )
-    }
-}
-
-@Composable
-private fun StatusIcon(
-    isSuccess: Boolean,
-    tint: Color,
-    modifier: Modifier = Modifier
-) {
-    val label = if (isSuccess) "Success" else "Error"
-    Canvas(
-        modifier = modifier
-            .size(20.dp)
-            .semantics { contentDescription = label }
-    ) {
-        val strokeWidth = 2.dp.toPx()
-        val radius = (size.minDimension - strokeWidth) / 2f
-        drawCircle(
-            color = tint,
-            radius = radius,
-            style = Stroke(width = strokeWidth)
-        )
-        if (isSuccess) {
-            val checkPath = Path().apply {
-                moveTo(size.width * 0.30f, size.height * 0.52f)
-                lineTo(size.width * 0.44f, size.height * 0.66f)
-                lineTo(size.width * 0.72f, size.height * 0.36f)
-            }
-            drawPath(
-                path = checkPath,
-                color = tint,
-                style = Stroke(
-                    width = strokeWidth,
-                    cap = StrokeCap.Round,
-                    join = StrokeJoin.Round
-                )
-            )
-        } else {
-            drawLine(
-                color = tint,
-                start = Offset(size.width * 0.5f, size.height * 0.30f),
-                end = Offset(size.width * 0.5f, size.height * 0.54f),
-                strokeWidth = strokeWidth,
-                cap = StrokeCap.Round
-            )
-            drawCircle(
-                color = tint,
-                radius = strokeWidth * 0.6f,
-                center = Offset(size.width * 0.5f, size.height * 0.68f)
-            )
-        }
-    }
-}
-
-@Composable
-fun ServerCheckScreen(
+fun AuthScreen(
     language: AppLanguage,
-    onLanguageChange: (AppLanguage) -> Unit,
-    darkTheme: Boolean,
-    onDarkThemeChange: (Boolean) -> Unit,
-    colorVisionMode: Boolean,
-    onColorVisionModeChange: (Boolean) -> Unit,
-    initialBaseUrl: String = "http://172.27.223.241:8080"
+    serverUrl: String,
+    onAuthenticated: (userLabel: String, token: String?) -> Unit,
+    onChangeServer: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
-    val strings = stringsFor(language)
+    val isFr = language == AppLanguage.FR
     val extraColors = LocalAreaExtraColors.current
     val scope = rememberCoroutineScope()
 
-    var baseUrl by remember { mutableStateOf(initialBaseUrl) }
-    var workflowEnabled by remember { mutableStateOf(true) }
-    var pingState by remember { mutableStateOf(PingState.IDLE) }
-    var statusMessage by remember { mutableStateOf(strings.readyMessage) }
+    var activeTab by remember { mutableStateOf(AuthTab.LOGIN) }
+    var username by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
+
     var isLoading by remember { mutableStateOf(false) }
-    var showSettings by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf(RequestStatus.IDLE) }
+    var statusMessage by remember { mutableStateOf("") }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background
@@ -214,6 +73,7 @@ fun ServerCheckScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
@@ -223,29 +83,67 @@ fun ServerCheckScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = strings.title,
+                    text = "AREA",
                     style = MaterialTheme.typography.displayMedium,
                     color = MaterialTheme.colorScheme.onBackground,
                     modifier = Modifier.weight(1f)
                 )
                 OutlinedButton(
-                    onClick = { showSettings = true },
+                    onClick = onOpenSettings,
                     shape = MaterialTheme.shapes.small,
                     border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
                     modifier = Modifier.heightIn(min = 48.dp)
                 ) {
-                    SettingsGearIcon(
-                        tint = MaterialTheme.colorScheme.onBackground,
-                        modifier = Modifier.padding(end = 8.dp)
-                    )
                     Text(
-                        text = strings.settingsLabel,
+                        text = if (isFr) "Paramètres" else "Settings",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onBackground
                     )
                 }
             }
 
+            // Rappel du serveur connecté + bouton pour modifier
+            Card(
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = if (isFr) "Serveur cible" else "Target server",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = serverUrl,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                    TextButton(
+                        onClick = onChangeServer,
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text(
+                            text = if (isFr) "Changer" else "Change",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+            }
+
+            // Formulaire Login / Register
             Card(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -259,15 +157,74 @@ fun ServerCheckScreen(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Text(
-                        text = strings.connectionCardTitle,
-                        style = MaterialTheme.typography.titleLarge
-                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = activeTab == AuthTab.LOGIN,
+                            onClick = {
+                                activeTab = AuthTab.LOGIN
+                                status = RequestStatus.IDLE
+                            },
+                            label = {
+                                Text(
+                                    text = if (isFr) "Connexion" else "Login",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            },
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = activeTab == AuthTab.LOGIN,
+                                borderColor = MaterialTheme.colorScheme.outline
+                            ),
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        )
+                        FilterChip(
+                            selected = activeTab == AuthTab.REGISTER,
+                            onClick = {
+                                activeTab = AuthTab.REGISTER
+                                status = RequestStatus.IDLE
+                            },
+                            label = {
+                                Text(
+                                    text = if (isFr) "Inscription" else "Register",
+                                    style = MaterialTheme.typography.bodySmall
+                                )
+                            },
+                            border = FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = activeTab == AuthTab.REGISTER,
+                                borderColor = MaterialTheme.colorScheme.outline
+                            ),
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        )
+                    }
+
+                    if (activeTab == AuthTab.REGISTER) {
+                        OutlinedTextField(
+                            value = username,
+                            onValueChange = { username = it },
+                            singleLine = true,
+                            shape = MaterialTheme.shapes.extraSmall,
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                                focusedContainerColor = MaterialTheme.colorScheme.background,
+                                unfocusedContainerColor = MaterialTheme.colorScheme.background
+                            ),
+                            label = {
+                                Text(
+                                    text = if (isFr) "Nom d'utilisateur" else "Username",
+                                    style = MaterialTheme.typography.labelMedium
+                                )
+                            },
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
 
                     OutlinedTextField(
-                        value = baseUrl,
-                        onValueChange = { baseUrl = it },
+                        value = email,
+                        onValueChange = { email = it },
                         singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         shape = MaterialTheme.shapes.extraSmall,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = MaterialTheme.colorScheme.primary,
@@ -277,47 +234,85 @@ fun ServerCheckScreen(
                         ),
                         label = {
                             Text(
-                                text = strings.serverUrlLabel,
+                                text = if (isFr) "Adresse e-mail" else "Email",
                                 style = MaterialTheme.typography.labelMedium
                             )
                         },
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = if (workflowEnabled) strings.workflowActive else strings.workflowPaused,
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(end = 12.dp)
-                        )
-                        Switch(
-                            checked = workflowEnabled,
-                            onCheckedChange = { workflowEnabled = it },
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                                checkedTrackColor = MaterialTheme.colorScheme.primary,
-                                uncheckedBorderColor = MaterialTheme.colorScheme.outline
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        singleLine = true,
+                        visualTransformation = if (passwordVisible) {
+                            VisualTransformation.None
+                        } else {
+                            PasswordVisualTransformation()
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        trailingIcon = {
+                            TextButton(
+                                onClick = { passwordVisible = !passwordVisible },
+                                modifier = Modifier.heightIn(min = 48.dp)
+                            ) {
+                                Text(
+                                    text = when {
+                                        passwordVisible && isFr -> "Masquer"
+                                        passwordVisible -> "Hide"
+                                        isFr -> "Afficher"
+                                        else -> "Show"
+                                    },
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        },
+                        shape = MaterialTheme.shapes.extraSmall,
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.primary,
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                            focusedContainerColor = MaterialTheme.colorScheme.background,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.background
+                        ),
+                        label = {
+                            Text(
+                                text = if (isFr) "Mot de passe" else "Password",
+                                style = MaterialTheme.typography.labelMedium
                             )
-                        )
-                    }
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    )
 
                     Button(
                         enabled = !isLoading,
                         onClick = {
+                            val missing = email.isBlank() || password.isBlank() ||
+                                    (activeTab == AuthTab.REGISTER && username.isBlank())
+                            if (missing) {
+                                status = RequestStatus.ERROR
+                                statusMessage = if (isFr) {
+                                    "Veuillez remplir tous les champs."
+                                } else {
+                                    "Please fill in all required fields."
+                                }
+                                return@Button
+                            }
+
                             isLoading = true
                             scope.launch {
-                                val result = sendPing(baseUrl)
-                                pingState = result.state
-                                statusMessage = result.message
+                                val res = if (activeTab == AuthTab.LOGIN) {
+                                    AreaApiClient.login(serverUrl, email, password)
+                                } else {
+                                    AreaApiClient.register(serverUrl, username, email, password)
+                                }
+                                status = res.status
+                                statusMessage = res.message
                                 isLoading = false
+                                if (res.status == RequestStatus.SUCCESS) {
+                                    val label = username.ifBlank { email.trim() }
+                                    onAuthenticated(label, res.token)
+                                }
                             }
                         },
                         shape = MaterialTheme.shapes.small,
@@ -330,144 +325,55 @@ fun ServerCheckScreen(
                             .heightIn(min = 48.dp)
                     ) {
                         Text(
-                            text = if (isLoading) strings.testing else strings.testPing,
+                            text = when {
+                                isLoading && isFr -> "Envoi en cours..."
+                                isLoading -> "Sending..."
+                                activeTab == AuthTab.LOGIN && isFr -> "Se connecter"
+                                activeTab == AuthTab.LOGIN -> "Sign in"
+                                isFr -> "Créer un compte"
+                                else -> "Create account"
+                            },
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
 
-                    if (pingState != PingState.IDLE) {
-                        val isOk = pingState == PingState.SUCCESS
-                        val statusColor = if (isOk) {
-                            extraColors.success
-                        } else {
-                            MaterialTheme.colorScheme.error
-                        }
+                    // Bouton PoC pour tester l'écran Workflows même si /auth n'est pas encore prêt sur le backend
+                    OutlinedButton(
+                        enabled = !isLoading,
+                        onClick = {
+                            val label = username.ifBlank { email.ifBlank { "quentin@area.local" } }
+                            onAuthenticated(label, "poc-demo-token")
+                        },
+                        shape = MaterialTheme.shapes.small,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                    ) {
+                        Text(
+                            text = if (isFr) "Continuer en mode PoC (démo)" else "Continue in PoC demo mode",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
 
+                    if (status != RequestStatus.IDLE) {
+                        val isOk = status == RequestStatus.SUCCESS
+                        val color = if (isOk) extraColors.success else MaterialTheme.colorScheme.error
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            StatusIcon(
-                                isSuccess = isOk,
-                                tint = statusColor
-                            )
+                            StatusBadgeIcon(isSuccess = isOk, tint = color)
                             Text(
                                 text = statusMessage,
                                 style = MaterialTheme.typography.bodySmall,
-                                color = statusColor
+                                color = color
                             )
                         }
                     }
                 }
             }
-        }
-
-        if (showSettings) {
-            AlertDialog(
-                onDismissRequest = { showSettings = false },
-                containerColor = extraColors.surfaceOverlay,
-                shape = MaterialTheme.shapes.large,
-                title = {
-                    Text(
-                        text = strings.settingsTitle,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                },
-                text = {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(
-                            text = strings.languageSection,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(
-                                selected = language == AppLanguage.EN,
-                                onClick = { onLanguageChange(AppLanguage.EN) },
-                                label = { Text("English", style = MaterialTheme.typography.bodySmall) },
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = language == AppLanguage.EN,
-                                    borderColor = MaterialTheme.colorScheme.outline
-                                )
-                            )
-                            FilterChip(
-                                selected = language == AppLanguage.FR,
-                                onClick = { onLanguageChange(AppLanguage.FR) },
-                                label = { Text("Français", style = MaterialTheme.typography.bodySmall) },
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = language == AppLanguage.FR,
-                                    borderColor = MaterialTheme.colorScheme.outline
-                                )
-                            )
-                        }
-
-                        Text(
-                            text = strings.themeSection,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            FilterChip(
-                                selected = darkTheme,
-                                onClick = { onDarkThemeChange(true) },
-                                label = { Text(strings.darkLabel, style = MaterialTheme.typography.bodySmall) },
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = darkTheme,
-                                    borderColor = MaterialTheme.colorScheme.outline
-                                )
-                            )
-                            FilterChip(
-                                selected = !darkTheme,
-                                onClick = { onDarkThemeChange(false) },
-                                label = { Text(strings.lightLabel, style = MaterialTheme.typography.bodySmall) },
-                                border = FilterChipDefaults.filterChipBorder(
-                                    enabled = true,
-                                    selected = !darkTheme,
-                                    borderColor = MaterialTheme.colorScheme.outline
-                                )
-                            )
-                        }
-
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(min = 48.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                text = strings.colorVisionSection,
-                                style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .padding(end = 12.dp)
-                            )
-                            Switch(
-                                checked = colorVisionMode,
-                                onCheckedChange = onColorVisionModeChange,
-                                colors = SwitchDefaults.colors(
-                                    checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-                                    checkedTrackColor = MaterialTheme.colorScheme.primary,
-                                    uncheckedBorderColor = MaterialTheme.colorScheme.outline
-                                )
-                            )
-                        }
-                    }
-                },
-                confirmButton = {
-                    TextButton(onClick = { showSettings = false }) {
-                        Text(
-                            text = strings.closeLabel,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                }
-            )
         }
     }
 }
