@@ -12,6 +12,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
+import io.github.natank25.backend.connectors.OutputDefinition;
 import io.github.natank25.backend.connectors.StepContext;
 import io.github.natank25.backend.connectors.StepException;
 import io.github.natank25.backend.notification.Notification;
@@ -46,6 +47,10 @@ class NotifyReactionTests {
 
         verify(service).create(OWNER, EXECUTION, "notify", "Report sent", "To the team");
         assertThat(output).containsExactly(Map.entry("notificationId", NOTIFICATION.toString()));
+        assertThat(output.keySet())
+                .containsExactlyInAnyOrderElementsOf(reaction.definition().outputs().stream()
+                        .map(OutputDefinition::key)
+                        .toList());
     }
 
     @Test

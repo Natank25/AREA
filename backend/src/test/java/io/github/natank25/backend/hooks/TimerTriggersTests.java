@@ -4,9 +4,12 @@ import static io.github.natank25.backend.testsupport.EngineIntegrationTest.NodeS
 import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.natank25.backend.connectors.CapabilityDefinition;
+import io.github.natank25.backend.connectors.OutputDefinition;
 import io.github.natank25.backend.connectors.ScheduledTrigger;
+import io.github.natank25.backend.connectors.timer.EveryTrigger;
 import io.github.natank25.backend.execution.ExecutionRepository;
 import io.github.natank25.backend.testsupport.EngineIntegrationTest;
+import io.github.natank25.backend.testsupport.TestConnectorService;
 import io.github.natank25.backend.workflow.WorkflowSettings;
 import java.time.Duration;
 import java.time.Instant;
@@ -20,7 +23,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 
-@Import(TimerTriggersTests.BrokenTriggerConfiguration.class)
+@Import({TimerTriggersTests.BrokenTriggerConfiguration.class, TestConnectorService.class})
 class TimerTriggersTests extends EngineIntegrationTest {
 
     private static final String BROKEN = "test.broken";
@@ -61,6 +64,9 @@ class TimerTriggersTests extends EngineIntegrationTest {
     @Autowired
     private ExecutionRepository executions;
 
+    @Autowired
+    private OccurrenceRepository occurrences;
+
     private TestWorkflow hourly(Instant nextRunAt) {
         TestWorkflow workflow = workflow(
                 user(),
@@ -81,6 +87,24 @@ class TimerTriggersTests extends EngineIntegrationTest {
 
         assertThat(executionsOf(workflow)).isEqualTo(1);
         assertThat(nextRunAt(workflow)).isEqualTo(due.plus(Duration.ofHours(1)));
+    }
+
+    @Test
+    void firedOccurrenceHasTheOutputsTheCatalogDeclares() {
+        TestWorkflow workflow = hourly(Instant.now().minusSeconds(5).truncatedTo(ChronoUnit.MICROS));
+
+        timerTriggers.fireNextDue();
+
+        Map<String, Object> payload = occurrences.findAll().stream()
+                .filter(occurrence -> occurrence.getSubscriptionId().equals(workflow.subscriptionId()))
+                .findFirst()
+                .orElseThrow()
+                .getPayload();
+        assertThat(payload.keySet())
+                .containsExactlyInAnyOrderElementsOf(new EveryTrigger()
+                        .definition().outputs().stream()
+                                .map(OutputDefinition::key)
+                                .toList());
     }
 
     @Test

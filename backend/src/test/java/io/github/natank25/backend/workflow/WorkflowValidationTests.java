@@ -2,24 +2,25 @@ package io.github.natank25.backend.workflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.natank25.backend.catalog.CatalogDefinitionRegistry;
 import io.github.natank25.backend.connectors.ScheduledTrigger;
-import io.github.natank25.backend.connectors.timer.EveryTrigger;
+import io.github.natank25.backend.testsupport.Catalogs;
 import io.github.natank25.backend.workflow.WorkflowCreationService.NodeDefinition;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 
 class WorkflowValidationTests {
 
     private final WorkflowCreationService service = service();
 
     private static WorkflowCreationService service() {
-        DefaultListableBeanFactory beans = new DefaultListableBeanFactory();
-        beans.registerSingleton("everyTrigger", new EveryTrigger());
+        List<Object> beans = Catalogs.productionBeans();
         return new WorkflowCreationService(
-                null, null, null, new CatalogDefinitionRegistry(), beans.getBeanProvider(ScheduledTrigger.class));
+                null,
+                null,
+                null,
+                Catalogs.of(beans),
+                Catalogs.beanFactory(beans).getBeanProvider(ScheduledTrigger.class));
     }
 
     private static NodeDefinition action(String typeKey, Map<String, Object> config, String next) {
@@ -48,7 +49,7 @@ class WorkflowValidationTests {
                         action("area.manual", Map.of(), "check"),
                         condition(Map.of("value", "{{ start.subject }}", "contains", "urgent"), "first", null),
                         reaction("first", "area.notify", notify("{{ start.subject }}: {{ check.result }}"), "second"),
-                        reaction("second", "area.notify", Map.of("title", "{{ first.id }}"), null)))
+                        reaction("second", "area.notify", Map.of("title", "{{ first.notificationId }}"), null)))
                 .isEmpty();
     }
 
