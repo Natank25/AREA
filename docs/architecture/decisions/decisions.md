@@ -193,9 +193,6 @@ mail provider and exact integrations before treating them as implemented.
   model must not impose a limit of four reactions.
 - The server validates the workflow structure when it is saved.
 
-These constraints come from `docs/area-project.pdf`. They do not by themselves
-determine how workflows are represented in the database.
-
 ## D8. Empty workflow branches
 
 **Status: adopted**  

@@ -7,6 +7,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 
+import io.github.natank25.backend.auth.User;
 import io.github.natank25.backend.execution.Execution;
 import io.github.natank25.backend.execution.ExecutionRepository;
 import io.github.natank25.backend.execution.ExecutionStatus;
@@ -14,6 +15,7 @@ import io.github.natank25.backend.execution.Job;
 import io.github.natank25.backend.execution.JobRepository;
 import io.github.natank25.backend.execution.JobStatus;
 import io.github.natank25.backend.testsupport.EngineIntegrationTest;
+import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -106,6 +108,21 @@ class OccurrenceIntakeTests extends EngineIntegrationTest {
         assertThat(intake.accept(workflow.subscriptionId(), "event-1", Map.of()))
                 .isEmpty();
         assertThat(executionsOf(workflow)).isZero();
+    }
+
+    @Test
+    void workflowOfADisabledOwnerStartsNothing() {
+        UUID ownerId = user();
+        TestWorkflow workflow =
+                workflow(ownerId, trigger("area.manual", "notify"), reaction("notify", "area.notify", Map.of(), null));
+        User owner = users.findById(ownerId).orElseThrow();
+        owner.setDisabledAt(Instant.now());
+        users.save(owner);
+
+        assertThat(intake.accept(workflow.subscriptionId(), "event-1", Map.of()))
+                .isEmpty();
+        assertThat(occurrences.findAll())
+                .noneMatch(occurrence -> occurrence.getSubscriptionId().equals(workflow.subscriptionId()));
     }
 
     private long executionsOf(TestWorkflow workflow) {
