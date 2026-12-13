@@ -26,8 +26,11 @@ The API uses the `api` Spring profile and runs Flyway migrations after PostgreSQ
 - API OpenAPI document: <http://localhost:8080/api/openapi.json>
 - Readiness probe: <http://localhost:8081/actuator/health/readiness>
 - Liveness probe: <http://localhost:8081/actuator/health/liveness>
+- Web client: <http://localhost:8082>
+- API through the proxy: <http://localhost:8082/api/openapi.json>
 
 Set `API_PORT` or `MANAGEMENT_PORT` in `.env` to change the corresponding host port. The application ports inside the Compose network remain `8080` and `8081`.
+Set `PROXY_PORT` in `.env` to change the port of the web client. The default is `8082`.
 
 ### Scale workers
 

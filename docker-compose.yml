@@ -56,5 +56,20 @@ services:
       retries: 10
       start_period: 60s
 
+  web:
+    build:
+      context: ./web
+
+  proxy:
+    image: traefik:v3
+    ports:
+      - "${PROXY_PORT:-8082}:80"
+    volumes:
+      - ./infra/traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./infra/traefik/dynamic.yml:/etc/traefik/dynamic.yml:ro
+    depends_on:
+      - web
+      - server-api
+
 volumes:
   postgres_data:
