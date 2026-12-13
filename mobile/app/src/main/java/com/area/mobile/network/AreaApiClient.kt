@@ -17,10 +17,13 @@ data class ApiResult(
 )
 
 object AreaApiClient {
+    private const val API_V1 = "/api/v1"
 
-    private const val LOGIN_PATH = "/auth/login"
-    private const val REGISTER_PATH = "/auth/register"
-    private const val PING_PATH = "/ping"
+    private const val CURR_API = API_V1
+
+    private const val LOGIN_PATH = "$CURR_API/auth/login"
+    private const val REGISTER_PATH = "$CURR_API/auth/register"
+    private const val PING_PATH = "$CURR_API/ping"
 
     private fun normalizeBaseUrl(baseUrl: String): String? {
         val clean = baseUrl.trim().removeSuffix("/")
