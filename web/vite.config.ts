@@ -12,10 +12,16 @@ import { defineConfig } from 'vite'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
-  resolve: {
-    alias: {
-      '@': path.resolve(import.meta.dirname, './src'),
-    },
-  },
+	plugins: [react(), tailwindcss()],
+	// Used by "npm run dev" only: forward /api to the server. In Docker Compose, Traefik does this.
+	server: {
+		proxy: {
+			'/api': 'http://localhost:8080',
+		},
+	},
+	resolve: {
+		alias: {
+			'@': path.resolve(import.meta.dirname, './src'),
+		},
+	},
 })
