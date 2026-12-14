@@ -84,7 +84,7 @@ Here, **consume and monitor** means listing the user's configured workflows, ena
 How does the builder check, when the user saves, that every key path such as `{{ trigger.subject }}` (an example from the subject) points to a key that an earlier node declares?
 
 The subject requires this check. It also asks for a catalogue that the clients do not hard-code.
-Nothing is coded yet. This is an open question to investigate, not a decision.
+The first answer is in the log below. The check of value names is still open.
 
 | Option | Advantage | Cost |
 | --- | --- | --- |
@@ -96,3 +96,39 @@ The subject puts business rules on the server, so the server always has the fina
 
 To decide, build the check in the React spike with the catalogue endpoint (#9). Then compare the work needed,
 the delay before the error message, and the risk that two rules disagree.
+
+### Log
+
+#### 2026-12-14: first answer, for the MVP
+
+**Need.** A user must not save a workflow with a key path that cannot give a value.
+A key path has two parts: the node key (`action`) and the value name (`firedAt`).
+
+**Alternatives.** The three options of the table above.
+
+**Evidence.** We saved workflows through `POST /api/v1/workflows` on the local Docker Compose stack.
+
+| Key path in a Reaction | Server answer |
+| --- | --- |
+| `{{ action.firedAt }}`, in the Condition before the Reaction | 201, accepted |
+| `{{ nope.x }}`, unknown node | 400, refused |
+| `{{ reaction_1.notificationId }}`, node of the other branch | 400, refused |
+| `{{ action.nothing }}`, unknown value name | 201, accepted |
+
+**Decision.** For the MVP, only the server checks. The web client does not copy the rule.
+It helps the user: it shows the key paths that it reads from the catalogue. The user types one of them.
+The web client shows the error message of the server.
+
+**Trade-offs.**
+- There is one rule, in one place. The user sees an error only after the save.
+- The server checks the node key only. A wrong value name passes the save.
+- Some Actions can publish values that the catalogue does not list (`dynamicOutputs`).
+  A check of value names must accept them.
+
+**Observed result.** The web client needs no copy of the rule and no list of services.
+We did not build the check in the React spike, as the question first planned.
+
+**Still open.**
+- Check the value name on the server, with the outputs of the catalogue.
+- Decide what the engine does when a value is missing at run time, and show it to the user.
+- Decide if the web client needs a list to select key paths, in place of typed text.
