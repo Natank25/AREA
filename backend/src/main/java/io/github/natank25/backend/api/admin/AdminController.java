@@ -1,0 +1,223 @@
+package io.github.natank25.backend.api.admin;
+
+import io.github.natank25.backend.admin.AdminService;
+import io.github.natank25.backend.admin.AuditEvent;
+import io.github.natank25.backend.api.auth.CurrentUser;
+import io.github.natank25.backend.api.config.ApiRoutes;
+import io.github.natank25.backend.auth.AuthException;
+import io.github.natank25.backend.auth.User;
+import io.github.natank25.backend.catalog.CatalogService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import org.springframework.context.annotation.Profile;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping(ApiRoutes.V1 + "/admin")
+@Profile("api")
+public class AdminController {
+
+    private static final int MAX_PAGE_SIZE = 100;
+
+    private final AdminService adminService;
+
+    public AdminController(AdminService adminService) {
+        this.adminService = adminService;
+    }
+
+    @GetMapping("/users")
+    @Operation(
+            summary = "List users",
+            description = """
+                Returns account metadata without password hashes, sessions, access tokens or service credentials.
+                Requires an authenticated administrator.
+                """,
+            tags = "Administration",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponse(responseCode = "200", description = "Account metadata")
+    @ApiResponse(responseCode = "403", description = "Administrator privileges are required")
+    public ResponseEntity<UsersResponse> users(@CurrentUser User user) {
+        requireAdministrator(user);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(new UsersResponse(
+                        adminService.users().stream().map(UserResponse::from).toList()));
+    }
+
+    @PatchMapping("/users/{userId}")
+    @Operation(
+            summary = "Disable or re-enable a user",
+            description = "Changes account availability. Only the disabled state is returned or audited.",
+            tags = "Administration",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponse(responseCode = "200", description = "Account state updated")
+    @ApiResponse(responseCode = "403", description = "Administrator privileges are required")
+    @ApiResponse(responseCode = "404", description = "User not found")
+    public ResponseEntity<UserResponse> setUserDisabled(
+            @PathVariable UUID userId, @Valid @RequestBody DisabledRequest request, @CurrentUser User user) {
+        User actor = requireAdministrator(user);
+        return ResponseEntity.ok()
+                .body(UserResponse.from(adminService.setUserDisabled(actor.getId(), userId, request.disabled())));
+    }
+
+    @GetMapping("/services")
+    @Operation(
+            summary = "List configured services",
+            description =
+                    "Returns service identifiers, OAuth requirements and availability; no credentials are exposed.",
+            tags = "Administration",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponse(responseCode = "200", description = "Configured service status")
+    @ApiResponse(responseCode = "403", description = "Administrator privileges are required")
+    public ResponseEntity<ServicesResponse> services(@CurrentUser User user) {
+        requireAdministrator(user);
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(new ServicesResponse(adminService.services().stream()
+                        .map(ServiceResponse::from)
+                        .toList()));
+    }
+
+    @PatchMapping("/services/{serviceId}")
+    @Operation(
+            summary = "Disable or re-enable a service",
+            description = "Changes service availability for workflow activation and event processing.",
+            tags = "Administration",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponse(responseCode = "200", description = "Service state updated")
+    @ApiResponse(responseCode = "403", description = "Administrator privileges are required")
+    @ApiResponse(responseCode = "404", description = "Service not found")
+    public ResponseEntity<ServiceResponse> setServiceDisabled(
+            @PathVariable String serviceId, @Valid @RequestBody DisabledRequest request, @CurrentUser User user) {
+        User actor = requireAdministrator(user);
+        return ResponseEntity.ok()
+                .body(ServiceResponse.from(
+                        adminService.setServiceDisabled(actor.getId(), serviceId, request.disabled())));
+    }
+
+    @GetMapping("/audit-events")
+    @Operation(
+            summary = "List administrative audit events",
+            description =
+                    "Returns newest audit records first. Results are paginated and contain administrative metadata.",
+            tags = "Administration",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponse(responseCode = "200", description = "Audit event page")
+    @ApiResponse(responseCode = "403", description = "Administrator privileges are required")
+    public ResponseEntity<AuditEventsResponse> auditEvents(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size,
+            @CurrentUser User user) {
+        requireAdministrator(user);
+        if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
+            throw new AuthException(
+                    HttpStatus.BAD_REQUEST, "page must be non-negative and size must be between 1 and 100");
+        }
+        Page<AuditEvent> events = adminService.auditEvents(PageRequest.of(page, size));
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(new AuditEventsResponse(
+                        events.getContent().stream()
+                                .map(AuditEventResponse::from)
+                                .toList(),
+                        events.getNumber(),
+                        events.getSize(),
+                        events.getTotalElements(),
+                        events.getTotalPages()));
+    }
+
+    private static User requireAdministrator(User user) {
+        if (!user.isAdmin()) {
+            throw new AuthException(HttpStatus.FORBIDDEN, "Administrator privileges are required");
+        }
+        return user;
+    }
+
+    @Schema(description = "User account information safe for administrative inspection")
+    public record UsersResponse(List<UserResponse> users) {}
+
+    @Schema(name = "AdminUserResponse", description = "Account metadata; credentials and sessions are never included")
+    public record UserResponse(
+            UUID id,
+            String username,
+            String email,
+            boolean admin,
+            boolean disabled,
+            Instant createdAt,
+            Instant updatedAt) {
+
+        static UserResponse from(User user) {
+            return new UserResponse(
+                    user.getId(),
+                    user.getUsername(),
+                    user.getEmail(),
+                    user.isAdmin(),
+                    user.getDisabledAt() != null,
+                    user.getCreatedAt(),
+                    user.getUpdatedAt());
+        }
+    }
+
+    @Schema(description = "Request to set an account or service's disabled state")
+    public record DisabledRequest(@NotNull Boolean disabled) {}
+
+    @Schema(description = "Configured services")
+    public record ServicesResponse(List<ServiceResponse> services) {}
+
+    @Schema(description = "Service status without credentials")
+    public record ServiceResponse(String key, boolean requiresOauth, boolean disabled, Instant createdAt) {
+
+        static ServiceResponse from(CatalogService service) {
+            return new ServiceResponse(
+                    service.getKey(),
+                    service.isRequiresOauth(),
+                    service.getDisabledAt() != null,
+                    service.getCreatedAt());
+        }
+    }
+
+    @Schema(description = "A page of administrative audit events")
+    public record AuditEventsResponse(
+            List<AuditEventResponse> events, int page, int size, long totalElements, int totalPages) {}
+
+    @Schema(description = "Administrative change record")
+    public record AuditEventResponse(
+            UUID id,
+            UUID actorId,
+            String action,
+            String targetType,
+            String targetId,
+            Map<String, Object> details,
+            Instant createdAt) {
+
+        static AuditEventResponse from(AuditEvent event) {
+            return new AuditEventResponse(
+                    event.getId(),
+                    event.getActorId(),
+                    event.getAction(),
+                    event.getTargetType(),
+                    event.getTargetId(),
+                    event.getDetails(),
+                    event.getCreatedAt());
+        }
+    }
+}

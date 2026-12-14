@@ -1,0 +1,141 @@
+/*
+** EPITECH PROJECT, 2026
+** Area
+** File description:
+** index
+*/
+
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+/*
+---break---
+*/
+@custom-variant dark (&:is(.dark *));
+/*
+---break---
+*/
+@theme inline {
+	--font-heading: var(--font-sans);
+	--font-sans: 'Geist Variable', sans-serif;
+	--color-sidebar-ring: var(--sidebar-ring);
+	--color-sidebar-border: var(--sidebar-border);
+	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+	--color-sidebar-accent: var(--sidebar-accent);
+	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+	--color-sidebar-primary: var(--sidebar-primary);
+	--color-sidebar-foreground: var(--sidebar-foreground);
+	--color-sidebar: var(--sidebar);
+	--color-success: var(--success);
+	--color-warning: var(--warning);
+	--color-chart-5: var(--chart-5);
+	--color-chart-4: var(--chart-4);
+	--color-chart-3: var(--chart-3);
+	--color-chart-2: var(--chart-2);
+	--color-chart-1: var(--chart-1);
+	--color-ring: var(--ring);
+	--color-input: var(--input);
+	--color-border: var(--border);
+	--color-destructive: var(--destructive);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-accent: var(--accent);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-muted: var(--muted);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-secondary: var(--secondary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-primary: var(--primary);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-popover: var(--popover);
+	--color-card-foreground: var(--card-foreground);
+	--color-card: var(--card);
+	--color-foreground: var(--foreground);
+	--color-background: var(--background);
+	--radius-sm: calc(var(--radius) * 0.6);
+	--radius-md: calc(var(--radius) * 0.8);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) * 1.4);
+	--radius-2xl: calc(var(--radius) * 1.8);
+	--radius-3xl: calc(var(--radius) * 2.2);
+	--radius-4xl: calc(var(--radius) * 2.6);
+}
+/*
+---break---
+*/
+:root {
+	--background: #F2F5F6;
+	--foreground: #0B1214;
+	--card: #FFFFFF;
+	--card-foreground: #0B1214;
+	--popover: #FFFFFF;
+	--popover-foreground: #0B1214;
+	--primary: #006879;
+	--primary-foreground: #FFFFFF;
+	--secondary: #E8EEF0;
+	--secondary-foreground: #0B1214;
+	--muted: #E8EEF0;
+	--muted-foreground: #44545A;
+	--accent: #E8EEF0;
+	--accent-foreground: #0B1214;
+	--destructive: #B3261E;
+	--border: #CBD5D8;
+	--input: #66767C;
+	--ring: #0B1214;
+	--success: #13683A;
+	--warning: #7A5200;
+	--radius: 0.5rem;
+	--sidebar: #FFFFFF;
+	--sidebar-foreground: #0B1214;
+	--sidebar-primary: #006879;
+	--sidebar-primary-foreground: #FFFFFF;
+	--sidebar-accent: #E8EEF0;
+	--sidebar-accent-foreground: #0B1214;
+	--sidebar-border: #CBD5D8;
+	--sidebar-ring: #0B1214;
+}
+
+.dark {
+	--background: #0B0F10;
+	--foreground: #F2F7F8;
+	--card: #12181A;
+	--card-foreground: #F2F7F8;
+	--popover: #12181A;
+	--popover-foreground: #F2F7F8;
+	--primary: #7FE3F0;
+	--primary-foreground: #04171B;
+	--secondary: #1B2427;
+	--secondary-foreground: #F2F7F8;
+	--muted: #1B2427;
+	--muted-foreground: #AEBEC3;
+	--accent: #1B2427;
+	--accent-foreground: #F2F7F8;
+	--destructive: #FF9EA7;
+	--border: #2C373B;
+	--input: #7E8F95;
+	--ring: #FFFFFF;
+	--success: #7FDBA3;
+	--warning: #F2C46D;
+	--sidebar: #12181A;
+	--sidebar-foreground: #F2F7F8;
+	--sidebar-primary: #7FE3F0;
+	--sidebar-primary-foreground: #04171B;
+	--sidebar-accent: #1B2427;
+	--sidebar-accent-foreground: #F2F7F8;
+	--sidebar-border: #2C373B;
+	--sidebar-ring: #FFFFFF;
+}
+/*
+---break---
+*/
+@layer base {
+	* {
+		@apply border-border outline-ring/50;
+	}
+	body {
+		@apply bg-background text-foreground;
+	}
+	html {
+		@apply font-sans;
+	}
+}

@@ -1,0 +1,12 @@
+entryPoints:
+  web:
+    address: ":80"
+
+# Traefik reads its routes from the file dynamic.yml.
+# It does not use the Docker socket. The socket gives control of all containers.
+providers:
+  file:
+    filename: /etc/traefik/dynamic.yml
+
+log:
+  level: INFO

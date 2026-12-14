@@ -1,0 +1,26 @@
+http:
+  routers:
+    api:
+      rule: "PathPrefix(`/api`)"
+      entryPoints: [web]
+      middlewares: [strip-api]
+      service: api
+    web:
+      rule: "PathPrefix(`/`)"
+      entryPoints: [web]
+      service: web
+
+  middlewares:
+    strip-api:
+      stripPrefix:
+        prefixes: ["/api"]
+
+  services:
+    api:
+      loadBalancer:
+        servers:
+          - url: "http://api:80"
+    web:
+      loadBalancer:
+        servers:
+          - url: "http://web:8080"

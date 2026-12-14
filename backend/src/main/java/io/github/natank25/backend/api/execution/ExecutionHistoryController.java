@@ -1,0 +1,68 @@
+package io.github.natank25.backend.api.execution;
+
+import io.github.natank25.backend.api.auth.CurrentUser;
+import io.github.natank25.backend.api.config.ApiRoutes;
+import io.github.natank25.backend.auth.User;
+import io.github.natank25.backend.execution.ExecutionDetail;
+import io.github.natank25.backend.execution.ExecutionHistory;
+import io.github.natank25.backend.execution.ExecutionSummary;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.context.annotation.Profile;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping(ApiRoutes.V1)
+@Profile("api")
+public class ExecutionHistoryController {
+
+    private final ExecutionHistory executionHistory;
+
+    public ExecutionHistoryController(ExecutionHistory executionHistory) {
+        this.executionHistory = executionHistory;
+    }
+
+    @GetMapping("/workflows/{workflowId}/executions")
+    @Operation(
+            summary = "List a workflow's executions",
+            description = "Returns runs of a workflow owned by the authenticated account, newest first.",
+            tags = "Execution history",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponse(responseCode = "200", description = "Workflow runs")
+    @ApiResponse(
+            responseCode = "404",
+            description = "Workflow not found or does not belong to the authenticated account")
+    public ResponseEntity<ExecutionListResponse> listForWorkflow(
+            @PathVariable UUID workflowId, @CurrentUser User user) {
+        List<ExecutionSummary> executions = executionHistory.listForWorkflow(user.getId(), workflowId);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(new ExecutionListResponse(executions));
+    }
+
+    @GetMapping("/executions/{executionId}")
+    @Operation(
+            summary = "Read an execution",
+            description = "Returns an execution's status, errors, and recorded step inputs and results.",
+            tags = "Execution history",
+            security = @SecurityRequirement(name = "bearerAuth"))
+    @ApiResponse(responseCode = "200", description = "Execution detail and step results")
+    @ApiResponse(
+            responseCode = "404",
+            description = "Execution not found or does not belong to the authenticated account")
+    public ResponseEntity<ExecutionDetail> get(@PathVariable UUID executionId, @CurrentUser User user) {
+        return ResponseEntity.ok()
+                .cacheControl(CacheControl.noStore())
+                .body(executionHistory.get(user.getId(), executionId));
+    }
+
+    @Schema(description = "Runs of a workflow, newest first")
+    public record ExecutionListResponse(List<ExecutionSummary> executions) {}
+}
