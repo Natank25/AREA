@@ -27,9 +27,10 @@ class MainActivity : ComponentActivity() {
             var colorVisionMode by remember { mutableStateOf(false) }
             var language by remember { mutableStateOf(AppLanguage.EN) }
 
-            var serverUrl by remember { mutableStateOf("http://172.27.223.241:8080") }
+            var serverUrl by remember { mutableStateOf("http://126.0.0.1:8080/api/v1") }
             var currentUser by remember { mutableStateOf<String?>(null) }
             var authToken by remember { mutableStateOf<String?>(null) }
+            var isDemoMode by remember { mutableStateOf(false) }
             var workflows by remember { mutableStateOf(samplePocWorkflows()) }
 
             var currentRoute by remember { mutableStateOf(AppRoute.CONNECT_SERVER) }
@@ -65,9 +66,11 @@ class MainActivity : ComponentActivity() {
                     AppRoute.AUTH -> AuthScreen(
                         language = language,
                         serverUrl = serverUrl,
-                        onAuthenticated = { userLabel, token ->
-                            currentUser = userLabel
+                        onAuthenticated = { username, token, demo ->
+                            currentUser = username
                             authToken = token
+                            isDemoMode = demo
+                            workflows = if (demo) samplePocWorkflows() else emptyList()
                             currentRoute = AppRoute.WORKFLOWS
                         },
                         onChangeServer = { currentRoute = AppRoute.CONNECT_SERVER },
@@ -78,12 +81,10 @@ class MainActivity : ComponentActivity() {
                         language = language,
                         userLabel = currentUser ?: "User",
                         serverUrl = serverUrl,
+                        authToken = authToken.orEmpty(),
+                        isDemoMode = isDemoMode,
                         workflows = workflows,
-                        onToggleWorkflow = { wfId, enabled ->
-                            workflows = workflows.map { wf ->
-                                if (wf.id == wfId) wf.copy(enabled = enabled) else wf
-                            }
-                        },
+                        onWorkflowsUpdated = { workflows = it },
                         onOpenSettings = { openSettings() }
                     )
 
@@ -100,6 +101,8 @@ class MainActivity : ComponentActivity() {
                         onLogout = {
                             currentUser = null
                             authToken = null
+                            isDemoMode = false
+                            workflows = samplePocWorkflows()
                             currentRoute = AppRoute.AUTH
                         },
                         onBack = { currentRoute = previousRoute }
