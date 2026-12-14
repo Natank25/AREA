@@ -32,9 +32,16 @@ export async function apiRequest<T>(
 			detail?: string
 			title?: string
 			message?: string
+			errors?: { field?: string; message?: string }[]
 		} | null
+		const validationErrors = problem?.errors
+			?.map((error) => error.field && error.message ? `${error.field}: ${error.message}` : error.message)
+			.filter((message): message is string => Boolean(message))
+		const message = validationErrors?.length
+			? validationErrors.join('. ')
+			: problem?.detail ?? problem?.message ?? problem?.title ?? `Request failed (${response.status})`
 		throw new ApiError(
-			problem?.detail ?? problem?.message ?? problem?.title ?? `Request failed (${response.status})`,
+			message,
 			response.status,
 		)
 	}

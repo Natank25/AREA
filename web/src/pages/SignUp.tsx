@@ -25,8 +25,15 @@ export default function SignUp() {
 		setError('')
 		setBusy(true)
 		const form = new FormData(event.currentTarget)
+		const username = String(form.get('username'))
+		const password = String(form.get('password'))
+		if (new TextEncoder().encode(password).length > 72) {
+			setError('Password must not exceed 72 UTF-8 bytes.')
+			setBusy(false)
+			return
+		}
 		try {
-			await register(String(form.get('username')), String(form.get('password')))
+			await register(username, password)
 			navigate('/workflows/demo')
 		} catch (cause) {
 			setError(cause instanceof ApiError ? cause.message : 'Unable to create your account. Please try again.')
@@ -46,11 +53,28 @@ export default function SignUp() {
 					<form className="flex flex-col gap-4" onSubmit={submit}>
 						<div className="flex flex-col gap-2">
 							<Label htmlFor="username">Username</Label>
-							<Input id="username" name="username" autoComplete="username" required />
+							<Input
+								id="username"
+								name="username"
+								autoComplete="username"
+								minLength={3}
+								maxLength={32}
+								pattern="[A-Za-z0-9_.-]{3,32}"
+								title="Use 3–32 letters, numbers, dots, underscores or hyphens."
+								required
+							/>
 						</div>
 						<div className="flex flex-col gap-2">
 							<Label htmlFor="password">Password</Label>
-							<Input id="password" name="password" type="password" autoComplete="new-password" required />
+							<Input
+								id="password"
+								name="password"
+								type="password"
+								autoComplete="new-password"
+								minLength={8}
+								maxLength={72}
+								required
+							/>
 						</div>
 						{error && <p role="alert" className="text-sm text-destructive">{error}</p>}
 						<Button type="submit" disabled={busy}>{busy ? 'Creating account…' : 'Sign up'}</Button>

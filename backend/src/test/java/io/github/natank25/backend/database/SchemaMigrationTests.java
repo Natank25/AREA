@@ -19,6 +19,14 @@ class SchemaMigrationTests extends DatabaseTest {
     }
 
     @Test
+    void appliedOAuthStateMigrationRemainsImmutable() {
+        Integer checksum =
+                jdbc.queryForObject("SELECT checksum FROM flyway_schema_history WHERE version = '5'", Integer.class);
+
+        assertThat(checksum).isEqualTo(804691121);
+    }
+
+    @Test
     void everyModuleHasItsSchemaAndGroupRole() {
         List<String> schemas = jdbc.queryForList(
                 "SELECT schema_name FROM information_schema.schemata WHERE schema_name = ANY (?)",

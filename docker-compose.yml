@@ -25,8 +25,8 @@ services:
       SPRING_FLYWAY_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
       SPRING_FLYWAY_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       AREA_APP_DB_PASSWORD: ${AREA_APP_DB_PASSWORD:?Set AREA_APP_DB_PASSWORD in .env}
-      # Comma-separated client addresses that OIDC sign-in and service connections may send users back to.
-      AREA_CLIENTS_REDIRECT_URIS: ${AREA_CLIENTS_REDIRECT_URIS:-}
+      # Local MVP default; deployments can override this with their web app's callback URI.
+      AREA_CLIENTS_REDIRECT_URIS: ${AREA_CLIENTS_REDIRECT_URIS:-http://localhost:5173/oauth/done}
       AREA_CONNECTIONS_ENCRYPTION_KEY: ${AREA_CONNECTIONS_ENCRYPTION_KEY:-}
       GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
       GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
