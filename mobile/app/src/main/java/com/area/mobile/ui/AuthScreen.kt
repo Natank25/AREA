@@ -48,7 +48,7 @@ enum class AuthTab { LOGIN, REGISTER }
 fun AuthScreen(
     language: AppLanguage,
     serverUrl: String,
-    onAuthenticated: (userLabel: String, token: String?) -> Unit,
+    onAuthenticated: (username: String, token: String, isDemoMode: Boolean) -> Unit,
     onChangeServer: () -> Unit,
     onOpenSettings: () -> Unit
 ) {
@@ -58,7 +58,6 @@ fun AuthScreen(
 
     var activeTab by remember { mutableStateOf(AuthTab.LOGIN) }
     var username by remember { mutableStateOf("") }
-    var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
 
@@ -102,7 +101,6 @@ fun AuthScreen(
                 }
             }
 
-            // Rappel du serveur connecté + bouton pour modifier
             Card(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -143,7 +141,6 @@ fun AuthScreen(
                 }
             }
 
-            // Formulaire Login / Register
             Card(
                 colors = CardDefaults.cardColors(
                     containerColor = MaterialTheme.colorScheme.surface,
@@ -198,33 +195,10 @@ fun AuthScreen(
                         )
                     }
 
-                    if (activeTab == AuthTab.REGISTER) {
-                        OutlinedTextField(
-                            value = username,
-                            onValueChange = { username = it },
-                            singleLine = true,
-                            shape = MaterialTheme.shapes.extraSmall,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = MaterialTheme.colorScheme.primary,
-                                unfocusedBorderColor = MaterialTheme.colorScheme.outline,
-                                focusedContainerColor = MaterialTheme.colorScheme.background,
-                                unfocusedContainerColor = MaterialTheme.colorScheme.background
-                            ),
-                            label = {
-                                Text(
-                                    text = if (isFr) "Nom d'utilisateur" else "Username",
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                    }
-
                     OutlinedTextField(
-                        value = email,
-                        onValueChange = { email = it },
+                        value = username,
+                        onValueChange = { username = it },
                         singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         shape = MaterialTheme.shapes.extraSmall,
                         colors = OutlinedTextFieldDefaults.colors(
                             focusedBorderColor = MaterialTheme.colorScheme.primary,
@@ -234,7 +208,7 @@ fun AuthScreen(
                         ),
                         label = {
                             Text(
-                                text = if (isFr) "Adresse e-mail" else "Email",
+                                text = if (isFr) "Nom d'utilisateur" else "Username",
                                 style = MaterialTheme.typography.labelMedium
                             )
                         },
@@ -287,14 +261,12 @@ fun AuthScreen(
                     Button(
                         enabled = !isLoading,
                         onClick = {
-                            val missing = email.isBlank() || password.isBlank() ||
-                                    (activeTab == AuthTab.REGISTER && username.isBlank())
-                            if (missing) {
+                            if (username.isBlank() || password.isBlank()) {
                                 status = RequestStatus.ERROR
                                 statusMessage = if (isFr) {
-                                    "Veuillez remplir tous les champs."
+                                    "Veuillez renseigner le nom d'utilisateur et le mot de passe."
                                 } else {
-                                    "Please fill in all required fields."
+                                    "Please enter both username and password."
                                 }
                                 return@Button
                             }
@@ -302,16 +274,20 @@ fun AuthScreen(
                             isLoading = true
                             scope.launch {
                                 val res = if (activeTab == AuthTab.LOGIN) {
-                                    AreaApiClient.login(serverUrl, email, password)
+                                    AreaApiClient.login(serverUrl, username, password)
                                 } else {
-                                    AreaApiClient.register(serverUrl, username, email, password)
+                                    AreaApiClient.registerAndLogin(serverUrl, username, password)
                                 }
                                 status = res.status
                                 statusMessage = res.message
-                                isLoading = false
-                                if (res.status == RequestStatus.SUCCESS) {
-                                    val label = username.ifBlank { email.trim() }
-                                    onAuthenticated(label, res.token)
+                                val token = res.data
+                                if (res.status == RequestStatus.SUCCESS && !token.isNullOrBlank()) {
+                                    val meRes = AreaApiClient.getMe(serverUrl, token)
+                                    val resolvedUser = meRes.data ?: username.trim()
+                                    isLoading = false
+                                    onAuthenticated(resolvedUser, token, false)
+                                } else {
+                                    isLoading = false
                                 }
                             }
                         },
@@ -326,8 +302,8 @@ fun AuthScreen(
                     ) {
                         Text(
                             text = when {
-                                isLoading && isFr -> "Envoi en cours..."
-                                isLoading -> "Sending..."
+                                isLoading && isFr -> "Connexion..."
+                                isLoading -> "Signing in..."
                                 activeTab == AuthTab.LOGIN && isFr -> "Se connecter"
                                 activeTab == AuthTab.LOGIN -> "Sign in"
                                 isFr -> "Créer un compte"
@@ -337,12 +313,11 @@ fun AuthScreen(
                         )
                     }
 
-                    // Bouton PoC pour tester l'écran Workflows même si /auth n'est pas encore prêt sur le backend
                     OutlinedButton(
                         enabled = !isLoading,
                         onClick = {
-                            val label = username.ifBlank { email.ifBlank { "quentin@area.local" } }
-                            onAuthenticated(label, "poc-demo-token")
+                            val label = username.ifBlank { "demo" }
+                            onAuthenticated(label, "poc-demo-token", true)
                         },
                         shape = MaterialTheme.shapes.small,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
@@ -351,7 +326,7 @@ fun AuthScreen(
                             .heightIn(min = 48.dp)
                     ) {
                         Text(
-                            text = if (isFr) "Continuer en mode PoC (démo)" else "Continue in PoC demo mode",
+                            text = if (isFr) "Continuer en mode PoC (hors-ligne)" else "Continue in PoC offline mode",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
