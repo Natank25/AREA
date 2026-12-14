@@ -8,15 +8,15 @@
 import { useEffect, useState } from 'react'
 import { api } from '@/lib/api'
 
-// Reads a route of the server. With refreshMs, reads it again at that interval,
-// because the server does not tell the browser when a Run changes.
+// Reads a server route. With refreshMs, reads it again after each interval.
+// The server does not send Run changes to the browser.
 export function useLoad<T>(path: string, refreshMs?: number) {
 	const [data, setData] = useState<T>()
 	const [error, setError] = useState<string>()
 	const [version, setVersion] = useState(0)
 
 	useEffect(() => {
-		// An answer can arrive after the user left the page. Then we ignore it.
+		// Ignore an answer that arrives after the user leaves the page.
 		let active = true
 		const load = () => api<T>(path)
 			.then((value) => { if (active) { setData(value); setError(undefined) } })

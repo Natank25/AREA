@@ -16,7 +16,7 @@ type Workflow = { id: string, name: string, enabled: boolean }
 
 export default function Home() {
 	const { data, error, reload } = useLoad<{ workflows: Workflow[] }>('/workflows')
-	// The answer to the last button, with the Workflow that it is about.
+	// The answer to the last button, for one Workflow.
 	const [message, setMessage] = useState<{ id: string, text: string }>()
 
 	async function send(workflow: Workflow, command: 'enable' | 'disable' | 'run') {

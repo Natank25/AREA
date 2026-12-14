@@ -16,7 +16,7 @@ type CredentialsFormProps = {
 	onSubmit: (username: string, password: string) => Promise<void>
 }
 
-// The form of the sign in page and of the sign up page.
+// The form of the sign in and sign up pages.
 export function CredentialsForm({ submitLabel, newPassword = false, onSubmit }: CredentialsFormProps) {
 	const [error, setError] = useState<string | null>(null)
 	const [pending, setPending] = useState(false)
@@ -35,7 +35,7 @@ export function CredentialsForm({ submitLabel, newPassword = false, onSubmit }: 
 		}
 	}
 
-	// The rules of the fields are the rules of the server. The server checks them again.
+	// These field rules come from the server. The server checks them again.
 	return (
 		<form className="flex flex-col gap-4" onSubmit={handleSubmit}>
 			<div className="flex flex-col gap-2">

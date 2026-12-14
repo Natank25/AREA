@@ -8,8 +8,8 @@
 import { useEffect, useState } from 'react'
 import { api } from '@/lib/api'
 
-// The server describes its services and nodes in the catalogue. The web client does not hard-code them.
-// These types give only the shape of the answer of GET /catalog.
+// The server describes its services and nodes. The web client does not hard-code them.
+// These types give the shape of GET /catalog.
 
 export type Parameter = { key: string, name: string, type: string, required: boolean, description: string }
 

@@ -9,7 +9,7 @@ import { Navigate, Outlet } from 'react-router'
 import { AppHeader } from '@/components/AppHeader'
 import { useAuth } from '@/lib/auth-context'
 
-// Shows its pages to a signed-in user only. This is for comfort: the server checks each request itself.
+// Only a signed-in user sees these pages. The server also checks each request.
 export function ProtectedRoute() {
 	const { user } = useAuth()
 

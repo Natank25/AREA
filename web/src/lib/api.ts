@@ -61,7 +61,7 @@ export async function api<T>(path: string, options: { method?: string, body?: un
 		throw new ApiError(0, 'The server cannot be reached.')
 	})
 
-	// The server refuses the saved token (expired or revoked): forget it and ask the user to sign in.
+	// The server refuses the saved token. Delete it and open the sign in page.
 	if (response.status === 401 && token && !path.startsWith('/auth/')) {
 		tokenStore.clear()
 		window.location.assign('/sign-in')

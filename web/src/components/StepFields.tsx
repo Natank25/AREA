@@ -23,10 +23,12 @@ type Props = {
 	onRemove?: () => void
 }
 
-// The fields of one node: its type, then one field for each parameter that the catalogue declares.
+// The fields of one node: the type, then the parameters from the catalogue.
+// A new type removes the old settings, because they belong to the old type.
 export function StepFields({ title, step, capabilities, references, onChange, onRemove }: Props) {
 	const capability = capabilities.find((item) => item.key === step.typeKey)
 
+	// Copy the node and its settings, then replace one setting.
 	function set(key: string, value: string | boolean) {
 		onChange({ ...step, config: { ...step.config, [key]: value } })
 	}

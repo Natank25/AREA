@@ -16,7 +16,7 @@ type Props = {
 	onChange: (value: string) => void
 }
 
-// A list of choices in the style of the application. The list of the browser cannot use our style.
+// A list with the application style. The browser list cannot use this style.
 export function SelectField({ id, value, options, placeholder, required, onChange }: Props) {
 	return (
 		<Select value={value} required={required} onValueChange={onChange}>

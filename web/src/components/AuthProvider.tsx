@@ -17,7 +17,7 @@ type Session = {
 export function AuthProvider({ children }: { children: ReactNode }) {
 	const [user, setUser] = useState<User | null | undefined>(() => tokenStore.get() ? undefined : null)
 
-	// When the page loads with a saved token, ask the server who the user is.
+	// With a saved token, ask the server who the user is.
 	useEffect(() => {
 		if (tokenStore.get()) {
 			api<User>('/me').then(setUser).catch(() => setUser(null))
@@ -30,13 +30,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 		setUser(session.user)
 	}
 
-	// The server creates the account but does not open a session, so we sign in after it.
+	// Register does not open a session. Sign in after it.
 	async function signUp(username: string, password: string) {
 		await api('/auth/register', { method: 'POST', body: { username, password } })
 		await signIn(username, password)
 	}
 
-	// The browser forgets the token even if the server cannot be reached.
+	// Delete the token, even if the server does not answer.
 	async function signOut() {
 		try {
 			await api('/auth/logout', { method: 'POST' })
