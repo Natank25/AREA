@@ -19,6 +19,9 @@ export default function Home() {
 			<p className="mb-2">
 				<Link to="/services" className="underline">Services</Link>
 			</p>
+			<p className="mb-2">
+				<Link to="/workflows/new" className="underline">New Workflow</Link>
+			</p>
 			<p className="mb-6">
 				<Link to="/workflows/demo" className="underline">Demo workflow</Link>
 			</p>
