@@ -166,9 +166,9 @@ fun ConnectServerScreen(
 
                     Text(
                         text = if (isFr) {
-                            "Entrez l'adresse de votre serveur AREA ou conteneur Docker (ex. http://172.27.223.241:8080)."
+                            "Entrez l'adresse de votre serveur AREA ou conteneur Docker (ex. http://126.0.0.1:8080/api/v1)."
                         } else {
-                            "Enter your AREA backend or Docker container URL (e.g. http://172.27.223.241:8080)."
+                            "Enter your AREA backend or Docker container URL (e.g. http://126.0.0.1:8080/api/v1)."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant

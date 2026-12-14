@@ -22,14 +22,17 @@ data class ApiResult<T>(
 
 object AreaApiClient {
 
-    private fun normalizeBaseUrl(baseUrl: String): String? {
+    const val DEFAULT_RANDOM_SERVER_URL = "http://198.51.100.42:8080"
+
+    private fun normalizeApiBaseUrl(baseUrl: String): String? {
         val clean = baseUrl.trim().removeSuffix("/")
         if (clean.isBlank()) return null
-        return if (clean.startsWith("http://") || clean.startsWith("https://")) {
+        val withScheme = if (clean.startsWith("http://") || clean.startsWith("https://")) {
             clean
         } else {
             "http://$clean"
         }
+        return if (withScheme.endsWith("/api/v1")) withScheme else "$withScheme/api/v1"
     }
 
     private fun readBody(conn: HttpURLConnection): String {
@@ -63,11 +66,12 @@ object AreaApiClient {
         token: String? = null,
         jsonBody: JSONObject? = null
     ): Triple<Int, String, String?> = withContext(Dispatchers.IO) {
-        val base = normalizeBaseUrl(baseUrl)
+        val apiBase = normalizeApiBaseUrl(baseUrl)
             ?: return@withContext Triple(-1, "", "Server URL is required.")
+        val cleanPath = if (path.startsWith("/")) path else "/$path"
 
         return@withContext try {
-            val conn = (URL("$base$path").openConnection() as HttpURLConnection).apply {
+            val conn = (URL("$apiBase$cleanPath").openConnection() as HttpURLConnection).apply {
                 requestMethod = method
                 connectTimeout = 6000
                 readTimeout = 6000
@@ -100,7 +104,7 @@ object AreaApiClient {
     suspend fun ping(baseUrl: String): ApiResult<Unit> {
         val (code, body, err) = executeRequest(baseUrl, "/ping", "GET")
         if (err != null) {
-            return ApiResult(RequestStatus.ERROR, "Connection failed ($err). Check Docker IP/port.")
+            return ApiResult(RequestStatus.ERROR, "Connection failed ($err). Check host IP and port.")
         }
         return if (code in 200..299) {
             ApiResult(RequestStatus.SUCCESS, "HTTP $code — ${body.ifBlank { "pong" }}")
@@ -109,7 +113,6 @@ object AreaApiClient {
         }
     }
 
-    // Envoie "username" et "password" (attendu par POST /auth/login)
     suspend fun login(baseUrl: String, username: String, password: String): ApiResult<String> {
         val payload = JSONObject().apply {
             put("username", username.trim())
@@ -133,7 +136,6 @@ object AreaApiClient {
         }
     }
 
-    // POST /auth/register puis POST /auth/login pour récupérer le token
     suspend fun registerAndLogin(
         baseUrl: String,
         username: String,
@@ -150,7 +152,6 @@ object AreaApiClient {
         return login(baseUrl, username, password)
     }
 
-    // GET /me
     suspend fun getMe(baseUrl: String, token: String): ApiResult<String> {
         val (code, body, err) = executeRequest(baseUrl, "/me", "GET", token = token)
         if (err != null) return ApiResult(RequestStatus.ERROR, err)
@@ -164,7 +165,6 @@ object AreaApiClient {
         }
     }
 
-    // GET /workflows + GET /workflows/{id}/executions
     suspend fun fetchWorkflowsWithExecutions(
         baseUrl: String,
         token: String
@@ -230,7 +230,6 @@ object AreaApiClient {
         }
     }
 
-    // POST /workflows/{id}/enable ou /disable
     suspend fun setWorkflowEnabled(
         baseUrl: String,
         token: String,
@@ -255,7 +254,6 @@ object AreaApiClient {
         return ApiResult(RequestStatus.SUCCESS, "Updated", data = confirmedEnabled)
     }
 
-    // POST /workflows/{id}/run -> executionId
     suspend fun runWorkflow(
         baseUrl: String,
         token: String,
@@ -286,7 +284,6 @@ object AreaApiClient {
         return ApiResult(RequestStatus.SUCCESS, "Execution started ($execId)", data = execId)
     }
 
-    // GET /workflows/{id}/executions + GET /executions/{executionId}
     suspend fun fetchWorkflowExecutions(
         baseUrl: String,
         token: String,
@@ -372,7 +369,6 @@ object AreaApiClient {
         }
     }
 
-    // GET /notifications + GET /notifications/unread-count
     suspend fun fetchNotifications(
         baseUrl: String,
         token: String
@@ -419,7 +415,6 @@ object AreaApiClient {
         }
     }
 
-    // POST /notifications/{notificationId}/read
     suspend fun markNotificationRead(
         baseUrl: String,
         token: String,
