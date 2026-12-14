@@ -65,11 +65,19 @@ catalogue (D10) and the reference check (Sacha's question) need one code path.
 **Still to do:** validate `config` on save, make every type declare its
 parameters and outputs, and agree on the custom types design as a team.
 
-## Quentin
+## Quentin (mobile client)
 
-How and where do we save user data? Which types of data, and where: on the server, or in the cache of the app?
+How should the mobile client be scoped and structured to consume and monitor AREA workflows without duplicating the Web client's workflow-building complexity?
 
-Source: open questions in `../meetings/2026-11-30.md`. Options and costs to write by Quentin.
+Here, **consume and monitor** means listing the user's configured workflows, enabling or disabling them, and inspecting recent execution outcomes, while connecting to a configurable backend or Docker host. Creating and editing multi-node workflows stays on the Web client.
+
+| Option | How it works | Benefits | Costs and risks |
+|---|---|---|---|
+| Full workflow editor on mobile | The mobile app implements both workflow monitoring and full node/parameter editing, plus cross-platform UI (`poc/flutter-mobile`). | Feature parity with the Web client on a phone. | Duplicates complex builder logic and dynamic catalogue validation on small screens, increases maintenance across platforms. |
+| WebView wrapper around the Web client | The Android app embeds the Web frontend inside a WebView container. | Single UI codebase to maintain. | Poor native mobile ergonomics, awkward server/Docker URL switching and local session handling, limited native platform integration. |
+| Consumption-first native Android client (`Kotlin` + `Jetpack Compose`) | A dedicated native client handles server configuration (`/ping`), authentication, workflow listing, active toggles, execution logs, and display settings (`EN`/`FR`, `Dark`/`Light`, color vision mode). | Focused mobile UX, direct control over native theming and accessibility, minimal dependencies (`HttpURLConnection` + coroutines), fast iteration. | Workflow creation requires using the Web client; live workflow/log endpoints and persistent token storage must stay aligned with the backend API contract. |
+
+**Current direction:** build a consumption-first native Android client in Kotlin and Jetpack Compose under `com.area.mobile` (`ConnectServerScreen`, `AuthScreen`, `WorkflowsScreen`, `SettingsScreen`). The four-screen navigation flow, `/ping` check, auth client, and workflow monitoring PoC are implemented; wiring live workflow/execution endpoints and persisting session tokens across restarts remain to be completed with the backend.
 
 ## Sacha (web client)
 

@@ -1,5 +1,6 @@
 package io.github.natank25.backend.catalog;
 
+import io.github.natank25.backend.connectors.CapabilityDefinition;
 import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
@@ -33,37 +34,4 @@ public record CatalogResponse(
 
             @Schema(description = "Actions that a workflow can execute")
             List<CapabilityDefinition> reactions) {}
-
-    @Schema(description = "A workflow capability and the parameters needed to configure it")
-    public record CapabilityDefinition(
-            @Schema(description = "Stable machine-readable capability identifier", example = "timer.every")
-            String key,
-
-            @Schema(description = "Display name", example = "Interval elapsed")
-            String name,
-
-            @Schema(description = "What the workflow node does")
-            String description,
-
-            @Schema(description = "Configuration fields required for this capability")
-            List<ParameterDefinition> parameters) {}
-
-    @Schema(description = "A configurable capability parameter")
-    public record ParameterDefinition(
-            @Schema(description = "Stable parameter key", example = "every")
-            String key,
-
-            @Schema(description = "Display name", example = "Interval")
-            String name,
-
-            @Schema(description = "Expected value type, such as `string` or `boolean`", example = "string")
-            String type,
-
-            @Schema(description = "Whether this parameter must be set", example = "false")
-            boolean required,
-
-            @Schema(
-                    description = "How this parameter is used",
-                    example = "ISO-8601 duration of at least one second, such as PT1H.")
-            String description) {}
 }
