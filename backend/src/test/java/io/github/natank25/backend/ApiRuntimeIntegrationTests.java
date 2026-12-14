@@ -7,7 +7,11 @@ import io.github.natank25.backend.auth.AuthService;
 import io.github.natank25.backend.connections.ConnectionStatus;
 import io.github.natank25.backend.connections.ServiceConnection;
 import io.github.natank25.backend.connections.ServiceConnectionRepository;
-import io.github.natank25.backend.connectors.ScheduledTrigger;
+import io.github.natank25.backend.connectors.Capability;
+import io.github.natank25.backend.connectors.ConditionRunner;
+import io.github.natank25.backend.connectors.ConnectorService;
+import io.github.natank25.backend.connectors.ReactionRunner;
+import io.github.natank25.backend.connectors.TriggerCapability;
 import io.github.natank25.backend.execution.RunnerRegistry;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -48,7 +52,16 @@ class ApiRuntimeIntegrationTests {
     private RunnerRegistry runners;
 
     @Autowired
-    private List<ScheduledTrigger> scheduledTriggers;
+    private List<TriggerCapability> triggerBeans;
+
+    @Autowired
+    private List<ReactionRunner> reactionBeans;
+
+    @Autowired
+    private List<ConditionRunner> conditionBeans;
+
+    @Autowired
+    private List<ConnectorService> connectorServices;
 
     @Autowired
     private AuthService authService;
@@ -432,35 +445,49 @@ class ApiRuntimeIntegrationTests {
     }
 
     @Test
-    void everyCatalogCapabilityHasAnImplementation() throws Exception {
+    void catalogListsExactlyTheRegisteredRunners() throws Exception {
         JsonNode catalog = JsonMapper.shared()
                 .readTree(get("local.server.port", "/api/v1/catalog").body());
-        Set<String> scheduledTriggers =
-                this.scheduledTriggers.stream().map(ScheduledTrigger::typeKey).collect(Collectors.toSet());
-
+        Set<String> actions = new java.util.TreeSet<>();
+        Set<String> reactions = new java.util.TreeSet<>();
+        Set<String> conditions = new java.util.TreeSet<>();
         for (JsonNode service : catalog.at("/services")) {
-            for (JsonNode action : service.at("/actions")) {
-                String typeKey = action.at("/key").asString();
-                assertThat("area.manual".equals(typeKey) || scheduledTriggers.contains(typeKey))
-                        .as("action %s has an implementation", typeKey)
-                        .isTrue();
-            }
-            for (JsonNode reaction : service.at("/reactions")) {
-                String typeKey = reaction.at("/key").asString();
-                // TODO: remove once the area.notify reaction from the notifications branch is merged.
-                if (!"area.notify".equals(typeKey)) {
-                    assertThatCode(() -> runners.reaction(typeKey))
-                            .as("reaction %s has a runner", typeKey)
-                            .doesNotThrowAnyException();
-                }
-            }
+            service.at("/actions")
+                    .forEach(action -> actions.add(action.at("/key").asString()));
+            service.at("/reactions")
+                    .forEach(reaction -> reactions.add(reaction.at("/key").asString()));
         }
-        for (JsonNode condition : catalog.at("/conditions")) {
-            String typeKey = condition.at("/key").asString();
+        catalog.at("/conditions")
+                .forEach(condition -> conditions.add(condition.at("/key").asString()));
+
+        // Every service is enabled here, so every runner bean is listed, and nothing else.
+        assertThat(actions).isEqualTo(typeKeys(triggerBeans));
+        assertThat(reactions).isEqualTo(typeKeys(reactionBeans));
+        assertThat(conditions).isEqualTo(typeKeys(conditionBeans));
+        for (String typeKey : reactions) {
+            assertThatCode(() -> runners.reaction(typeKey))
+                    .as("reaction %s has a runner", typeKey)
+                    .doesNotThrowAnyException();
+        }
+        for (String typeKey : conditions) {
             assertThatCode(() -> runners.condition(typeKey))
                     .as("condition %s has a runner", typeKey)
                     .doesNotThrowAnyException();
         }
+    }
+
+    @Test
+    void everyConnectorServiceHasADatabaseRow() {
+        Set<String> rows =
+                new java.util.TreeSet<>(jdbcTemplate.queryForList("SELECT key FROM catalog.services", String.class));
+
+        assertThat(rows)
+                .containsAll(
+                        connectorServices.stream().map(ConnectorService::key).toList());
+    }
+
+    private static Set<String> typeKeys(List<? extends Capability> beans) {
+        return beans.stream().map(Capability::typeKey).collect(Collectors.toCollection(java.util.TreeSet::new));
     }
 
     @Test
@@ -738,7 +765,7 @@ class ApiRuntimeIntegrationTests {
                   "key": "notify",
                   "kind": "reaction",
                   "typeKey": "area.notify",
-                  "config": {"message": "Workflow started"}
+                  "config": {"title": "Workflow started"}
                 }
               ]
             }
@@ -810,7 +837,7 @@ class ApiRuntimeIntegrationTests {
               "name": "Version one",
               "nodes": [
                 {"key":"trigger","kind":"action","typeKey":"area.manual","nextNodeKey":"notify"},
-                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"first"}}
+                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"title":"first"}}
               ]
             }
             """;
@@ -864,7 +891,7 @@ class ApiRuntimeIntegrationTests {
         assertThat(read.statusCode()).isEqualTo(200);
         assertThat(JsonMapper.shared()
                         .readTree(read.body())
-                        .at("/nodes/0/config/message")
+                        .at("/nodes/0/config/title")
                         .asString())
                 .isEqualTo("first");
 
@@ -873,7 +900,7 @@ class ApiRuntimeIntegrationTests {
               "name": "Version two",
               "nodes": [
                 {"key":"trigger","kind":"action","typeKey":"area.manual","nextNodeKey":"notify"},
-                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"second"}}
+                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"title":"second"}}
               ]
             }
             """;
@@ -884,14 +911,14 @@ class ApiRuntimeIntegrationTests {
         JsonNode updatedBody = JsonMapper.shared().readTree(updated.body());
         assertThat(updatedBody.get("name").asString()).isEqualTo("Version two");
         assertThat(updatedBody.get("version").asInt()).isEqualTo(2);
-        assertThat(updatedBody.at("/nodes/0/config/message").asString()).isEqualTo("second");
+        assertThat(updatedBody.at("/nodes/0/config/title").asString()).isEqualTo("second");
         assertThat(jdbcTemplate.queryForObject(
                         "SELECT COUNT(*) FROM workflow.workflow_versions WHERE workflow_id = ?",
                         Integer.class,
                         java.util.UUID.fromString(workflowId)))
                 .isEqualTo(2);
         assertThat(jdbcTemplate.queryForObject(
-                        "SELECT config ->> 'message' FROM workflow.nodes WHERE version_id = ? AND node_key = 'notify'",
+                        "SELECT config ->> 'title' FROM workflow.nodes WHERE version_id = ? AND node_key = 'notify'",
                         String.class,
                         java.util.UUID.fromString(firstVersionId)))
                 .isEqualTo("first");
@@ -925,7 +952,7 @@ class ApiRuntimeIntegrationTests {
               "name": "Manual workflow",
               "nodes": [
                 {"key":"trigger","kind":"action","typeKey":"area.manual","nextNodeKey":"notify"},
-                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"hello"}}
+                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"title":"hello"}}
               ]
             }
             """;
@@ -934,7 +961,7 @@ class ApiRuntimeIntegrationTests {
                 jsonRequest(apiUri.resolve("/api/v1/workflows/validate"), token, "POST", """
                     {"nodes":[
                       {"key":"trigger","kind":"action","typeKey":"area.manual","nextNodeKey":"notify"},
-                      {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"hello"}}
+                      {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"title":"hello"}}
                     ]}
                     """),
                 HttpResponse.BodyHandlers.ofString());
@@ -1015,7 +1042,7 @@ class ApiRuntimeIntegrationTests {
               "name": "Scheduled workflow",
               "nodes": [
                 {"key":"trigger","kind":"action","typeKey":"timer.every","config":{"every":"PT1H"},"nextNodeKey":"notify"},
-                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"hourly"}}
+                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"title":"hourly"}}
               ]
             }
             """;
@@ -1061,7 +1088,7 @@ class ApiRuntimeIntegrationTests {
               "name": "Execution history",
               "nodes": [
                 {"key":"trigger","kind":"action","typeKey":"area.manual","nextNodeKey":"notify"},
-                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"message":"hello"}}
+                {"key":"notify","kind":"reaction","typeKey":"area.notify","config":{"title":"hello"}}
               ]
             }
             """;

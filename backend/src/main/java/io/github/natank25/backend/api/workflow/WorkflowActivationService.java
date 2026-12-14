@@ -29,6 +29,7 @@ import org.springframework.transaction.annotation.Transactional;
 @Profile("api")
 public class WorkflowActivationService {
 
+    /** The type key of {@code connectors.area.ManualAction}, kept here so the API does not depend on it. */
     private static final String MANUAL_TRIGGER = "area.manual";
 
     private final WorkflowRepository workflows;

@@ -2,24 +2,25 @@ package io.github.natank25.backend.workflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.natank25.backend.catalog.CatalogDefinitionRegistry;
 import io.github.natank25.backend.connectors.ScheduledTrigger;
-import io.github.natank25.backend.connectors.timer.EveryTrigger;
+import io.github.natank25.backend.testsupport.Catalogs;
 import io.github.natank25.backend.workflow.WorkflowCreationService.NodeDefinition;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.support.DefaultListableBeanFactory;
 
 class WorkflowValidationTests {
 
     private final WorkflowCreationService service = service();
 
     private static WorkflowCreationService service() {
-        DefaultListableBeanFactory beans = new DefaultListableBeanFactory();
-        beans.registerSingleton("everyTrigger", new EveryTrigger());
+        List<Object> beans = Catalogs.productionBeans();
         return new WorkflowCreationService(
-                null, null, null, new CatalogDefinitionRegistry(), beans.getBeanProvider(ScheduledTrigger.class));
+                null,
+                null,
+                null,
+                Catalogs.of(beans),
+                Catalogs.beanFactory(beans).getBeanProvider(ScheduledTrigger.class));
     }
 
     private static NodeDefinition action(String typeKey, Map<String, Object> config, String next) {
@@ -34,8 +35,8 @@ class WorkflowValidationTests {
         return new NodeDefinition("check", NodeKind.CONDITION, "area.contains", config, null, whenTrue, whenFalse);
     }
 
-    private static Map<String, Object> notify(String message) {
-        return Map.of("message", message);
+    private static Map<String, Object> notify(String title) {
+        return Map.of("title", title);
     }
 
     private List<String> validate(NodeDefinition... nodes) {
@@ -48,7 +49,19 @@ class WorkflowValidationTests {
                         action("area.manual", Map.of(), "check"),
                         condition(Map.of("value", "{{ start.subject }}", "contains", "urgent"), "first", null),
                         reaction("first", "area.notify", notify("{{ start.subject }}: {{ check.result }}"), "second"),
-                        reaction("second", "area.notify", Map.of("message", "{{ first.id }}"), null)))
+                        reaction("second", "area.notify", Map.of("title", "{{ first.notificationId }}"), null)))
+                .isEmpty();
+    }
+
+    @Test
+    void acceptsANotificationWithAnOptionalBody() {
+        assertThat(validate(
+                        action("area.manual", Map.of(), "send"),
+                        reaction(
+                                "send",
+                                "area.notify",
+                                Map.of("title", "Daily digest", "body", "{{ start.subject }}"),
+                                null)))
                 .isEmpty();
     }
 
@@ -82,21 +95,21 @@ class WorkflowValidationTests {
     @Test
     void rejectsAMissingRequiredParameter() {
         assertThat(validate(action("area.manual", Map.of(), "send"), reaction("send", "area.notify", Map.of(), null)))
-                .containsExactly("Node send: parameter message is required");
+                .containsExactly("Node send: parameter title is required");
     }
 
     @Test
     void rejectsABlankRequiredParameter() {
         assertThat(validate(
                         action("area.manual", Map.of(), "send"), reaction("send", "area.notify", notify(" "), null)))
-                .containsExactly("Node send: parameter message must not be blank");
+                .containsExactly("Node send: parameter title must not be blank");
     }
 
     @Test
     void rejectsAnUnknownParameter() {
         assertThat(validate(
                         action("area.manual", Map.of(), "send"),
-                        reaction("send", "area.notify", Map.of("message", "hi", "to", "me"), null)))
+                        reaction("send", "area.notify", Map.of("title", "hi", "to", "me"), null)))
                 .containsExactly("Node send: unknown parameter to for area.notify");
     }
 
@@ -109,8 +122,8 @@ class WorkflowValidationTests {
                 .containsExactly("Node check: parameter ignoreCase must be a boolean");
         assertThat(validate(
                         action("area.manual", Map.of(), "send"),
-                        reaction("send", "area.notify", Map.of("message", 3), null)))
-                .containsExactly("Node send: parameter message must be a string");
+                        reaction("send", "area.notify", Map.of("title", 3), null)))
+                .containsExactly("Node send: parameter title must be a string");
     }
 
     @Test

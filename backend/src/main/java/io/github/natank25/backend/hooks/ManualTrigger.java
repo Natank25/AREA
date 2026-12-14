@@ -8,7 +8,7 @@ import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-/** Starts a workflow whose trigger is manual, for {@code POST /workflows/{workflowId}/trigger}. */
+/** Starts a workflow whose trigger is manual, for {@code POST /workflows/{workflowId}/run}. */
 @Service
 public class ManualTrigger {
 

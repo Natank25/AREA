@@ -1,8 +1,11 @@
 package io.github.natank25.backend.connectors.area;
 
+import io.github.natank25.backend.connectors.CapabilityDefinition;
 import io.github.natank25.backend.connectors.ConditionRunner;
+import io.github.natank25.backend.connectors.ParameterDefinition;
 import io.github.natank25.backend.connectors.StepContext;
 import io.github.natank25.backend.connectors.StepException;
+import java.util.List;
 import java.util.Locale;
 import org.springframework.stereotype.Component;
 
@@ -19,6 +22,21 @@ public class ContainsCondition implements ConditionRunner {
     @Override
     public String typeKey() {
         return TYPE_KEY;
+    }
+
+    @Override
+    public CapabilityDefinition definition() {
+        return new CapabilityDefinition(
+                TYPE_KEY,
+                "Text contains",
+                "Selects the true branch when a text contains another text, and the false branch otherwise.",
+                List.of(
+                        ParameterDefinition.required(
+                                "value", "Text", "string", "Text to search, such as an action output."),
+                        ParameterDefinition.required("contains", "Searched text", "string", "Text to look for."),
+                        ParameterDefinition.optional(
+                                "ignoreCase", "Ignore case", "boolean", "Whether case is ignored; defaults to true.")),
+                List.of());
     }
 
     @Override

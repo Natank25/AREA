@@ -8,7 +8,7 @@ import org.junit.jupiter.api.Test;
 class SchemaMigrationTests extends DatabaseTest {
 
     static final List<String> MODULE_SCHEMAS =
-            List.of("auth", "catalog", "connections", "workflow", "hooks", "execution", "admin");
+            List.of("auth", "catalog", "connections", "workflow", "hooks", "execution", "admin", "notification");
 
     @Test
     void initialSchemaMigrationIsApplied() {

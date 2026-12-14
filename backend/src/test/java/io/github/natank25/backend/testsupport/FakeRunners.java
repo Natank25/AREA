@@ -1,5 +1,6 @@
 package io.github.natank25.backend.testsupport;
 
+import io.github.natank25.backend.connectors.CapabilityDefinition;
 import io.github.natank25.backend.connectors.ReactionRunner;
 import io.github.natank25.backend.connectors.StepContext;
 import io.github.natank25.backend.connectors.StepException;
@@ -10,6 +11,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Import;
 
 /**
  * Reactions for engine tests.
@@ -24,6 +26,7 @@ import org.springframework.context.annotation.Bean;
  * </ul>
  */
 @TestConfiguration(proxyBeanMethods = false)
+@Import(TestConnectorService.class)
 public class FakeRunners {
 
     public static final List<StepContext> CALLS = new CopyOnWriteArrayList<>();
@@ -95,6 +98,11 @@ public class FakeRunners {
             @Override
             public String typeKey() {
                 return typeKey;
+            }
+
+            @Override
+            public CapabilityDefinition definition() {
+                return new CapabilityDefinition(typeKey, typeKey, "Test reaction.", List.of(), List.of(), true);
             }
 
             @Override

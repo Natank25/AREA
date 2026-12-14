@@ -1,5 +1,8 @@
 package io.github.natank25.backend.connectors.timer;
 
+import io.github.natank25.backend.connectors.CapabilityDefinition;
+import io.github.natank25.backend.connectors.OutputDefinition;
+import io.github.natank25.backend.connectors.ParameterDefinition;
 import io.github.natank25.backend.connectors.ScheduledTrigger;
 import java.time.DateTimeException;
 import java.time.Duration;
@@ -14,7 +17,8 @@ import org.springframework.stereotype.Component;
  * Fires at a fixed interval, given as an ISO-8601 duration: {@code {"every": "PT1H"}}. The interval
  * must be at least {@link #MIN_INTERVAL} and short enough to count in milliseconds. A config saved
  * before these rules, or a next run that cannot be computed, gives no next run, so the schedule stops
- * instead of failing on every pass.
+ * instead of failing on every pass. Output: {@code scheduledAt}, the planned time, and {@code firedAt},
+ * when the worker fired it.
  */
 @Component
 public class EveryTrigger implements ScheduledTrigger {
@@ -27,6 +31,24 @@ public class EveryTrigger implements ScheduledTrigger {
     @Override
     public String typeKey() {
         return TYPE_KEY;
+    }
+
+    @Override
+    public CapabilityDefinition definition() {
+        return new CapabilityDefinition(
+                TYPE_KEY,
+                "Interval elapsed",
+                "Starts the workflow every time the configured interval elapses.",
+                List.of(ParameterDefinition.required(
+                        "every", "Interval", "string", "ISO-8601 duration of at least one second, such as PT1H.")),
+                List.of(
+                        new OutputDefinition(
+                                "scheduledAt",
+                                "Scheduled at",
+                                "string",
+                                "When the run was planned, as an ISO-8601 instant."),
+                        new OutputDefinition(
+                                "firedAt", "Fired at", "string", "When the run started, as an ISO-8601 instant.")));
     }
 
     @Override
