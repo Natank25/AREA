@@ -5,6 +5,7 @@
 ** NewWorkflow
 */
 
+import { useI18n } from '@/lib/i18n'
 import { useRef, useState, type FormEvent } from 'react'
 import { SelectField } from '@/components/SelectField'
 import { StepFields } from '@/components/StepFields'
@@ -26,6 +27,7 @@ function referencesOf(steps: Step[], capabilities: Capability[]) {
 }
 
 export default function NewWorkflow() {
+	const { t } = useI18n()
 	const { catalog, error: catalogError } = useCatalog()
 	const [draft, setDraft] = useState<Draft>({
 		name: '',
@@ -78,7 +80,7 @@ export default function NewWorkflow() {
 				{steps.map((step, index) => (
 					<StepFields
 						key={step.key}
-						title="Reaction"
+						title={t('reaction')}
 						step={step}
 						capabilities={reactionTypes}
 						references={[...actionReferences, ...referencesOf(steps.slice(0, index), reactionTypes)]}
@@ -87,7 +89,7 @@ export default function NewWorkflow() {
 					/>
 				))}
 				<Button type="button" variant="outline" onClick={() => change({ [name]: [...steps, emptyStep(`reaction_${++lastReaction.current}`)] })}>
-					Add a Reaction
+					{t('addReaction')}
 				</Button>
 			</section>
 		)
@@ -95,34 +97,34 @@ export default function NewWorkflow() {
 
 	return (
 		<main className="mx-auto max-w-2xl p-4">
-			<h1 className="mb-4 text-2xl font-bold">New Workflow</h1>
+			<h1 className="mb-4 text-2xl font-bold">{t('newWorkflow')}</h1>
 			{catalogError && <p role="alert" className="text-destructive">{catalogError}</p>}
-			{!catalog && !catalogError && <p>Loading...</p>}
+			{!catalog && !catalogError && <p>{t('loading')}</p>}
 			{catalog && (
 				<form onSubmit={save}>
-					<Label htmlFor="name" className="mb-1">Name</Label>
+					<Label htmlFor="name" className="mb-1">{t('name')}</Label>
 					<Input id="name" className="mb-4" required maxLength={100} value={draft.name} onChange={(event) => change({ name: event.target.value })} />
-					<StepFields title="Action" step={draft.action} capabilities={actions} references={[]} onChange={(action) => change({ action })} />
+					<StepFields title={t('action')} step={draft.action} capabilities={actions} references={[]} onChange={(action) => change({ action })} />
 
-					<Label htmlFor="has-condition" className="mb-1">Condition</Label>
+					<Label htmlFor="has-condition" className="mb-1">{t('condition')}</Label>
 					<div className="mb-4">
 						<SelectField
 							id="has-condition"
 							value={draft.condition ? 'yes' : 'no'}
-							options={[{ value: 'no', label: 'No Condition' }, { value: 'yes', label: 'One Condition with two branches' }]}
+							options={[{ value: 'no', label: t('noCondition') }, { value: 'yes', label: t('oneCondition') }]}
 							onChange={(value) => change(value === 'yes' ? { condition: emptyStep('condition') } : { condition: null, otherwise: [] })}
 						/>
 					</div>
 					{draft.condition && (
-						<StepFields title="Condition" step={draft.condition} capabilities={conditions} references={actionReferences} onChange={(condition) => change({ condition })} />
+						<StepFields title={t('condition')} step={draft.condition} capabilities={conditions} references={actionReferences} onChange={(condition) => change({ condition })} />
 					)}
 
-					{branch(draft.condition ? 'If true' : 'Reactions', 'reactions')}
-					{draft.condition && branch('If false', 'otherwise')}
+					{branch(t(draft.condition ? 'ifTrue' : 'reactions'), 'reactions')}
+					{draft.condition && branch(t('ifFalse'), 'otherwise')}
 
 					{error && <p role="alert" className="mb-2 text-destructive">{error}</p>}
-					{saved && <p role="status" className="mb-2">Workflow saved.</p>}
-					<Button type="submit" disabled={pending || saved}>Save</Button>
+					{saved && <p role="status" className="mb-2">{t('saved')}</p>}
+					<Button type="submit" disabled={pending || saved}>{t('save')}</Button>
 				</form>
 			)}
 		</main>

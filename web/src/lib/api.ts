@@ -5,6 +5,8 @@
 ** api
 */
 
+import { translate } from './i18n'
+
 // All server routes start with this prefix.
 // The browser sends each request to the address of the web client. Then a proxy sends it to the server:
 // - with "npm run dev" (development), the Vite proxy does this. See vite.config.ts.
@@ -39,7 +41,7 @@ function problemMessage(status: number, problem: Problem | null): string {
 	if (problem?.errors?.length) {
 		return problem.errors.map((error) => `${error.field}: ${error.message}`).join(', ')
 	}
-	return problem?.detail ?? problem?.title ?? `Request failed (${status})`
+	return problem?.detail ?? problem?.title ?? `${translate('requestFailed')} (${status})`
 }
 
 export async function api<T>(path: string, options: { method?: string, body?: unknown } = {}): Promise<T> {
@@ -58,7 +60,7 @@ export async function api<T>(path: string, options: { method?: string, body?: un
 		headers,
 		body: options.body === undefined ? undefined : JSON.stringify(options.body),
 	}).catch(() => {
-		throw new ApiError(0, 'The server cannot be reached.')
+		throw new ApiError(0, translate('unreachable'))
 	})
 
 	// The server refuses the saved token. Delete it and open the sign in page.

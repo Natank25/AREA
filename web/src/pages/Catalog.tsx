@@ -5,10 +5,12 @@
 ** Catalog
 */
 
+import { useI18n } from '@/lib/i18n'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useCatalog, type Capability } from '@/lib/catalog'
 
 function CapabilityList({ title, capabilities }: { title: string, capabilities: Capability[] }) {
+	const { t } = useI18n()
 	if (capabilities.length === 0)
 		return null
 
@@ -22,12 +24,12 @@ function CapabilityList({ title, capabilities }: { title: string, capabilities: 
 						<p className="text-sm text-muted-foreground">{capability.description}</p>
 						{capability.parameters.length > 0 && (
 							<p className="text-sm">
-								Settings: {capability.parameters.map((parameter) => parameter.name).join(', ')}
+								{t('settings')}: {capability.parameters.map((parameter) => parameter.name).join(', ')}
 							</p>
 						)}
 						{capability.outputs.length > 0 && (
 							<p className="text-sm">
-								Gives: {capability.outputs.map((output) => output.name).join(', ')}
+								{t('gives')}: {capability.outputs.map((output) => output.name).join(', ')}
 							</p>
 						)}
 					</li>
@@ -38,13 +40,14 @@ function CapabilityList({ title, capabilities }: { title: string, capabilities: 
 }
 
 export default function Catalog() {
+	const { t } = useI18n()
 	const { catalog, error } = useCatalog()
 
 	return (
 		<main className="mx-auto max-w-2xl p-4">
-			<h1 className="mb-4 text-2xl font-bold">Services</h1>
+			<h1 className="mb-4 text-2xl font-bold">{t('services')}</h1>
 			{error && <p role="alert" className="text-destructive">{error}</p>}
-			{!catalog && !error && <p>Loading...</p>}
+			{!catalog && !error && <p>{t('loading')}</p>}
 			{catalog?.services.map((service) => (
 				<Card key={service.key} className="mb-4">
 					<CardHeader>
@@ -52,13 +55,13 @@ export default function Catalog() {
 						<CardDescription>{service.description}</CardDescription>
 					</CardHeader>
 					<CardContent>
-						<CapabilityList title="Actions" capabilities={service.actions} />
-						<CapabilityList title="Reactions" capabilities={service.reactions} />
-						{service.actions.length + service.reactions.length === 0 && <p>No Action or Reaction yet.</p>}
+						<CapabilityList title={t('actions')} capabilities={service.actions} />
+						<CapabilityList title={t('reactions')} capabilities={service.reactions} />
+						{service.actions.length + service.reactions.length === 0 && <p>{t('nothingYet')}</p>}
 					</CardContent>
 				</Card>
 			))}
-			{catalog && <CapabilityList title="Conditions" capabilities={catalog.conditions} />}
+			{catalog && <CapabilityList title={t('conditions')} capabilities={catalog.conditions} />}
 		</main>
 	)
 }

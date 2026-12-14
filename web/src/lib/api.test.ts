@@ -8,9 +8,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from './api'
 
+// No token, and an English browser.
+function english() {
+	vi.stubGlobal('localStorage', { getItem: () => null })
+	vi.stubGlobal('navigator', { language: 'en' })
+}
+
 // Each test uses a false server answer. No real server is necessary.
 function answer(status: number, body: unknown) {
-	vi.stubGlobal('localStorage', { getItem: () => null })
+	english()
 	vi.stubGlobal('fetch', vi.fn(() => Promise.resolve(new Response(JSON.stringify(body), { status }))))
 }
 
@@ -40,7 +46,7 @@ describe('api', () => {
 	// Test: the network fails and no answer arrives.
 	// Expected: the user sees "The server cannot be reached."
 	it('says when the server cannot be reached', async () => {
-		vi.stubGlobal('localStorage', { getItem: () => null })
+		english()
 		vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new TypeError('network'))))
 
 		await expect(api('/catalog')).rejects.toThrow('The server cannot be reached.')

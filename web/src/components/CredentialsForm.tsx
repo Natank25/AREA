@@ -5,6 +5,7 @@
 ** CredentialsForm
 */
 
+import { useI18n } from '@/lib/i18n'
 import { useState, type FormEvent } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -18,6 +19,7 @@ type CredentialsFormProps = {
 
 // The form of the sign in and sign up pages.
 export function CredentialsForm({ submitLabel, newPassword = false, onSubmit }: CredentialsFormProps) {
+	const { t } = useI18n()
 	const [error, setError] = useState<string | null>(null)
 	const [pending, setPending] = useState(false)
 
@@ -29,7 +31,7 @@ export function CredentialsForm({ submitLabel, newPassword = false, onSubmit }: 
 		try {
 			await onSubmit(String(data.get('username')), String(data.get('password')))
 		} catch (failure) {
-			setError(failure instanceof Error ? failure.message : 'Unknown error')
+			setError(failure instanceof Error ? failure.message : t('unknownError'))
 		} finally {
 			setPending(false)
 		}
@@ -39,18 +41,18 @@ export function CredentialsForm({ submitLabel, newPassword = false, onSubmit }: 
 	return (
 		<form className="flex flex-col gap-4" onSubmit={handleSubmit}>
 			<div className="flex flex-col gap-2">
-				<Label htmlFor="username">Username</Label>
+				<Label htmlFor="username">{t('username')}</Label>
 				<Input
 					id="username"
 					name="username"
 					autoComplete="username"
 					pattern="[A-Za-z0-9_.\-]{3,32}"
-					title="3 to 32 letters, digits, dots, hyphens or underscores"
+					title={t('usernameRule')}
 					required
 				/>
 			</div>
 			<div className="flex flex-col gap-2">
-				<Label htmlFor="password">Password</Label>
+				<Label htmlFor="password">{t('password')}</Label>
 				<Input
 					id="password"
 					name="password"

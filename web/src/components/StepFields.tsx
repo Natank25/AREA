@@ -5,6 +5,7 @@
 ** StepFields
 */
 
+import { useI18n } from '@/lib/i18n'
 import { SelectField } from '@/components/SelectField'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -26,6 +27,7 @@ type Props = {
 // The fields of one node: the type, then the parameters from the catalogue.
 // A new type removes the old settings, because they belong to the old type.
 export function StepFields({ title, step, capabilities, references, onChange, onRemove }: Props) {
+	const { t } = useI18n()
 	const capability = capabilities.find((item) => item.key === step.typeKey)
 
 	// Copy the node and its settings, then replace one setting.
@@ -36,11 +38,11 @@ export function StepFields({ title, step, capabilities, references, onChange, on
 	return (
 		<fieldset className="mb-4 rounded-lg border p-3">
 			<legend className="px-1 font-semibold">{title} ({step.key})</legend>
-			<Label htmlFor={step.key} className="mb-1">Type</Label>
+			<Label htmlFor={step.key} className="mb-1">{t('type')}</Label>
 			<SelectField
 				id={step.key}
 				required
-				placeholder="Select a type"
+				placeholder={t('selectType')}
 				value={step.typeKey}
 				options={capabilities.map((item) => ({ value: item.key, label: item.name }))}
 				onChange={(typeKey) => onChange({ ...step, typeKey, config: {} })}
@@ -50,13 +52,13 @@ export function StepFields({ title, step, capabilities, references, onChange, on
 				return (
 					<div key={id} className="mt-2">
 						<Label htmlFor={id} className="mb-1">
-							{parameter.name}{parameter.required ? '' : ' (optional)'}
+							{parameter.name}{parameter.required ? '' : ` (${t('optional')})`}
 						</Label>
 						{parameter.type === 'boolean' ? (
 							<SelectField
 								id={id}
 								value={String(step.config[parameter.key] ?? 'default')}
-								options={[{ value: 'default', label: 'Default' }, { value: 'true', label: 'Yes' }, { value: 'false', label: 'No' }]}
+								options={[{ value: 'default', label: t('default') }, { value: 'true', label: t('yes') }, { value: 'false', label: t('no') }]}
 								onChange={(value) => set(parameter.key, value === 'default' ? '' : value === 'true')}
 							/>
 						) : (
@@ -67,9 +69,9 @@ export function StepFields({ title, step, capabilities, references, onChange, on
 				)
 			})}
 			{capability && capability.parameters.length > 0 && references.length > 0 && (
-				<p className="mt-2 text-sm">You can use: {references.join(', ')}</p>
+				<p className="mt-2 text-sm">{t('youCanUse')}: {references.join(', ')}</p>
 			)}
-			{onRemove && <Button type="button" variant="outline" className="mt-3" onClick={onRemove}>Remove</Button>}
+			{onRemove && <Button type="button" variant="outline" className="mt-3" onClick={onRemove}>{t('remove')}</Button>}
 		</fieldset>
 	)
 }
