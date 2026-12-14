@@ -10,6 +10,8 @@ import { ProtectedRoute } from '@/components/ProtectedRoute'
 import Catalog from '@/pages/Catalog'
 import Home from '@/pages/Home'
 import NewWorkflow from '@/pages/NewWorkflow'
+import Notifications from '@/pages/Notifications'
+import Runs from '@/pages/Runs'
 import SignIn from '@/pages/SignIn'
 import SignUp from '@/pages/SignUp'
 import WorkflowDemo from '@/pages/WorkflowDemo'
@@ -23,6 +25,8 @@ export default function App() {
 				<Route path="/" element={<Home />} />
 				<Route path="/services" element={<Catalog />} />
 				<Route path="/workflows/new" element={<NewWorkflow />} />
+				<Route path="/workflows/:workflowId" element={<Runs />} />
+				<Route path="/notifications" element={<Notifications />} />
 				<Route path="/workflows/demo" element={<WorkflowDemo />} />
 			</Route>
 			<Route path="*" element={<Navigate to="/" replace />} />

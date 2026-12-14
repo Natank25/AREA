@@ -6,7 +6,6 @@
 */
 
 import { useRef, useState, type FormEvent } from 'react'
-import { Link } from 'react-router'
 import { SelectField } from '@/components/SelectField'
 import { StepFields } from '@/components/StepFields'
 import { Button } from '@/components/ui/button'
@@ -92,7 +91,6 @@ export default function NewWorkflow() {
 
 	return (
 		<main className="mx-auto max-w-2xl p-4">
-			<p className="mb-2"><Link to="/" className="underline">Home</Link></p>
 			<h1 className="mb-4 text-2xl font-bold">New Workflow</h1>
 			{catalogError && <p role="alert" className="text-destructive">{catalogError}</p>}
 			{!catalog && !catalogError && <p>Loading...</p>}

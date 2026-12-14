@@ -5,7 +5,6 @@
 ** Catalog
 */
 
-import { Link } from 'react-router'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useCatalog, type Capability } from '@/lib/catalog'
 
@@ -43,7 +42,6 @@ export default function Catalog() {
 
 	return (
 		<main className="mx-auto max-w-2xl p-4">
-			<p className="mb-2"><Link to="/" className="underline">Home</Link></p>
 			<h1 className="mb-4 text-2xl font-bold">Services</h1>
 			{error && <p role="alert" className="text-destructive">{error}</p>}
 			{!catalog && !error && <p>Loading...</p>}
