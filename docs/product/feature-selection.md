@@ -33,33 +33,46 @@
 
 ## Selected Features
 
-| ID | Domain | Feature (topic) | Difficulty (1-3) |
-| :--- | :--- | :--- | :---: |
-| **AI-EVAL** | Artificial Intelligence | Model evaluation | 2 |
-| **AI-NODE** | Artificial Intelligence | Autonomous AI node | 3 |
-| **ENG-ADMIN** | Software Engineering | Administration area | 2 |
-| **ENG-EXT** | Software Engineering | Extensible connectors | 2 |
-| **ENG-TEMPLATES** | Software Engineering | Shareable templates | 3 |
-| **SEC-GDPR** | Security | Personal data compliance | 2 |
-| **SYS-HEALTH** | Systems | Health checks | 1 |
-| **SYS-SECRETS** | Systems | Secrets management | 1 |
+Decision of the meeting of 2026-12-09. See [the meeting report](../meetings/2026-12-09.md).
+
+| ID | Domain | Feature (topic) | Difficulty (1-3) | Owner |
+| :--- | :--- | :--- | :---: | :--- |
+| **AI-EVAL** | Artificial Intelligence | Model evaluation | 2 | Armand, Sacha |
+| **AI-NODE** | Artificial Intelligence | Autonomous AI node | 3 | Armand, Sacha |
+| **ENG-EXT** | Software Engineering | Extensible connectors | 2 | Armand, Natan |
+| **ENG-TEMPLATES** | Software Engineering | Shareable templates | 3 | Quentin |
+| **SEC-GDPR** | Security | Personal data compliance | 2 | Armand |
+| **SYS-HEALTH** | Systems | Health checks | 1 | Quentin |
+| **SYS-SECRETS** | Systems | Secrets management | 1 | Quentin |
+
+AI-EVAL needs AI-NODE.
 
 ---
 
-## Not Sure (Bonus)
+## Bonus Features
 
-| ID | Domain | Feature (topic) | Difficulty (1-3) |
-| :--- | :--- | :--- | :---: |
-| **AI-GUARD** | Artificial Intelligence | Prompt injection defense | 2 |
-| **AI-PROMPT** | Artificial Intelligence | Prompt versioning | 1 |
-| **AI-REVIEW** | Artificial Intelligence | Human validation | 2 |
-| **SYS-BACKUP** | Systems | Backup and restore | 2 |
-| **SYS-K8S** | Systems | Container orchestration | 3 |
+We do a bonus feature only when the selected features are complete. The list is in order of priority.
+
+| ID | Domain | Feature (topic) | Difficulty (1-3) | Owner |
+| :--- | :--- | :--- | :---: | :--- |
+| **ENG-ADMIN** | Software Engineering | Administration area | 2 | Natan |
+| **AI-PROMPT** | Artificial Intelligence | Prompt versioning | 1 | Sacha |
+| **AI-REVIEW** | Artificial Intelligence | Human validation | 2 | Sacha |
+| **SYS-BACKUP** | Systems | Backup and restore | 2 | Quentin |
+| **SYS-K8S** | Systems | Container orchestration | 3 | Natan, Quentin |
+
+---
+
+## Removed Features
+
+| ID | Reason |
+| :--- | :--- |
+| **AI-GUARD** | No member takes it. There is no time for it (meeting of 2026-12-09). |
 
 ---
 
 ## Total Difficulty
 
-* **Selected difficulty :** **16** *(2 + 3 + 2 + 2 + 3 + 2 + 1 + 1)*
-* **Minimum required difficulty :** **8** *(Group of 4 members : $D \ge 2 \times M$)*
-* **Selected difficulty (including "not sure") :** **26** *(16 + 10 [2 + 1 + 2 + 2 + 3])*
+* **Selected difficulty:** **14** *(2 + 3 + 2 + 3 + 2 + 1 + 1)*
+* **Minimum required difficulty:** **8** *(group of 4 members: $D \ge 2 \times M$)*
+* **Selected difficulty with the bonus features:** **24** *(14 + 10 [2 + 1 + 2 + 2 + 3])*
