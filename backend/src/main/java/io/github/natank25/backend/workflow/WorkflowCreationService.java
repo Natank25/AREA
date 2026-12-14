@@ -1,8 +1,8 @@
 package io.github.natank25.backend.workflow;
 
 import io.github.natank25.backend.catalog.CatalogDefinitionRegistry;
-import io.github.natank25.backend.catalog.CatalogResponse.CapabilityDefinition;
-import io.github.natank25.backend.catalog.CatalogResponse.ParameterDefinition;
+import io.github.natank25.backend.connectors.CapabilityDefinition;
+import io.github.natank25.backend.connectors.ParameterDefinition;
 import io.github.natank25.backend.connectors.ScheduledTrigger;
 import java.util.ArrayDeque;
 import java.util.HashMap;

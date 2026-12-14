@@ -24,6 +24,10 @@ class PersonalDataSchemaTests extends DatabaseTest {
         UUID executionId = insertExecution(occurrenceId, versionId);
         jdbc.update("INSERT INTO execution.jobs (execution_id) VALUES (?)", executionId);
         jdbc.update(
+                "INSERT INTO notification.notifications (user_id, execution_id, title) VALUES (?, ?, 'Sent')",
+                userId,
+                executionId);
+        jdbc.update(
                 "INSERT INTO admin.audit_events (actor_id, action, target_type) VALUES (?, 'user.disable', 'user')",
                 userId);
         checkDeferredConstraints();
@@ -42,6 +46,8 @@ class PersonalDataSchemaTests extends DatabaseTest {
         assertThat(count("SELECT count(*) FROM execution.executions WHERE id = ?", executionId))
                 .isZero();
         assertThat(count("SELECT count(*) FROM execution.jobs WHERE execution_id = ?", executionId))
+                .isZero();
+        assertThat(count("SELECT count(*) FROM notification.notifications WHERE user_id = ?", userId))
                 .isZero();
         assertThat(count("SELECT count(*) FROM admin.audit_events WHERE actor_id = ?", userId))
                 .isEqualTo(1);

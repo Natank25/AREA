@@ -1,7 +1,7 @@
 # Database schema
 
 One PostgreSQL database (D2). Each module has its own schema and its own group role.
-The migrations are in `backend/src/main/resources/db/migration/`. `V2__initial_schema.sql` creates everything below.
+The migrations are in `backend/src/main/resources/db/migration/`. `V2__initial_schema.sql` creates everything below, except the `notification` schema (`V7__notifications.sql`).
 
 ## Roles
 
@@ -37,6 +37,7 @@ Exceptions:
 | | `execution_steps` | Result of each node, including the condition result. |
 | | `jobs` | Work queue, one job per execution. Claimed with `SKIP LOCKED` and a lease, retried with a backoff (D14). |
 | `admin` | `audit_events` | Administrative changes. Rows can only be added. |
+| `notification` | `notifications` | Notifications sent to a user by the `area.notify` reaction, with their read time. `UNIQUE(execution_id, node_key)`, so a step that is run again does not notify twice. Deleting the execution sets `execution_id` to `NULL` and keeps the notification. Title: 1 to 200 characters, body: at most 4000. |
 
 ## Workflow rules enforced by the database
 
@@ -56,7 +57,7 @@ The server validator still checks what a constraint cannot express:
 
 ## Personal data (SEC-GDPR)
 
-Deleting a row in `auth.users` deletes all of that user's data: identities, tokens, sessions, connections, workflows, templates, subscriptions, occurrences, executions and jobs. `admin.audit_events.actor_id` has no foreign key, so the audit history is kept.
+Deleting a row in `auth.users` deletes all of that user's data: identities, tokens, sessions, connections, workflows, templates, subscriptions, occurrences, executions, jobs and notifications. `admin.audit_events.actor_id` has no foreign key, so the audit history is kept.
 
 ## Writing occurrences
 

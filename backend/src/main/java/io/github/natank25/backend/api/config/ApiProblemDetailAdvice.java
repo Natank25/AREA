@@ -4,6 +4,7 @@ import io.github.natank25.backend.admin.AdminResourceNotFoundException;
 import io.github.natank25.backend.auth.AuthException;
 import io.github.natank25.backend.execution.ExecutionNotFoundException;
 import io.github.natank25.backend.hooks.WorkflowNotTriggerableException;
+import io.github.natank25.backend.notification.NotificationNotFoundException;
 import io.github.natank25.backend.workflow.InvalidWorkflowDefinitionException;
 import io.github.natank25.backend.workflow.WorkflowNotFoundException;
 import java.util.List;
@@ -61,6 +62,16 @@ public class ApiProblemDetailAdvice extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ExecutionNotFoundException.class)
     public ResponseEntity<Object> handleExecutionNotFound(ExecutionNotFoundException exception, WebRequest request) {
+        ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
+        problem.setTitle("Not Found");
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(MediaType.APPLICATION_PROBLEM_JSON);
+        return handleExceptionInternal(exception, problem, headers, HttpStatus.NOT_FOUND, request);
+    }
+
+    @ExceptionHandler(NotificationNotFoundException.class)
+    public ResponseEntity<Object> handleNotificationNotFound(
+            NotificationNotFoundException exception, WebRequest request) {
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, exception.getMessage());
         problem.setTitle("Not Found");
         HttpHeaders headers = new HttpHeaders();

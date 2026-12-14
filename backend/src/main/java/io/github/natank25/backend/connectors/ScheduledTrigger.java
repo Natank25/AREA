@@ -10,10 +10,7 @@ import java.util.Optional;
  * 8:00. The worker fires it when its subscription's {@code next_run_at} is reached, then asks it for
  * the following time.
  */
-public interface ScheduledTrigger {
-
-    /** The {@code type_key} of the trigger nodes this implementation handles. */
-    String typeKey();
+public interface ScheduledTrigger extends TriggerCapability {
 
     /**
      * Lists the problems of a trigger node's config, one message per field, so a version with an
