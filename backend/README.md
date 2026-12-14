@@ -18,7 +18,7 @@ The default runtime profile is `api`, so this starts the API skeleton. The `api`
 
 OAuth connections use a separate configuration under `area.connections.oauth.<service>`, because service scopes and credentials differ from AREA sign-in. Configure `authorization-uri`, `token-uri`, `redirect-uri`, `client-id`, `client-secret` and `scopes`; the redirect URI must be HTTPS and registered with the provider. For Google, use `https://accounts.google.com/o/oauth2/v2/auth` and `https://oauth2.googleapis.com/token`, and register `https://<public-api-host>/api/v1/connections/google/callback`. Set client credentials through environment variables and provide `area.connections.encryption-key=${AREA_CONNECTIONS_ENCRYPTION_KEY}`, where `AREA_CONNECTIONS_ENCRYPTION_KEY` is a Base64-encoded 32-byte key (generate one with `openssl rand -base64 32`). Service access/refresh tokens and short-lived PKCE verifiers are encrypted with AES-256-GCM before database storage; OAuth state is one-time, expires after ten minutes, and is stored hashed. Back up the encryption key securely: losing or rotating it without re-encrypting stored credentials makes existing service connections unusable. `GET /api/v1/connections/{service}/authorize?redirectUri=<client-uri>` returns the provider URL as JSON (`authorizationUrl`) for the client to open; the callback then sends the user back to `redirectUri` with `service` and either a one-time `code` or an `error` code. The client posts that code with its Bearer token to `POST /api/v1/connections/{service}/exchange` within 60 seconds to attach the service; only the account that started the authorization can complete it, so the browser that reaches the callback never decides which account gets the tokens.
 
-Both browser flows only send users back to client addresses listed in `area.clients.redirect-uris`, for example `area.clients.redirect-uris=https://<web-host>/oauth/done,area://oauth/done` (or the `AREA_CLIENTS_REDIRECT_URIS` environment variable, comma-separated). A `redirectUri` must match an entry exactly; when it is omitted, the first entry is used. Without this setting, OIDC sign-in and service authorization are refused.
+Both browser flows only send users back to client addresses listed in `area.clients.redirect-uris`, for example `area.clients.redirect-uris=https://<web-host>/oauth/done,area://oauth/done` (or the `AREA_CLIENTS_REDIRECT_URIS` environment variable, comma-separated). For local Vite development, allow `http://localhost:5173/oauth/done`; for production, allow the web app's exact HTTPS origin plus `/oauth/done`. A `redirectUri` must match an entry exactly; when it is omitted, the first entry is used. Without this setting, OIDC sign-in and service authorization are refused.
 
 Example provider properties (use the scopes the application actually needs):
 
@@ -29,9 +29,11 @@ area.connections.oauth.google.token-uri=https://oauth2.googleapis.com/token
 area.connections.oauth.google.redirect-uri=https://<public-api-host>/api/v1/connections/google/callback
 area.connections.oauth.google.client-id=${GOOGLE_CLIENT_ID}
 area.connections.oauth.google.client-secret=${GOOGLE_CLIENT_SECRET}
-area.connections.oauth.google.scopes[0]=https://www.googleapis.com/auth/gmail.readonly
+area.connections.oauth.google.scopes[0]=https://www.googleapis.com/auth/gmail.send
 area.connections.oauth.google.authorization-parameters.access_type=offline
 ```
+
+The application configures this Google send scope by default. An AREA user signs in to AREA, adds the Google email action in the web app, then clicks **Connect Google** and authenticates on Google's own authorization page. AREA never asks for or stores the user's Google password. The Google OAuth client ID/secret, callback URI and token-encryption key are application-level server configuration (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_OAUTH_REDIRECT_URI` and `AREA_CONNECTIONS_ENCRYPTION_KEY` in Compose), not the user's Google credentials. Register the callback URI in the Google OAuth client and allow the Gmail send scope in its consent screen. The worker shares the encryption key and OAuth client credentials so it can refresh expiring access tokens. OIDC sign-in only identifies the AREA user; this separate OAuth consent grants Gmail permission.
 
 Start the worker explicitly:
 

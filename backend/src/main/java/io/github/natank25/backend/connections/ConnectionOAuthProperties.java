@@ -1,4 +1,4 @@
-package io.github.natank25.backend.api.connections;
+package io.github.natank25.backend.connections;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
@@ -39,14 +39,17 @@ public class ConnectionOAuthProperties {
     }
 
     public byte[] encryptionKeyBytes() {
+        if (encryptionKey == null || encryptionKey.isBlank()) {
+            throw new IllegalStateException("Service connection encryption key is not configured");
+        }
         return Base64.getDecoder().decode(encryptionKey);
     }
 
     @AssertTrue(message = "Service OAuth providers require valid HTTPS endpoints and a 256-bit Base64 encryption key")
     public boolean isConfigurationValid() {
-        boolean hasConfiguredProvider = oauth.values().stream().anyMatch(Provider::isConfigured);
+        boolean hasConfiguredProvider = oauth.values().stream().anyMatch(Provider::hasCredentials);
         if (!hasConfiguredProvider) {
-            return oauth.values().stream().allMatch(provider -> !provider.hasPartialConfiguration());
+            return true;
         }
         if (encryptionKey == null || encryptionKey.isBlank()) {
             return false;
@@ -59,9 +62,10 @@ public class ConnectionOAuthProperties {
             return false;
         }
         return oauth.entrySet().stream()
-                .allMatch(entry -> entry.getKey().matches("[a-z][a-z0-9_-]{0,63}")
-                        && entry.getValue().isConfigured()
-                        && entry.getValue().hasValidEndpoints());
+                .allMatch(entry -> !entry.getValue().hasCredentials()
+                        || (entry.getKey().matches("[a-z][a-z0-9_-]{0,63}")
+                                && entry.getValue().isConfigured()
+                                && entry.getValue().hasValidEndpoints()));
     }
 
     public static class Provider {
@@ -136,7 +140,7 @@ public class ConnectionOAuthProperties {
             this.authorizationParameters = authorizationParameters;
         }
 
-        boolean isConfigured() {
+        public boolean isConfigured() {
             return hasText(authorizationUri)
                     && hasText(tokenUri)
                     && hasText(redirectUri)
@@ -144,15 +148,8 @@ public class ConnectionOAuthProperties {
                     && hasText(clientSecret);
         }
 
-        boolean hasPartialConfiguration() {
-            boolean hasAnyValue = hasText(authorizationUri)
-                    || hasText(tokenUri)
-                    || hasText(redirectUri)
-                    || hasText(clientId)
-                    || hasText(clientSecret)
-                    || !scopes.isEmpty()
-                    || !authorizationParameters.isEmpty();
-            return hasAnyValue && !isConfigured();
+        boolean hasCredentials() {
+            return hasText(clientId) || hasText(clientSecret);
         }
 
         boolean hasValidEndpoints() {

@@ -1,5 +1,6 @@
 package io.github.natank25.backend.api.connections;
 
+import io.github.natank25.backend.connections.ConnectionTokenEncryption;
 import io.github.natank25.backend.connections.OAuthAuthorizationState;
 import io.github.natank25.backend.connections.OAuthAuthorizationStateRepository;
 import java.nio.charset.StandardCharsets;

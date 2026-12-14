@@ -27,6 +27,10 @@ services:
       AREA_APP_DB_PASSWORD: ${AREA_APP_DB_PASSWORD:?Set AREA_APP_DB_PASSWORD in .env}
       # Comma-separated client addresses that OIDC sign-in and service connections may send users back to.
       AREA_CLIENTS_REDIRECT_URIS: ${AREA_CLIENTS_REDIRECT_URIS:-}
+      AREA_CONNECTIONS_ENCRYPTION_KEY: ${AREA_CONNECTIONS_ENCRYPTION_KEY:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_OAUTH_REDIRECT_URI: ${GOOGLE_OAUTH_REDIRECT_URI:-https://localhost/api/v1/connections/google/callback}
     ports:
       - "${API_PORT:-8080}:8080"
       - "${MANAGEMENT_PORT:-8081}:8081"
@@ -48,6 +52,10 @@ services:
       SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}"
       SPRING_DATASOURCE_USERNAME: area_app
       SPRING_DATASOURCE_PASSWORD: ${AREA_APP_DB_PASSWORD:?Set AREA_APP_DB_PASSWORD in .env}
+      AREA_CONNECTIONS_ENCRYPTION_KEY: ${AREA_CONNECTIONS_ENCRYPTION_KEY:-}
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
+      GOOGLE_OAUTH_REDIRECT_URI: ${GOOGLE_OAUTH_REDIRECT_URI:-https://localhost/api/v1/connections/google/callback}
     depends_on:
       server-api:
         condition: service_healthy
