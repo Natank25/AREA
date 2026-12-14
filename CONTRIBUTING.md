@@ -41,7 +41,7 @@ Before you open a pull request, run the checks of the part that you changed.
 | Part | Folder | Commands |
 | --- | --- | --- |
 | Server | `backend/` | `./gradlew spotlessApply`, then `./gradlew check` |
-| Web client | `web/` | `npm ci`, `npm run lint`, `npm run build` |
+| Web client | `web/` | `npm ci`, `npm run lint`, `npm test`, `npm run build` |
 
 ## Commits
 
