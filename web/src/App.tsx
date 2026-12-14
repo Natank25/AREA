@@ -6,6 +6,8 @@
 */
 
 import { Navigate, Route, Routes } from 'react-router'
+import { ProtectedRoute } from '@/components/ProtectedRoute'
+import Home from '@/pages/Home'
 import SignIn from '@/pages/SignIn'
 import SignUp from '@/pages/SignUp'
 import WorkflowDemo from '@/pages/WorkflowDemo'
@@ -15,8 +17,11 @@ export default function App() {
 		<Routes>
 			<Route path="/sign-in" element={<SignIn />} />
 			<Route path="/sign-up" element={<SignUp />} />
-			<Route path="/workflows/demo" element={<WorkflowDemo />} />
-			<Route path="*" element={<Navigate to="/sign-in" replace />} />
+			<Route element={<ProtectedRoute />}>
+				<Route path="/" element={<Home />} />
+				<Route path="/workflows/demo" element={<WorkflowDemo />} />
+			</Route>
+			<Route path="*" element={<Navigate to="/" replace />} />
 		</Routes>
 	)
 }
