@@ -62,6 +62,14 @@ The logo files are in [`../assets/logos/`](../assets/logos/).
 | --- | --- |
 | [guides/how-to-run.md](guides/how-to-run.md) | How to run the persistence spikes. |
 
+## presentations/
+
+Slides of the defenses.
+
+| Document | Content |
+| --- | --- |
+| [presentations/README.md](presentations/README.md) | List of the presentations and how to add one. |
+
 ## meetings/
 
 One report for each meeting, named with the date of the meeting.

@@ -1,0 +1,184 @@
+/*
+** EPITECH PROJECT, 2026
+** Area
+** File description:
+** i18n
+*/
+
+import { createContext, useContext } from 'react'
+
+// All the texts of the web client, in two languages.
+// The server gives the names and descriptions of the catalogue, and its errors. They stay in English.
+const en = {
+	loading: 'Loading...',
+	language: 'Language',
+	mainMenu: 'Main',
+	workflows: 'Workflows',
+	newWorkflow: 'New Workflow',
+	services: 'Services',
+	notifications: 'Notifications',
+	signIn: 'Sign in',
+	signUp: 'Sign up',
+	signOut: 'Sign out',
+	signInHelp: 'Use your username and password.',
+	signUpHelp: 'Create your account.',
+	noAccount: 'No account?',
+	hasAccount: 'Already have an account?',
+	username: 'Username',
+	usernameRule: '3 to 32 letters, digits, dots, hyphens or underscores',
+	password: 'Password',
+	unknownError: 'Unknown error',
+	unreachable: 'The server cannot be reached.',
+	requestFailed: 'The request failed',
+	enabled: 'Enabled',
+	disabled: 'Disabled',
+	enable: 'Enable',
+	disable: 'Disable',
+	runNow: 'Run now',
+	runStarted: 'Run started.',
+	runs: 'Runs',
+	noWorkflow: 'No Workflow yet.',
+	createOne: 'Create one',
+	noRun: 'No Run yet.',
+	showSteps: 'Show steps',
+	hideSteps: 'Hide steps',
+	conditionTrue: 'condition true',
+	conditionFalse: 'condition false',
+	QUEUED: 'queued',
+	RUNNING: 'running',
+	SUCCEEDED: 'succeeded',
+	FAILED: 'failed',
+	CANCELLED: 'cancelled',
+	SKIPPED: 'skipped',
+	noNotification: 'No notification yet.',
+	markAllRead: 'Mark all as read',
+	unread: 'new',
+	actions: 'Actions',
+	reactions: 'Reactions',
+	conditions: 'Conditions',
+	settings: 'Settings',
+	gives: 'Gives',
+	nothingYet: 'No Action or Reaction yet.',
+	action: 'Action',
+	condition: 'Condition',
+	reaction: 'Reaction',
+	type: 'Type',
+	selectType: 'Select a type',
+	optional: 'optional',
+	default: 'Default',
+	yes: 'Yes',
+	no: 'No',
+	youCanUse: 'You can use',
+	remove: 'Remove',
+	name: 'Name',
+	noCondition: 'No Condition',
+	oneCondition: 'One Condition with two branches',
+	ifTrue: 'If true',
+	ifFalse: 'If false',
+	addReaction: 'Add a Reaction',
+	save: 'Save',
+	saved: 'Workflow saved.',
+}
+
+// The type makes the build fail when a French text is missing.
+const fr: Record<keyof typeof en, string> = {
+	loading: 'Chargement...',
+	language: 'Langue',
+	mainMenu: 'Principal',
+	workflows: 'Workflows',
+	newWorkflow: 'Nouveau Workflow',
+	services: 'Services',
+	notifications: 'Notifications',
+	signIn: 'Se connecter',
+	signUp: 'Créer un compte',
+	signOut: 'Se déconnecter',
+	signInHelp: "Utilisez votre nom d'utilisateur et votre mot de passe.",
+	signUpHelp: 'Créez votre compte.',
+	noAccount: 'Pas de compte ?',
+	hasAccount: 'Vous avez déjà un compte ?',
+	username: "Nom d'utilisateur",
+	usernameRule: "3 à 32 lettres, chiffres, points, traits d'union ou tirets bas",
+	password: 'Mot de passe',
+	unknownError: 'Erreur inconnue',
+	unreachable: 'Le serveur est injoignable.',
+	requestFailed: 'La requête a échoué',
+	enabled: 'Activé',
+	disabled: 'Désactivé',
+	enable: 'Activer',
+	disable: 'Désactiver',
+	runNow: 'Lancer',
+	runStarted: 'Exécution lancée.',
+	runs: 'Exécutions',
+	noWorkflow: "Aucun Workflow pour l'instant.",
+	createOne: 'En créer un',
+	noRun: "Aucune exécution pour l'instant.",
+	showSteps: 'Voir les étapes',
+	hideSteps: 'Masquer les étapes',
+	conditionTrue: 'condition vraie',
+	conditionFalse: 'condition fausse',
+	QUEUED: 'en attente',
+	RUNNING: 'en cours',
+	SUCCEEDED: 'réussie',
+	FAILED: 'échouée',
+	CANCELLED: 'annulée',
+	SKIPPED: 'ignorée',
+	noNotification: "Aucune notification pour l'instant.",
+	markAllRead: 'Tout marquer comme lu',
+	unread: 'nouvelle',
+	actions: 'Actions',
+	reactions: 'Réactions',
+	conditions: 'Conditions',
+	settings: 'Réglages',
+	gives: 'Fournit',
+	nothingYet: "Aucune Action ni Réaction pour l'instant.",
+	action: 'Action',
+	condition: 'Condition',
+	reaction: 'Réaction',
+	type: 'Type',
+	selectType: 'Choisissez un type',
+	optional: 'facultatif',
+	default: 'Par défaut',
+	yes: 'Oui',
+	no: 'Non',
+	youCanUse: 'Vous pouvez utiliser',
+	remove: 'Retirer',
+	name: 'Nom',
+	noCondition: 'Sans Condition',
+	oneCondition: 'Une Condition avec deux branches',
+	ifTrue: 'Si vrai',
+	ifFalse: 'Si faux',
+	addReaction: 'Ajouter une Réaction',
+	save: 'Enregistrer',
+	saved: 'Workflow enregistré.',
+}
+
+export type Language = 'en' | 'fr'
+export type TextKey = keyof typeof en
+
+const STORAGE_KEY = 'area.language'
+
+// The language that the user chose. Without a choice: the language of the browser.
+export function getLanguage(): Language {
+	const saved = localStorage.getItem(STORAGE_KEY) ?? navigator.language
+	return saved.startsWith('fr') ? 'fr' : 'en'
+}
+
+export function saveLanguage(language: Language) {
+	localStorage.setItem(STORAGE_KEY, language)
+}
+
+export function translate(key: TextKey): string {
+	return (getLanguage() === 'fr' ? fr : en)[key]
+}
+
+type I18n = { language: Language, setLanguage: (language: Language) => void, t: (key: TextKey) => string }
+
+export const I18nContext = createContext<I18n | null>(null)
+
+export function useI18n(): I18n {
+	const i18n = useContext(I18nContext)
+	if (!i18n) {
+		throw new Error('useI18n must be used in I18nProvider')
+	}
+	return i18n
+}
