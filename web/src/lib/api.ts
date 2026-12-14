@@ -5,10 +5,10 @@
 ** api
 */
 
-// Every route of the server is under this prefix.
-// The browser calls it on the origin of the web client, then a proxy forwards it to the server:
-// - with "npm run dev" (development), the proxy of Vite does it, see vite.config.ts;
-// - with "docker compose up" (delivered product), Traefik does it, see infra/traefik/dynamic.yml.
+// All server routes start with this prefix.
+// The browser sends each request to the address of the web client. Then a proxy sends it to the server:
+// - with "npm run dev" (development), the Vite proxy does this. See vite.config.ts.
+// - with "docker compose up" (final product), Traefik does this. See infra/traefik/dynamic.yml.
 const BASE_URL = '/api/v1'
 const TOKEN_KEY = 'area.token'
 
@@ -28,7 +28,7 @@ export class ApiError extends Error {
 	}
 }
 
-// Format of the errors sent by the server. It follows the "Problem Details" standard (RFC 9457).
+// The server sends errors in this format. It is the "Problem Details" standard (RFC 9457).
 type Problem = {
 	detail?: string
 	title?: string
