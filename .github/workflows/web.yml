@@ -23,7 +23,8 @@ concurrency:
 
 jobs:
   web:
-    runs-on: ubuntu-latest
+    # On GitHub, use a GitHub server. On the Epitech mirror, use the Epitech server.
+    runs-on: ${{ github.repository == 'Natank25/AREA' && 'ubuntu-latest' || 'self-hosted' }}
     timeout-minutes: 10
     defaults:
       run:
