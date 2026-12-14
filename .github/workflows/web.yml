@@ -23,7 +23,8 @@ concurrency:
 
 jobs:
   web:
-    # On GitHub, use a GitHub server. On the Epitech mirror, use the Epitech server.
+    # Epitech gives self-hosted runners. The mirror uses them and spends no CI credits.
+    # This repository uses a GitHub runner.
     runs-on: ${{ github.repository == 'Natank25/AREA' && 'ubuntu-latest' || 'self-hosted' }}
     timeout-minutes: 10
     defaults:
