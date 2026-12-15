@@ -439,6 +439,8 @@ class ApiRuntimeIntegrationTests {
         assertThat(catalog.at("/services").size()).isEqualTo(3);
         assertThat(catalog.at("/services/0/key").asString()).isEqualTo("area");
         assertThat(catalog.at("/services/1/key").asString()).isEqualTo("google");
+        assertThat(catalog.at("/services/1/requiresOauth").asBoolean()).isTrue();
+        assertThat(catalog.at("/services/1/reactions/0/key").asString()).isEqualTo("google.send_mail");
         assertThat(catalog.at("/services/2/actions/0/key").asString()).isEqualTo("timer.every");
         assertThat(catalog.at("/conditions/0/key").asString()).isEqualTo("area.contains");
         assertThat(catalog.at("/loops").isArray()).isTrue();
