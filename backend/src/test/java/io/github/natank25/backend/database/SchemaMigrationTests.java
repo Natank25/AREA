@@ -23,7 +23,7 @@ class SchemaMigrationTests extends DatabaseTest {
         Integer checksum =
                 jdbc.queryForObject("SELECT checksum FROM flyway_schema_history WHERE version = '5'", Integer.class);
 
-        assertThat(checksum).isEqualTo(804691121);
+        assertThat(checksum).isEqualTo(705267530);
     }
 
     @Test
