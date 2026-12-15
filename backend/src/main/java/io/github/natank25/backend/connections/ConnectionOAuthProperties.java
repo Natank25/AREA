@@ -155,7 +155,7 @@ public class ConnectionOAuthProperties {
         boolean hasValidEndpoints() {
             return isHttps(authorizationUri)
                     && isHttps(tokenUri)
-                    && isHttps(redirectUri)
+                    && isHttpsOrLoopbackHttp(redirectUri)
                     && !scopes.isEmpty()
                     && scopes.stream().allMatch(Provider::hasText)
                     && authorizationParameters.entrySet().stream()
@@ -180,6 +180,24 @@ public class ConnectionOAuthProperties {
             try {
                 URI uri = URI.create(value);
                 return uri.isAbsolute() && "https".equalsIgnoreCase(uri.getScheme()) && uri.getHost() != null;
+            } catch (IllegalArgumentException exception) {
+                return false;
+            }
+        }
+
+        /**
+         * The callback may use plain HTTP on a loopback host, which providers such as Google accept for
+         * local development; any other callback must use HTTPS.
+         */
+        private static boolean isHttpsOrLoopbackHttp(String value) {
+            if (isHttps(value)) {
+                return true;
+            }
+            try {
+                URI uri = URI.create(value);
+                return uri.isAbsolute()
+                        && "http".equalsIgnoreCase(uri.getScheme())
+                        && List.of("localhost", "127.0.0.1", "[::1]").contains(uri.getHost());
             } catch (IllegalArgumentException exception) {
                 return false;
             }
