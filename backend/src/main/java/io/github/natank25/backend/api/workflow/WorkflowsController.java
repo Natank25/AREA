@@ -159,7 +159,11 @@ public class WorkflowsController {
     @ApiResponse(responseCode = "200", description = "Workflow enabled")
     @ApiResponse(responseCode = "400", description = "Invalid action configuration")
     @ApiResponse(responseCode = "404", description = "Workflow not found")
-    @ApiResponse(responseCode = "409", description = "Workflow cannot be enabled")
+    @ApiResponse(
+            responseCode = "409",
+            description =
+                    "Workflow cannot be enabled: a service it uses is disabled or not connected, or its action is not"
+                            + " available")
     public ResponseEntity<WorkflowStateResponse> enable(@PathVariable UUID workflowId, @CurrentUser User user) {
         Workflow workflow = workflowActivationService.enable(user.getId(), workflowId);
         return ResponseEntity.ok(state(workflow));

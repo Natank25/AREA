@@ -1,6 +1,9 @@
 package io.github.natank25.backend.api.workflow;
 
+import io.github.natank25.backend.catalog.CatalogService;
 import io.github.natank25.backend.catalog.CatalogServiceRepository;
+import io.github.natank25.backend.connections.ConnectionStatus;
+import io.github.natank25.backend.connections.ServiceConnectionRepository;
 import io.github.natank25.backend.connectors.ScheduledTrigger;
 import io.github.natank25.backend.hooks.Subscription;
 import io.github.natank25.backend.hooks.SubscriptionMode;
@@ -36,6 +39,7 @@ public class WorkflowActivationService {
     private final NodeRepository nodes;
     private final SubscriptionRepository subscriptions;
     private final CatalogServiceRepository services;
+    private final ServiceConnectionRepository connections;
     private final Map<String, ScheduledTrigger> scheduledTriggers;
 
     public WorkflowActivationService(
@@ -43,11 +47,13 @@ public class WorkflowActivationService {
             NodeRepository nodes,
             SubscriptionRepository subscriptions,
             CatalogServiceRepository services,
+            ServiceConnectionRepository connections,
             ObjectProvider<ScheduledTrigger> scheduledTriggers) {
         this.workflows = workflows;
         this.nodes = nodes;
         this.subscriptions = subscriptions;
         this.services = services;
+        this.connections = connections;
         this.scheduledTriggers = scheduledTriggers
                 .orderedStream()
                 .collect(Collectors.toUnmodifiableMap(ScheduledTrigger::typeKey, Function.identity()));
@@ -60,7 +66,7 @@ public class WorkflowActivationService {
             throw new WorkflowNotTriggerableException(workflowId, "the workflow has no saved version");
         }
         List<Node> definition = nodes.findByIdVersionId(workflow.getCurrentVersionId());
-        ensureServicesAvailable(workflowId, definition);
+        ensureServicesAvailable(ownerId, workflowId, definition);
         Node trigger = definition.stream()
                 .filter(node -> node.getKind() == NodeKind.TRIGGER)
                 .findFirst()
@@ -114,18 +120,34 @@ public class WorkflowActivationService {
                 .orElseThrow(() -> new WorkflowNotFoundException(workflowId));
     }
 
-    private void ensureServicesAvailable(UUID workflowId, List<Node> definition) {
+    /**
+     * Refuses to enable a workflow that uses a disabled or unknown service, or a service that needs OAuth
+     * while the owner has no active connection to it: every run would fail.
+     */
+    private void ensureServicesAvailable(UUID ownerId, UUID workflowId, List<Node> definition) {
         Set<String> serviceKeys = definition.stream()
                 .map(Node::getTypeKey)
                 .map(WorkflowActivationService::serviceKey)
                 .collect(Collectors.toSet());
-        Set<String> available = services.findAllById(serviceKeys).stream()
+        List<CatalogService> available = services.findAllById(serviceKeys).stream()
                 .filter(service -> service.getDisabledAt() == null)
-                .map(service -> service.getKey())
-                .collect(Collectors.toSet());
-        if (!available.containsAll(serviceKeys)) {
+                .toList();
+        if (available.size() != serviceKeys.size()) {
             throw new WorkflowNotTriggerableException(workflowId, "it uses a disabled or unavailable service");
         }
+        for (CatalogService service : available) {
+            if (service.isRequiresOauth() && !isConnected(ownerId, service.getKey())) {
+                throw new WorkflowNotTriggerableException(
+                        workflowId, "connect the " + service.getKey() + " service before enabling it");
+            }
+        }
+    }
+
+    private boolean isConnected(UUID ownerId, String serviceKey) {
+        return connections
+                .findByUserIdAndServiceKey(ownerId, serviceKey)
+                .filter(connection -> connection.getStatus() == ConnectionStatus.ACTIVE)
+                .isPresent();
     }
 
     private static String serviceKey(String typeKey) {

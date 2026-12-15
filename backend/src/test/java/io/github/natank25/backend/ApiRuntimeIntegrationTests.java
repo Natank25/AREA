@@ -1071,6 +1071,55 @@ class ApiRuntimeIntegrationTests {
     }
 
     @Test
+    void workflowUsingAnOauthServiceIsEnabledOnlyWithAnActiveConnection() throws Exception {
+        String username = "wf-oauth-" + java.util.UUID.randomUUID().toString().substring(0, 8);
+        var owner = authService.register(username, "correct-horse-battery");
+        String token = authService.login(username, "correct-horse-battery").token();
+        URI apiUri = URI.create("http://localhost:" + environment.getProperty("local.server.port"));
+        HttpResponse<String> created = httpClient.send(
+                jsonRequest(apiUri.resolve("/api/v1/workflows"), token, "POST", """
+                    {
+                      "name": "Mail workflow",
+                      "nodes": [
+                        {"key":"trigger","kind":"action","typeKey":"area.manual","nextNodeKey":"mail"},
+                        {"key":"mail","kind":"reaction","typeKey":"google.send_mail",
+                         "config":{"to":"someone@example.com","subject":"hello","body":"hi"}}
+                      ]
+                    }
+                    """),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(created.statusCode()).isEqualTo(201);
+        String workflowId =
+                JsonMapper.shared().readTree(created.body()).get("id").asString();
+        HttpRequest enable = HttpRequest.newBuilder(apiUri.resolve("/api/v1/workflows/" + workflowId + "/enable"))
+                .header("Authorization", "Bearer " + token)
+                .POST(HttpRequest.BodyPublishers.noBody())
+                .build();
+
+        HttpResponse<String> notConnected = httpClient.send(enable, HttpResponse.BodyHandlers.ofString());
+        assertThat(notConnected.statusCode()).isEqualTo(409);
+        assertThat(JsonMapper.shared()
+                        .readTree(notConnected.body())
+                        .get("detail")
+                        .asString())
+                .contains("connect the google service");
+
+        ServiceConnection connection = new ServiceConnection(owner.getId(), "google");
+        connection.setScopes(java.util.List.of("https://www.googleapis.com/auth/gmail.send"));
+        connection.setStatus(ConnectionStatus.REVOKED);
+        connection = connectionRepository.save(connection);
+        HttpResponse<String> revoked = httpClient.send(enable, HttpResponse.BodyHandlers.ofString());
+        assertThat(revoked.statusCode()).isEqualTo(409);
+
+        connection.setStatus(ConnectionStatus.ACTIVE);
+        connectionRepository.save(connection);
+        HttpResponse<String> connected = httpClient.send(enable, HttpResponse.BodyHandlers.ofString());
+        assertThat(connected.statusCode()).isEqualTo(200);
+        assertThat(JsonMapper.shared().readTree(connected.body()).get("enabled").asBoolean())
+                .isTrue();
+    }
+
+    @Test
     void executionHistoryRoutesReturnRunsOnlyToTheirOwner() throws Exception {
         String ownerName =
                 "exec-owner-" + java.util.UUID.randomUUID().toString().substring(0, 8);
