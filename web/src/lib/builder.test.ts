@@ -6,7 +6,7 @@
 */
 
 import { describe, expect, it } from 'vitest'
-import { addBlock, isComplete, removeBlock } from '@/lib/builder'
+import { addBlock, isComplete, layout, removeBlock } from '@/lib/builder'
 import type { Draft } from '@/lib/workflow'
 
 const empty: Draft = { name: '', action: { key: 'action', typeKey: '', config: {} }, condition: null, reactions: [], otherwise: [] }
@@ -52,5 +52,31 @@ describe('isComplete', () => {
 
 	it('needs a type', () => {
 		expect(isComplete({ key: 'r', typeKey: '', config: {} })).toBe(false)
+	})
+})
+
+describe('Condition', () => {
+	const notify = { kind: 'reaction', typeKey: 'area.notify' } as const
+	const started = addBlock(empty, { kind: 'action', typeKey: 'area.manual' }, '')
+	const branched = addBlock(addBlock(addBlock(started, { kind: 'condition', typeKey: 'area.contains' }, ''), notify, 'reaction_1'), notify, 'reaction_2', 'otherwise')
+
+	it('puts a Reaction in the chosen branch', () => {
+		expect(branched.reactions.map((step) => step.key)).toEqual(['reaction_1'])
+		expect(branched.otherwise.map((step) => step.key)).toEqual(['reaction_2'])
+	})
+
+	it('keeps only the "true" branch when it is removed', () => {
+		const draft = removeBlock(branched, 'condition')
+
+		expect(draft.condition).toBeNull()
+		expect(draft.reactions).toHaveLength(1)
+		expect(draft.otherwise).toEqual([])
+	})
+
+	it('gives one column and one "+" to each branch', () => {
+		const places = layout(branched)
+
+		expect(places.map((place) => place.id)).toEqual(['action', 'condition', 'reaction_1', 'add-reactions', 'reaction_2', 'add-otherwise'])
+		expect(places.filter((place) => place.starts).map((place) => [place.id, place.source])).toEqual([['reaction_1', 'condition'], ['reaction_2', 'condition']])
 	})
 })
