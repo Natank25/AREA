@@ -7,20 +7,28 @@
 
 import { Background, Controls, ReactFlow, type Edge, type ReactFlowInstance } from '@xyflow/react'
 import '@xyflow/react/dist/style.css'
-import { useEffect, useRef, useState, type DragEvent } from 'react'
-import { BlockNode, type BlockFlowNode } from '@/components/BlockNode'
+import { useEffect, useRef, useState, type DragEvent, type FormEvent } from 'react'
+import { AddNode, BlockNode, type AddFlowNode, type BlockFlowNode } from '@/components/BlockNode'
 import { BlockPanel } from '@/components/BlockPanel'
-import { addBlock, BLOCK_DATA, removeBlock, type Block } from '@/lib/builder'
+import { StepFields } from '@/components/StepFields'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { api } from '@/lib/api'
+import { addBlock, BLOCK_DATA, isComplete, removeBlock, type Block, type BlockKind } from '@/lib/builder'
 import { useCatalog } from '@/lib/catalog'
 import { useI18n } from '@/lib/i18n'
-import type { Draft } from '@/lib/workflow'
+import { toNodes, type Draft, type Step } from '@/lib/workflow'
 
 // A node with a fixed size shows immediately. React Flow does not have to measure it.
-const NODE = { width: 220, height: 56 }
+const NODE = { width: 260, height: 60 }
+const ADD = { width: 260, height: 40 }
 const GAP = 100
 
 // Define this outside of the component: React Flow needs the same object each time.
-const nodeTypes = { block: BlockNode }
+const nodeTypes = { block: BlockNode, add: AddNode }
+
+type FlowNode = BlockFlowNode | AddFlowNode
 
 export default function Builder() {
 	const { t } = useI18n()
@@ -32,37 +40,52 @@ export default function Builder() {
 		reactions: [],
 		otherwise: [],
 	})
+	// The right panel: open or closed, the block with open settings, and the kind to show.
+	const [open, setOpen] = useState(false)
+	const [selected, setSelected] = useState<string>()
+	const [only, setOnly] = useState<BlockKind>()
 	const [added, setAdded] = useState('')
-	const flow = useRef<ReactFlowInstance<BlockFlowNode>>(null)
+	const [saved, setSaved] = useState(false)
+	const [pending, setPending] = useState(false)
+	const [saveError, setSaveError] = useState<string>()
+	const flow = useRef<ReactFlowInstance<FlowNode>>(null)
 	const lastReaction = useRef(0)
 
-	const blocks = catalog?.services.flatMap((service) => [...service.actions, ...service.reactions]) ?? []
-	const nameOf = (typeKey: string) => blocks.find((block) => block.key === typeKey)?.name
+	const actions = catalog?.services.flatMap((service) => service.actions) ?? []
+	const reactionTypes = catalog?.services.flatMap((service) => service.reactions) ?? []
 	const steps = [draft.action, ...draft.reactions]
-	const nodes: BlockFlowNode[] = steps.map((step, index) => ({
-		id: step.key,
-		type: 'block',
-		position: { x: 0, y: index * GAP },
-		data: {
-			kind: t(index ? 'reaction' : 'action'),
-			name: nameOf(step.typeKey) ?? t('chooseBlock'),
-			removeLabel: t('remove'),
-			onRemove: step.typeKey ? () => setDraft((current) => removeBlock(current, step.key)) : undefined,
-		},
-		...NODE,
-	}))
-	// Each block links to the block below it.
-	const edges: Edge[] = steps.slice(1).map((step, index) => ({ id: step.key, source: steps[index].key, target: step.key }))
+	const typesOf = (step: Step) => step.key === draft.action.key ? actions : reactionTypes
+	const capabilityOf = (step: Step) => typesOf(step).find((item) => item.key === step.typeKey)
 
-	// Show all the nodes again when their number changes.
-	useEffect(() => {
-		void flow.current?.fitView({ maxZoom: 1 })
-	}, [nodes.length])
+	function change(next: (current: Draft) => Draft) {
+		setDraft(next)
+		setSaved(false)
+		setSaveError(undefined)
+	}
+
+	function showList(kind?: BlockKind) {
+		setSelected(undefined)
+		setOnly(kind)
+		setOpen(true)
+	}
+
+	function showSettings(key: string) {
+		setSelected(key)
+		setOpen(true)
+	}
 
 	function add(block: Block) {
-		const key = block.kind === 'reaction' ? `reaction_${++lastReaction.current}` : 'action'
-		setDraft((current) => addBlock(current, block, key))
-		setAdded(nameOf(block.typeKey) ?? '')
+		const key = block.kind === 'reaction' ? `reaction_${++lastReaction.current}` : draft.action.key
+		change((current) => addBlock(current, block, key))
+		setAdded([...actions, ...reactionTypes].find((item) => item.key === block.typeKey)?.name ?? '')
+		// As in Power Automate, the settings of the new block open.
+		showSettings(key)
+	}
+
+	function remove(key: string) {
+		change((current) => removeBlock(current, key))
+		setSelected(undefined)
+		setOnly(undefined)
 	}
 
 	function drop(event: DragEvent) {
@@ -74,10 +97,88 @@ export default function Builder() {
 		add(JSON.parse(data) as Block)
 	}
 
+	const nodes: FlowNode[] = steps.map((step, index) => ({
+		id: step.key,
+		type: 'block',
+		position: { x: 0, y: index * GAP },
+		data: {
+			kind: t(index ? 'reaction' : 'action'),
+			name: capabilityOf(step)?.name ?? t('chooseBlock'),
+			warning: step.typeKey && !isComplete(step, capabilityOf(step)) ? t('incomplete') : undefined,
+			selected: selected === step.key,
+			openLabel: t('configure'),
+			removeLabel: t('remove'),
+			onOpen: () => step.typeKey ? showSettings(step.key) : showList('action'),
+			onRemove: step.typeKey ? () => remove(step.key) : undefined,
+		},
+		...NODE,
+	}))
+	// The "+" shows after the Action is chosen.
+	if (draft.action.typeKey)
+		nodes.push({ id: 'add', type: 'add', position: { x: 0, y: steps.length * GAP }, data: { label: t('addReactionStep'), onAdd: () => showList('reaction') }, ...ADD })
+	// Each node links to the node below it.
+	const edges: Edge[] = nodes.slice(1).map((node, index) => ({ id: node.id, source: nodes[index].id, target: node.id }))
+
+	// Show all the nodes again when their number changes.
+	useEffect(() => {
+		void flow.current?.fitView({ maxZoom: 1 })
+	}, [nodes.length])
+
+	// What the user must do before the save.
+	const missing = [
+		!draft.name.trim() && t('needName'),
+		!draft.action.typeKey && t('needAction'),
+		draft.reactions.length === 0 && t('needReaction'),
+		steps.some((step) => step.typeKey && !isComplete(step, capabilityOf(step))) && t('needSettings'),
+	].filter(Boolean)
+
+	async function save(event: FormEvent) {
+		event.preventDefault()
+		if (missing.length > 0)
+			return
+		setSaveError(undefined)
+		setPending(true)
+		try {
+			await api('/workflows', { method: 'POST', body: { name: draft.name, nodes: toNodes(draft) } })
+			setSaved(true)
+		} catch (failure) {
+			// Show the message of the server.
+			setSaveError((failure as Error).message)
+		} finally {
+			setPending(false)
+		}
+	}
+
+	// The settings of the selected block.
+	const index = steps.findIndex((step) => step.key === selected)
+	const step = steps[index]
+	// A block can read the values of the blocks above it.
+	const references = steps.slice(0, Math.max(index, 0)).flatMap((previous) => (capabilityOf(previous)?.outputs ?? []).map((output) => `{{ ${previous.key}.${output.key} }}`))
+	const settings = step?.typeKey ? (
+		<StepFields
+			key={step.key}
+			title={t(index ? 'reaction' : 'action')}
+			step={step}
+			capabilities={typesOf(step)}
+			references={references}
+			onChange={(next) => change((current) => index ? { ...current, reactions: current.reactions.map((item) => item.key === next.key ? next : item) } : { ...current, action: next })}
+		/>
+	) : undefined
+
 	return (
 		<main className="mx-auto max-w-6xl p-4">
 			<h1 className="mb-4 text-2xl font-bold">{t('builder')}</h1>
-			<div className="flex h-[70vh] overflow-hidden rounded-lg border border-border">
+			<form onSubmit={save} className="mb-3 flex flex-wrap items-end gap-3">
+				<div className="min-w-60 flex-1">
+					<Label htmlFor="name" className="mb-1">{t('name')}</Label>
+					<Input id="name" maxLength={100} value={draft.name} onChange={(event) => change((current) => ({ ...current, name: event.target.value }))} />
+				</div>
+				<Button type="submit" disabled={missing.length > 0 || pending || saved}>{t('save')}</Button>
+			</form>
+			{missing.length > 0 && <p className="mb-2 text-sm text-muted-foreground">{missing.join(' ')}</p>}
+			{saveError && <p role="alert" className="mb-2 text-destructive">{saveError}</p>}
+			{saved && <p role="status" className="mb-2">{t('saved')}</p>}
+			<div className="flex h-[65vh] overflow-hidden rounded-lg border border-border">
 				{/* React Flow fills its parent. The parent must have a size. */}
 				<div className="min-w-0 flex-1" onDragOver={(event) => { if (event.dataTransfer.types.includes(BLOCK_DATA)) event.preventDefault() }} onDrop={drop}>
 					<ReactFlow
@@ -97,7 +198,17 @@ export default function Builder() {
 						<Controls showInteractive={false} />
 					</ReactFlow>
 				</div>
-				<BlockPanel catalog={catalog} error={error} onAdd={add} />
+				<BlockPanel
+					catalog={catalog}
+					error={error}
+					open={open}
+					onToggle={() => setOpen(!open)}
+					onAdd={add}
+					only={only}
+					onShowAll={() => setOnly(undefined)}
+					settings={settings}
+					onBack={() => showList()}
+				/>
 			</div>
 			{/* A screen reader reads this text after each new block. */}
 			<p role="status" className="sr-only">{added && `${t('added')}: ${added}`}</p>

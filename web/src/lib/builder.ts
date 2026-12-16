@@ -5,7 +5,8 @@
 ** builder
 */
 
-import type { Draft } from '@/lib/workflow'
+import type { Capability } from '@/lib/catalog'
+import type { Draft, Step } from '@/lib/workflow'
 
 // The kinds of block that the user can add.
 export type BlockKind = 'action' | 'reaction'
@@ -28,4 +29,12 @@ export function addBlock(draft: Draft, { kind, typeKey }: Block, key: string): D
 		return { ...draft, action: { key: 'action', typeKey, config: {} } }
 
 	return { ...draft, reactions: [...draft.reactions, { key, typeKey, config: {} }] }
+}
+
+// A block is complete when it has a type and a value for each required setting.
+export function isComplete(step: Step, capability?: Capability): boolean {
+	if (!capability)
+		return false
+
+	return capability.parameters.every((parameter) => !parameter.required || (step.config[parameter.key] ?? '') !== '')
 }

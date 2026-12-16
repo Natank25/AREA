@@ -6,7 +6,7 @@
 */
 
 import { PanelRightClose, PanelRightOpen } from 'lucide-react'
-import { useState } from 'react'
+import type { ReactNode } from 'react'
 import { Button } from '@/components/ui/button'
 import { BLOCK_DATA, type Block, type BlockKind } from '@/lib/builder'
 import type { Capability, Catalog } from '@/lib/catalog'
@@ -52,34 +52,59 @@ function BlockList({ title, blocks, kind, onAdd }: ListProps) {
 	)
 }
 
-// The thin panel on the right of the canvas. It opens to show the blocks of each Service.
-export function BlockPanel({ catalog, error, onAdd }: { catalog?: Catalog, error?: string, onAdd: (block: Block) => void }) {
+type PanelProps = {
+	catalog?: Catalog
+	error?: string
+	open: boolean
+	onToggle: () => void
+	onAdd: (block: Block) => void
+	// Show only the blocks of this kind.
+	only?: BlockKind
+	onShowAll: () => void
+	// The settings of the selected block. They replace the list.
+	settings?: ReactNode
+	onBack: () => void
+}
+
+// The thin panel on the right of the canvas. It opens to show the blocks, or the settings of one block.
+export function BlockPanel({ catalog, error, open, onToggle, onAdd, only, onShowAll, settings, onBack }: PanelProps) {
 	const { t } = useI18n()
-	const [open, setOpen] = useState(false)
 	const Icon = open ? PanelRightClose : PanelRightOpen
+	const services = catalog?.services.filter((service) => !only || service[`${only}s`].length > 0)
 
 	return (
-		<aside aria-label={t('blocks')} className={`flex shrink-0 flex-col border-l border-border ${open ? 'w-64' : 'w-11'}`}>
-			<Button variant="ghost" size="icon" className="m-1 self-start" aria-expanded={open} aria-controls="block-list" aria-label={t(open ? 'closePanel' : 'openPanel')} onClick={() => setOpen(!open)}>
+		<aside aria-label={t('blocks')} className={`flex shrink-0 flex-col border-l border-border ${open ? (settings ? 'w-80' : 'w-64') : 'w-11'}`}>
+			<Button variant="ghost" size="icon" className="m-1 self-start" aria-expanded={open} aria-controls="block-list" aria-label={t(open ? 'closePanel' : 'openPanel')} onClick={onToggle}>
 				<Icon aria-hidden="true" />
 			</Button>
 			<div id="block-list" hidden={!open} className="overflow-y-auto px-3 pb-3">
-				{error && <p role="alert" className="text-destructive">{error}</p>}
-				{!catalog && !error && <p>{t('loading')}</p>}
-				{catalog?.services.map((service) => (
-					// "details" opens and closes with the mouse and the keyboard.
-					<details key={service.key} className="mb-2">
-						<summary className="cursor-pointer font-semibold">{service.name}</summary>
-						<BlockList title={t('actions')} blocks={service.actions} kind="action" onAdd={onAdd} />
-						<BlockList title={t('reactions')} blocks={service.reactions} kind="reaction" onAdd={onAdd} />
-						{service.actions.length + service.reactions.length === 0 && <p className="text-sm">{t('nothingYet')}</p>}
-					</details>
-				))}
-				{catalog && (
-					<details>
-						<summary className="cursor-pointer font-semibold">{t('conditions')}</summary>
-						<BlockList blocks={catalog.conditions} onAdd={onAdd} />
-					</details>
+				{settings ? (
+					<>
+						<Button type="button" variant="link" className="mb-2 px-0" onClick={onBack}>{t('backToBlocks')}</Button>
+						{settings}
+					</>
+				) : (
+					<>
+						{only && <Button type="button" variant="link" className="mb-2 px-0" onClick={onShowAll}>{t('showAll')}</Button>}
+						{error && <p role="alert" className="text-destructive">{error}</p>}
+						{!catalog && !error && <p>{t('loading')}</p>}
+						{services?.map((service) => (
+							// "details" opens and closes with the mouse and the keyboard.
+							// A new "key" opens the lists again when the user presses "+".
+							<details key={`${service.key}-${only ?? 'all'}`} open={only !== undefined} className="mb-2">
+								<summary className="cursor-pointer font-semibold">{service.name}</summary>
+								{only !== 'reaction' && <BlockList title={t('actions')} blocks={service.actions} kind="action" onAdd={onAdd} />}
+								{only !== 'action' && <BlockList title={t('reactions')} blocks={service.reactions} kind="reaction" onAdd={onAdd} />}
+								{service.actions.length + service.reactions.length === 0 && <p className="text-sm">{t('nothingYet')}</p>}
+							</details>
+						))}
+						{catalog && !only && (
+							<details>
+								<summary className="cursor-pointer font-semibold">{t('conditions')}</summary>
+								<BlockList blocks={catalog.conditions} onAdd={onAdd} />
+							</details>
+						)}
+					</>
 				)}
 			</div>
 		</aside>

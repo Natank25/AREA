@@ -6,7 +6,7 @@
 */
 
 import { describe, expect, it } from 'vitest'
-import { addBlock, removeBlock } from '@/lib/builder'
+import { addBlock, isComplete, removeBlock } from '@/lib/builder'
 import type { Draft } from '@/lib/workflow'
 
 const empty: Draft = { name: '', action: { key: 'action', typeKey: '', config: {} }, condition: null, reactions: [], otherwise: [] }
@@ -39,5 +39,18 @@ describe('removeBlock', () => {
 		const draft = removeBlock(addBlock(empty, { kind: 'action', typeKey: 'area.manual' }, ''), 'action')
 
 		expect(draft.action).toEqual(empty.action)
+	})
+})
+
+describe('isComplete', () => {
+	const notify = { key: 'area.notify', name: '', description: '', outputs: [], parameters: [{ key: 'title', name: '', type: 'string', required: true, description: '' }] }
+
+	it('needs each required setting', () => {
+		expect(isComplete({ key: 'r', typeKey: 'area.notify', config: {} }, notify)).toBe(false)
+		expect(isComplete({ key: 'r', typeKey: 'area.notify', config: { title: 'Hello' } }, notify)).toBe(true)
+	})
+
+	it('needs a type', () => {
+		expect(isComplete({ key: 'r', typeKey: '', config: {} })).toBe(false)
 	})
 })
