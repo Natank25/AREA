@@ -14,6 +14,14 @@ export type Block = { kind: BlockKind, typeKey: string }
 // The name of the data that a dragged block carries.
 export const BLOCK_DATA = 'application/area-block'
 
+// Removes one block. The Action stays in the list, but empty: a Workflow always has one.
+export function removeBlock(draft: Draft, key: string): Draft {
+	if (key === draft.action.key)
+		return { ...draft, action: { key, typeKey: '', config: {} } }
+
+	return { ...draft, reactions: draft.reactions.filter((step) => step.key !== key) }
+}
+
 // A Workflow has one Action: a new Action replaces the old one. A Reaction goes at the end.
 export function addBlock(draft: Draft, { kind, typeKey }: Block, key: string): Draft {
 	if (kind === 'action')

@@ -6,7 +6,7 @@
 */
 
 import { describe, expect, it } from 'vitest'
-import { addBlock } from '@/lib/builder'
+import { addBlock, removeBlock } from '@/lib/builder'
 import type { Draft } from '@/lib/workflow'
 
 const empty: Draft = { name: '', action: { key: 'action', typeKey: '', config: {} }, condition: null, reactions: [], otherwise: [] }
@@ -24,5 +24,20 @@ describe('addBlock', () => {
 		const draft = addBlock(addBlock(empty, block, 'reaction_1'), block, 'reaction_2')
 
 		expect(draft.reactions.map((step) => step.key)).toEqual(['reaction_1', 'reaction_2'])
+	})
+})
+
+describe('removeBlock', () => {
+	it('removes a Reaction, and only this one', () => {
+		const block = { kind: 'reaction', typeKey: 'area.notify' } as const
+		const draft = removeBlock(addBlock(addBlock(empty, block, 'reaction_1'), block, 'reaction_2'), 'reaction_1')
+
+		expect(draft.reactions.map((step) => step.key)).toEqual(['reaction_2'])
+	})
+
+	it('empties the Action', () => {
+		const draft = removeBlock(addBlock(empty, { kind: 'action', typeKey: 'area.manual' }, ''), 'action')
+
+		expect(draft.action).toEqual(empty.action)
 	})
 })
