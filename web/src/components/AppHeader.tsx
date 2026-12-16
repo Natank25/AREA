@@ -14,6 +14,7 @@ import { useAuth } from '@/lib/auth-context'
 const links = [
 	{ to: '/', label: 'workflows' },
 	{ to: '/workflows/new', label: 'newWorkflow' },
+	{ to: '/workflows/builder', label: 'builder' },
 	{ to: '/services', label: 'services' },
 	{ to: '/notifications', label: 'notifications' },
 ] as const

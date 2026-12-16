@@ -7,6 +7,7 @@
 
 import { Navigate, Route, Routes } from 'react-router'
 import { ProtectedRoute } from '@/components/ProtectedRoute'
+import Builder from '@/pages/Builder'
 import Catalog from '@/pages/Catalog'
 import Home from '@/pages/Home'
 import NewWorkflow from '@/pages/NewWorkflow'
@@ -25,6 +26,7 @@ export default function App() {
 				<Route path="/" element={<Home />} />
 				<Route path="/services" element={<Catalog />} />
 				<Route path="/workflows/new" element={<NewWorkflow />} />
+				<Route path="/workflows/builder" element={<Builder />} />
 				<Route path="/workflows/:workflowId" element={<Runs />} />
 				<Route path="/notifications" element={<Notifications />} />
 				<Route path="/workflows/demo" element={<WorkflowDemo />} />
