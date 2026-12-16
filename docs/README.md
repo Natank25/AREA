@@ -42,6 +42,7 @@ What the product does.
 | --- | --- |
 | [product/product-scope.md](product/product-scope.md) | Product scope and real use. |
 | [product/feature-selection.md](product/feature-selection.md) | Selection of the additional features. |
+| [product/feature-criteria.md](product/feature-criteria.md) | Validation criteria of the selected features, with the proof of each one. |
 
 ## design/
 
