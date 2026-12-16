@@ -1,0 +1,28 @@
+/*
+** EPITECH PROJECT, 2026
+** Area
+** File description:
+** builder.test
+*/
+
+import { describe, expect, it } from 'vitest'
+import { addBlock } from '@/lib/builder'
+import type { Draft } from '@/lib/workflow'
+
+const empty: Draft = { name: '', action: { key: 'action', typeKey: '', config: {} }, condition: null, reactions: [], otherwise: [] }
+
+describe('addBlock', () => {
+	it('replaces the Action', () => {
+		const draft = addBlock(addBlock(empty, { kind: 'action', typeKey: 'area.manual' }, ''), { kind: 'action', typeKey: 'timer.every' }, '')
+
+		expect(draft.action.typeKey).toBe('timer.every')
+		expect(draft.reactions).toEqual([])
+	})
+
+	it('puts each Reaction at the end', () => {
+		const block = { kind: 'reaction', typeKey: 'area.notify' } as const
+		const draft = addBlock(addBlock(empty, block, 'reaction_1'), block, 'reaction_2')
+
+		expect(draft.reactions.map((step) => step.key)).toEqual(['reaction_1', 'reaction_2'])
+	})
+})

@@ -8,11 +8,22 @@
 import { PanelRightClose, PanelRightOpen } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { useCatalog, type Capability } from '@/lib/catalog'
+import { BLOCK_DATA, type Block, type BlockKind } from '@/lib/builder'
+import type { Capability, Catalog } from '@/lib/catalog'
 import { useI18n } from '@/lib/i18n'
 
+type ListProps = {
+	title?: string
+	blocks: Capability[]
+	// Without a kind, the user cannot add these blocks.
+	kind?: BlockKind
+	onAdd: (block: Block) => void
+}
+
+const blockStyle = 'mt-1 w-full rounded-md border border-border bg-card p-2 text-left text-sm'
+
 // One list of blocks, for example the Actions of one Service.
-function BlockList({ title, blocks }: { title?: string, blocks: Capability[] }) {
+function BlockList({ title, blocks, kind, onAdd }: ListProps) {
 	if (blocks.length === 0)
 		return null
 
@@ -21,8 +32,19 @@ function BlockList({ title, blocks }: { title?: string, blocks: Capability[] }) 
 			{title && <h4 className="text-xs uppercase tracking-wide text-muted-foreground">{title}</h4>}
 			<ul>
 				{blocks.map((block) => (
-					<li key={block.key} title={block.description} className="mt-1 rounded-md border border-border bg-card p-2 text-sm">
-						{block.name}
+					<li key={block.key} title={block.description}>
+						{kind ? (
+							// A button works with a click and with the keyboard. It is also draggable.
+							<button
+								type="button"
+								draggable
+								className={`${blockStyle} cursor-grab hover:bg-muted`}
+								onClick={() => onAdd({ kind, typeKey: block.key })}
+								onDragStart={(event) => event.dataTransfer.setData(BLOCK_DATA, JSON.stringify({ kind, typeKey: block.key }))}
+							>
+								{block.name}
+							</button>
+						) : <p className={`${blockStyle} text-muted-foreground`}>{block.name}</p>}
 					</li>
 				))}
 			</ul>
@@ -31,9 +53,8 @@ function BlockList({ title, blocks }: { title?: string, blocks: Capability[] }) 
 }
 
 // The thin panel on the right of the canvas. It opens to show the blocks of each Service.
-export function BlockPanel() {
+export function BlockPanel({ catalog, error, onAdd }: { catalog?: Catalog, error?: string, onAdd: (block: Block) => void }) {
 	const { t } = useI18n()
-	const { catalog, error } = useCatalog()
 	const [open, setOpen] = useState(false)
 	const Icon = open ? PanelRightClose : PanelRightOpen
 
@@ -49,15 +70,15 @@ export function BlockPanel() {
 					// "details" opens and closes with the mouse and the keyboard.
 					<details key={service.key} className="mb-2">
 						<summary className="cursor-pointer font-semibold">{service.name}</summary>
-						<BlockList title={t('actions')} blocks={service.actions} />
-						<BlockList title={t('reactions')} blocks={service.reactions} />
+						<BlockList title={t('actions')} blocks={service.actions} kind="action" onAdd={onAdd} />
+						<BlockList title={t('reactions')} blocks={service.reactions} kind="reaction" onAdd={onAdd} />
 						{service.actions.length + service.reactions.length === 0 && <p className="text-sm">{t('nothingYet')}</p>}
 					</details>
 				))}
 				{catalog && (
 					<details>
 						<summary className="cursor-pointer font-semibold">{t('conditions')}</summary>
-						<BlockList blocks={catalog.conditions} />
+						<BlockList blocks={catalog.conditions} onAdd={onAdd} />
 					</details>
 				)}
 			</div>
