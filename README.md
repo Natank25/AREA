@@ -53,4 +53,3 @@ Start again with `docker compose up --build`; the named PostgreSQL volume retain
 ```sh
 docker compose down -v
 ```
-
