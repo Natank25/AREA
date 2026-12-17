@@ -44,6 +44,21 @@ class CatalogDefinitionRegistryTests {
         assertThat(service(response, "google").requiresOauth()).isTrue();
         assertThat(response.conditions()).extracting(CapabilityDefinition::key).containsExactly("area.contains");
         assertThat(response.loops()).isEmpty();
+
+        CapabilityDefinition trigger = service(response, "timer").actions().getFirst();
+        assertThat(trigger.category()).isEqualTo("timer");
+        assertThat(trigger.type()).isEqualTo("trigger");
+        assertThat(trigger.tags()).containsExactly("time", "schedule");
+
+        CapabilityDefinition action = service(response, "area").reactions().getFirst();
+        assertThat(action.category()).isEqualTo("area");
+        assertThat(action.type()).isEqualTo("action");
+        assertThat(action.tags()).containsExactly("notification", "message");
+
+        CapabilityDefinition condition = response.conditions().getFirst();
+        assertThat(condition.category()).isEqualTo("area");
+        assertThat(condition.type()).isEqualTo("condition");
+        assertThat(condition.tags()).containsExactly("text", "comparison");
     }
 
     @Test

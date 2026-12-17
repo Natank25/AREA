@@ -24,7 +24,6 @@ the user back to `redirectUri` with a one-time `code` or an `error`
 `/auth/oidc/exchange` to get the access token, so the token never appears in a
 URL. A code expires after 60 seconds and can be used once. `redirectUri` must
 exactly match one of the server's configured client redirect URIs, such as the
-web app's page or the mobile app's `area://` link.
 
 ## Errors
 
@@ -42,6 +41,12 @@ failures return `500` without internal details.
 | `GET` | `/oidc/providers` | List available OIDC providers. | Public |
 | `GET` | `/catalog` | List available services, actions, reactions and their parameters. | Public |
 | `GET` | `/health` | Check whether the API is healthy without exposing secrets. | Public |
+
+Each capability in the catalog also includes `category`, `type` and `tags` for
+filtering and sorting. `category` is the service key (for example, `deezer`);
+`type` is `trigger`, `action`, `condition` or `loop`; and `tags` is a list of
+search labels such as `music`. A trigger might therefore be described as
+`{"category":"deezer","type":"trigger","tags":["music"]}`.
 
 ## Accounts and authentication
 

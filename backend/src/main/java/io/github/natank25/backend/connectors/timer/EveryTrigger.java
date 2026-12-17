@@ -48,7 +48,8 @@ public class EveryTrigger implements ScheduledTrigger {
                                 "string",
                                 "When the run was planned, as an ISO-8601 instant."),
                         new OutputDefinition(
-                                "firedAt", "Fired at", "string", "When the run started, as an ISO-8601 instant.")));
+                                "firedAt", "Fired at", "string", "When the run started, as an ISO-8601 instant.")),
+                List.of("time", "schedule"));
     }
 
     @Override

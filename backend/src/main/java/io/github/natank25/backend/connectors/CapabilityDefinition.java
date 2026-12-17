@@ -24,11 +24,35 @@ public record CapabilityDefinition(
                 description = "Whether the output may hold other fields than `outputs`, such as the input "
                         + "posted to start a manual workflow",
                 example = "false")
-        boolean dynamicOutputs) {
+        boolean dynamicOutputs,
+
+        @Schema(description = "Service category used to group related capabilities", example = "deezer")
+        String category,
+
+        @Schema(
+                description = "Workflow capability kind",
+                example = "trigger",
+                allowableValues = {"trigger", "action", "condition", "loop"})
+        String type,
+
+        @Schema(description = "Search and filtering labels", example = "[\"music\", \"automation\"]")
+        List<String> tags) {
 
     public CapabilityDefinition {
         parameters = List.copyOf(parameters);
         outputs = List.copyOf(outputs);
+        tags = List.copyOf(tags);
+    }
+
+    /** A capability with tags; category and type are filled in by the catalog registry. */
+    public CapabilityDefinition(
+            String key,
+            String name,
+            String description,
+            List<ParameterDefinition> parameters,
+            List<OutputDefinition> outputs,
+            List<String> tags) {
+        this(key, name, description, parameters, outputs, false, null, null, tags);
     }
 
     /** A capability whose output has exactly the declared fields. */
@@ -38,6 +62,29 @@ public record CapabilityDefinition(
             String description,
             List<ParameterDefinition> parameters,
             List<OutputDefinition> outputs) {
-        this(key, name, description, parameters, outputs, false);
+        this(key, name, description, parameters, outputs, false, null, null, List.of());
+    }
+
+    /** A capability whose output may include undeclared fields. */
+    public CapabilityDefinition(
+            String key,
+            String name,
+            String description,
+            List<ParameterDefinition> parameters,
+            List<OutputDefinition> outputs,
+            boolean dynamicOutputs) {
+        this(key, name, description, parameters, outputs, dynamicOutputs, null, null, List.of());
+    }
+
+    /** A capability with undeclared output fields and search tags. */
+    public CapabilityDefinition(
+            String key,
+            String name,
+            String description,
+            List<ParameterDefinition> parameters,
+            List<OutputDefinition> outputs,
+            boolean dynamicOutputs,
+            List<String> tags) {
+        this(key, name, description, parameters, outputs, dynamicOutputs, null, null, tags);
     }
 }
