@@ -31,8 +31,8 @@ public record CapabilityDefinition(
 
         @Schema(
                 description = "Workflow capability kind",
-                example = "trigger",
-                allowableValues = {"trigger", "action", "condition", "loop"})
+                example = "action",
+                allowableValues = {"action", "reaction", "condition", "loop"})
         String type,
 
         @Schema(description = "Search and filtering labels", example = "[\"music\", \"automation\"]")

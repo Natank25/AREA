@@ -44,9 +44,9 @@ failures return `500` without internal details.
 
 Each capability in the catalog also includes `category`, `type` and `tags` for
 filtering and sorting. `category` is the service key (for example, `deezer`);
-`type` is `trigger`, `action`, `condition` or `loop`; and `tags` is a list of
+`type` is `action`, `reaction`, `condition` or `loop` and `tags` is a list of
 search labels such as `music`. A trigger might therefore be described as
-`{"category":"deezer","type":"trigger","tags":["music"]}`.
+`{"category":"deezer","type":"action","tags":["music"]}`.
 
 ## Accounts and authentication
 
