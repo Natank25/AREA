@@ -24,6 +24,7 @@ the user back to `redirectUri` with a one-time `code` or an `error`
 `/auth/oidc/exchange` to get the access token, so the token never appears in a
 URL. A code expires after 60 seconds and can be used once. `redirectUri` must
 exactly match one of the server's configured client redirect URIs, such as the
+web app's page or the mobile app's `area://` link.
 
 ## Errors
 
