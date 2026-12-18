@@ -57,8 +57,8 @@ public class CatalogDefinitionRegistry {
         Map<String, ConnectorService> servicesByKey = services.orderedStream()
                 .collect(Collectors.toUnmodifiableMap(ConnectorService::key, Function.identity()));
         Set<String> serviceKeys = servicesByKey.keySet();
-        this.actions = definitions("trigger", triggers.orderedStream(), serviceKeys, UnaryOperator.identity());
-        this.reactions = definitions("action", reactions.orderedStream(), serviceKeys, UnaryOperator.identity());
+        this.actions = definitions("action", triggers.orderedStream(), serviceKeys, UnaryOperator.identity());
+        this.reactions = definitions("reaction", reactions.orderedStream(), serviceKeys, UnaryOperator.identity());
         this.conditions = definitions(
                 "condition", conditions.orderedStream(), serviceKeys, CatalogDefinitionRegistry::withResult);
         this.services = servicesByKey.values().stream()
