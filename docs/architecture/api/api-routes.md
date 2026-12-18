@@ -43,6 +43,12 @@ failures return `500` without internal details.
 | `GET` | `/catalog` | List available services, actions, reactions and their parameters. | Public |
 | `GET` | `/health` | Check whether the API is healthy without exposing secrets. | Public |
 
+Each capability in the catalog also includes `category`, `type` and `tags` for
+filtering and sorting. `category` is the service key (for example, `deezer`);
+`type` is `action`, `reaction`, `condition` or `loop` and `tags` is a list of
+search labels such as `music`. A trigger might therefore be described as
+`{"category":"deezer","type":"action","tags":["music"]}`.
+
 ## Accounts and authentication
 
 | Method | Route | Purpose | Access |
