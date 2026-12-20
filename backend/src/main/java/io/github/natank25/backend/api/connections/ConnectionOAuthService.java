@@ -9,68 +9,67 @@ import io.github.natank25.backend.connections.ServiceConnection;
 import io.github.natank25.backend.connections.ServiceConnectionRepository;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
-import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
-import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
+import org.springframework.security.oauth2.client.endpoint.OAuth2AuthorizationCodeGrantRequest;
+import org.springframework.security.oauth2.client.registration.ClientRegistration;
+import org.springframework.security.oauth2.core.OAuth2AccessToken;
+import org.springframework.security.oauth2.core.OAuth2Token;
+import org.springframework.security.oauth2.core.endpoint.OAuth2AccessTokenResponse;
+import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationExchange;
+import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationRequest;
+import org.springframework.security.oauth2.core.endpoint.OAuth2AuthorizationResponse;
+import org.springframework.security.oauth2.core.endpoint.PkceParameterNames;
 import org.springframework.stereotype.Service;
-import org.springframework.util.LinkedMultiValueMap;
-import org.springframework.util.MultiValueMap;
-import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientException;
 
 @Service
 @Profile("api")
 public class ConnectionOAuthService {
 
-    private final ConnectionOAuthProperties properties;
+    private final ConnectionOAuthClients clients;
     private final OAuthAuthorizationStateService stateService;
     private final ConnectionTokenEncryption encryption;
     private final CatalogServiceRepository catalogServices;
     private final ServiceConnectionRepository connections;
     private final UserRepository users;
-    private final RestClient restClient;
+    private final ConnectionTokenClient tokenClient;
 
-    public ConnectionOAuthService(
-            ConnectionOAuthProperties properties,
+    ConnectionOAuthService(
+            ConnectionOAuthClients clients,
             OAuthAuthorizationStateService stateService,
             ConnectionTokenEncryption encryption,
             CatalogServiceRepository catalogServices,
             ServiceConnectionRepository connections,
             UserRepository users,
-            RestClient.Builder restClientBuilder) {
-        this.properties = properties;
+            ConnectionTokenClient tokenClient) {
+        this.clients = clients;
         this.stateService = stateService;
         this.encryption = encryption;
         this.catalogServices = catalogServices;
         this.connections = connections;
         this.users = users;
-        this.restClient = restClientBuilder.build();
+        this.tokenClient = tokenClient;
     }
 
     /** Starts an authorization whose callback will send the user back to {@code clientRedirectUri}. */
     public ConnectionAuthorization start(UUID userId, String serviceKey, String clientRedirectUri) {
         requireAvailableService(serviceKey);
-        ConnectionOAuthProperties.Provider provider = requireProvider(serviceKey);
+        ConnectionOAuthClients.Client client = requireClient(serviceKey);
         OAuthAuthorizationStateService.AuthorizationRequest request =
                 stateService.create(userId, serviceKey, clientRedirectUri);
-        String scope = String.join(" ", provider.getScopes());
-        org.springframework.web.util.UriComponentsBuilder authorizationUriBuilder =
-                org.springframework.web.util.UriComponentsBuilder.fromUriString(provider.getAuthorizationUri())
-                        .queryParam("response_type", "code")
-                        .queryParam("client_id", provider.getClientId())
-                        .queryParam("redirect_uri", provider.getRedirectUri())
-                        .queryParam("scope", scope)
-                        .queryParam("state", request.state())
-                        .queryParam("code_challenge", request.codeChallenge())
-                        .queryParam("code_challenge_method", "S256");
-        provider.getAuthorizationParameters().forEach(authorizationUriBuilder::queryParam);
-        String authorizationUri = authorizationUriBuilder.build().encode().toUriString();
+        Map<String, Object> parameters = new LinkedHashMap<>(client.authorizationParameters());
+        parameters.put(PkceParameterNames.CODE_CHALLENGE, request.codeChallenge());
+        parameters.put(PkceParameterNames.CODE_CHALLENGE_METHOD, "S256");
+        String authorizationUri = authorizationRequest(client.registration())
+                .state(request.state())
+                .additionalParameters(parameters)
+                .build()
+                .getAuthorizationRequestUri();
         return new ConnectionAuthorization(authorizationUri);
     }
 
@@ -106,59 +105,53 @@ public class ConnectionOAuthService {
 
     private ServiceConnection connect(UUID userId, String serviceKey, String code, String codeVerifier) {
         requireAvailableService(serviceKey);
-        ConnectionOAuthProperties.Provider provider = requireProvider(serviceKey);
+        ClientRegistration registration = requireClient(serviceKey).registration();
         User user = users.findById(userId)
                 .orElseThrow(() -> new AuthException(HttpStatus.UNAUTHORIZED, "Account no longer exists"));
         if (user.getDisabledAt() != null) {
             throw new AuthException(HttpStatus.FORBIDDEN, "This account is disabled");
         }
 
-        Map<String, Object> tokenResponse = exchangeCode(provider, code, codeVerifier);
-        String accessToken = requiredString(tokenResponse, "access_token");
-        String tokenType = requiredString(tokenResponse, "token_type");
-        if (!"bearer".equalsIgnoreCase(tokenType)) {
-            throw new AuthException(HttpStatus.BAD_GATEWAY, "Provider returned an unsupported token type");
-        }
+        OAuth2AccessTokenResponse tokenResponse = tokenClient.exchange(grantRequest(registration, code, codeVerifier));
+        OAuth2AccessToken accessToken = tokenResponse.getAccessToken();
 
         ServiceConnection connection = connections
                 .findByUserIdAndServiceKey(user.getId(), serviceKey)
                 .orElseGet(() -> new ServiceConnection(user.getId(), serviceKey));
-        connection.setAccessToken(encryption.encrypt(accessToken.getBytes(StandardCharsets.UTF_8)));
-        String refreshToken = optionalString(tokenResponse, "refresh_token");
-        if (refreshToken != null) {
-            connection.setRefreshToken(encryption.encrypt(refreshToken.getBytes(StandardCharsets.UTF_8)));
+        connection.setAccessToken(encrypt(accessToken));
+        if (tokenResponse.getRefreshToken() != null) {
+            connection.setRefreshToken(encrypt(tokenResponse.getRefreshToken()));
         }
-        connection.setScopes(scopes(tokenResponse, provider.getScopes()));
-        connection.setExpiresAt(expiresAt(tokenResponse));
+        // A provider that grants exactly the requested scopes may leave them out of its response.
+        connection.setScopes(
+                List.copyOf(accessToken.getScopes().isEmpty() ? registration.getScopes() : accessToken.getScopes()));
+        connection.setExpiresAt(ConnectionTokenClient.expires(tokenResponse) ? accessToken.getExpiresAt() : null);
         connection.setStatus(ConnectionStatus.ACTIVE);
         return connections.save(connection);
     }
 
-    private Map<String, Object> exchangeCode(
-            ConnectionOAuthProperties.Provider provider, String code, String codeVerifier) {
-        MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
-        form.add("grant_type", "authorization_code");
-        form.add("code", code);
-        form.add("redirect_uri", provider.getRedirectUri());
-        form.add("client_id", provider.getClientId());
-        form.add("client_secret", provider.getClientSecret());
-        form.add("code_verifier", codeVerifier);
-        try {
-            Map<String, Object> response = restClient
-                    .post()
-                    .uri(provider.getTokenUri())
-                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
-                    .accept(MediaType.APPLICATION_JSON)
-                    .body(form)
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<>() {});
-            if (response == null) {
-                throw new AuthException(HttpStatus.BAD_GATEWAY, "Provider returned an invalid token response");
-            }
-            return response;
-        } catch (RestClientException exception) {
-            throw new AuthException(HttpStatus.BAD_GATEWAY, "Service token exchange failed");
-        }
+    private static OAuth2AuthorizationCodeGrantRequest grantRequest(
+            ClientRegistration registration, String code, String codeVerifier) {
+        OAuth2AuthorizationRequest request = authorizationRequest(registration)
+                .attributes(Map.of(PkceParameterNames.CODE_VERIFIER, codeVerifier))
+                .build();
+        OAuth2AuthorizationResponse response = OAuth2AuthorizationResponse.success(code)
+                .redirectUri(registration.getRedirectUri())
+                .build();
+        return new OAuth2AuthorizationCodeGrantRequest(
+                registration, new OAuth2AuthorizationExchange(request, response));
+    }
+
+    private static OAuth2AuthorizationRequest.Builder authorizationRequest(ClientRegistration registration) {
+        return OAuth2AuthorizationRequest.authorizationCode()
+                .authorizationUri(registration.getProviderDetails().getAuthorizationUri())
+                .clientId(registration.getClientId())
+                .redirectUri(registration.getRedirectUri())
+                .scopes(registration.getScopes());
+    }
+
+    private byte[] encrypt(OAuth2Token token) {
+        return encryption.encrypt(token.getTokenValue().getBytes(StandardCharsets.UTF_8));
     }
 
     private void requireAvailableService(String serviceKey) {
@@ -168,56 +161,10 @@ public class ConnectionOAuthService {
                 .orElseThrow(() -> new AuthException(HttpStatus.NOT_FOUND, "OAuth service is not available"));
     }
 
-    private ConnectionOAuthProperties.Provider requireProvider(String serviceKey) {
-        ConnectionOAuthProperties.Provider provider = properties.getOauth().get(serviceKey);
-        if (provider == null || !provider.isConfigured()) {
-            throw new AuthException(HttpStatus.NOT_FOUND, "OAuth authorization is not configured for this service");
-        }
-        return provider;
-    }
-
-    private static String requiredString(Map<String, Object> response, String key) {
-        String value = optionalString(response, key);
-        if (value == null) {
-            throw new AuthException(HttpStatus.BAD_GATEWAY, "Provider returned an invalid token response");
-        }
-        return value;
-    }
-
-    private static String optionalString(Map<String, Object> response, String key) {
-        Object value = response.get(key);
-        return value instanceof String text && !text.isBlank() ? text : null;
-    }
-
-    private static List<String> scopes(Map<String, Object> response, List<String> configuredScopes) {
-        String returnedScopes = optionalString(response, "scope");
-        if (returnedScopes == null) {
-            return List.copyOf(configuredScopes);
-        }
-        List<String> scopes = new ArrayList<>();
-        for (String scope : returnedScopes.split("\\s+")) {
-            if (!scope.isBlank()) {
-                scopes.add(scope);
-            }
-        }
-        return List.copyOf(scopes);
-    }
-
-    private static Instant expiresAt(Map<String, Object> response) {
-        Object expiresIn = response.get("expires_in");
-        if (expiresIn == null) {
-            return null;
-        }
-        try {
-            long seconds =
-                    expiresIn instanceof Number number ? number.longValue() : Long.parseLong(expiresIn.toString());
-            if (seconds <= 0) {
-                throw new NumberFormatException();
-            }
-            return Instant.now().plusSeconds(seconds);
-        } catch (NumberFormatException exception) {
-            throw new AuthException(HttpStatus.BAD_GATEWAY, "Provider returned an invalid token expiration");
-        }
+    private ConnectionOAuthClients.Client requireClient(String serviceKey) {
+        return clients.find(serviceKey)
+                .orElseThrow(() -> new AuthException(
+                        HttpStatus.NOT_FOUND, "OAuth authorization is not configured for this service"));
     }
 
     public record ConnectionAuthorization(String location) {}
