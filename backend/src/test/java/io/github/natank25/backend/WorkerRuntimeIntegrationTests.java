@@ -2,6 +2,8 @@ package io.github.natank25.backend;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.natank25.backend.connections.ConnectionOAuthClients;
+import io.github.natank25.backend.connections.ConnectionTokens;
 import io.github.natank25.backend.worker.ExecutionWorker;
 import io.github.natank25.backend.worker.TriggerWorker;
 import java.net.URI;
@@ -22,7 +24,16 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT, properties = "management.server.port=0")
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = {
+            "management.server.port=0",
+            "area.public-url=https://api.example.test",
+            // Test-only key: 32 zero bytes, Base64-encoded.
+            "area.connections.encryption-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+            "area.connections.oauth.google.client-id=client-id",
+            "area.connections.oauth.google.client-secret=client-secret"
+        })
 @ActiveProfiles("worker")
 @Import(TestcontainersConfiguration.class)
 @DirtiesContext // closes the worker, so it does not take the jobs of later tests
@@ -59,6 +70,13 @@ class WorkerRuntimeIntegrationTests {
                 .noneMatch(path -> path.startsWith("/api/openapi.json")
                         || path.startsWith("/api/docs")
                         || path.startsWith("/api/swagger-ui"));
+    }
+
+    @Test
+    void givesRunnersTheTokensOfConfiguredServices() {
+        assertThat(applicationContext.getBeansOfType(ConnectionTokens.class)).hasSize(1);
+        assertThat(applicationContext.getBean(ConnectionOAuthClients.class).find("google"))
+                .isPresent();
     }
 
     @Test

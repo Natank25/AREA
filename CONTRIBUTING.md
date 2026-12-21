@@ -78,7 +78,9 @@ All paths below start at `backend/src/main/java/io/github/natank25/backend/`.
 3. Add a database migration in `backend/src/main/resources/db/migration/`.
    It inserts the key in `catalog.services`, and tells if the service uses OAuth.
    Do not change a migration that is already merged.
-4. If the service uses OAuth 2.0, add the settings of its provider (see `api/connections/ConnectionOAuthProperties`).
+4. If the service uses OAuth 2.0, return an `OAuthDefinition` from `oauth()`: the two addresses of the provider, the scopes and the extra parameters.
+   Put only the client ID and the client secret in the configuration (see `backend/README.md`).
+   Example: `connectors/google/GoogleService.java`.
 5. Add at least one Action and one Reaction.
 
 Example: `connectors/timer/TimerService.java`.
