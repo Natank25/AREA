@@ -36,7 +36,8 @@ public class ContainsCondition implements ConditionRunner {
                         ParameterDefinition.required("contains", "Searched text", "string", "Text to look for."),
                         ParameterDefinition.optional(
                                 "ignoreCase", "Ignore case", "boolean", "Whether case is ignored; defaults to true.")),
-                List.of());
+                List.of(),
+                List.of("text", "comparison"));
     }
 
     @Override

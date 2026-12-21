@@ -1,4 +1,4 @@
-package io.github.natank25.backend.api.connections;
+package io.github.natank25.backend.connections;
 
 import java.security.GeneralSecurityException;
 import java.security.SecureRandom;
@@ -6,11 +6,9 @@ import java.util.Arrays;
 import javax.crypto.Cipher;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.crypto.spec.SecretKeySpec;
-import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 @Component
-@Profile("api")
 public class ConnectionTokenEncryption {
 
     private static final int NONCE_LENGTH = 12;

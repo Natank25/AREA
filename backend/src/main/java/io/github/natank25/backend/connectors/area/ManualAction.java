@@ -28,6 +28,7 @@ public class ManualAction implements TriggerCapability {
                 "Starts the workflow when a user runs it from AREA. The input sent with the run is the output.",
                 List.of(),
                 List.of(),
-                true);
+                true,
+                List.of("manual", "workflow"));
     }
 }

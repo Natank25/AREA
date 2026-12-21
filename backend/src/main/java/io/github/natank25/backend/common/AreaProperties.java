@@ -8,7 +8,21 @@ import org.springframework.stereotype.Component;
 @ConfigurationProperties(prefix = "area")
 public class AreaProperties {
 
+    /**
+     * Address where browsers reach the API, such as {@code https://api.example.com}. The OAuth callbacks of service
+     * connections are built from it. It must use HTTPS, except {@code http://127.0.0.1} for local development.
+     */
+    private String publicUrl;
+
     private Worker worker = new Worker();
+
+    public String getPublicUrl() {
+        return publicUrl;
+    }
+
+    public void setPublicUrl(String publicUrl) {
+        this.publicUrl = publicUrl;
+    }
 
     public Worker getWorker() {
         return worker;

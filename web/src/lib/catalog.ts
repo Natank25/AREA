@@ -24,6 +24,9 @@ export type Capability = {
 	description: string
 	parameters: Parameter[]
 	outputs: Output[]
+	category: string
+	type: 'trigger' | 'action' | 'condition' | 'loop'
+	tags: string[]
 }
 
 export type Service = {

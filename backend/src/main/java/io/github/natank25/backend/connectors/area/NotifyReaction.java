@@ -55,7 +55,8 @@ public class NotifyReaction implements ReactionRunner {
                                 "Notification text; text longer than " + Notification.BODY_MAX_LENGTH
                                         + " characters is cut.")),
                 List.of(new OutputDefinition(
-                        "notificationId", "Notification", "string", "Identifier of the notification sent.")));
+                        "notificationId", "Notification", "string", "Identifier of the notification sent.")),
+                List.of("notification", "message"));
     }
 
     /** A step run again finds the notification it already created (see {@link NotificationService#create}). */
