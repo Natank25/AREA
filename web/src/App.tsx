@@ -15,7 +15,6 @@ import Notifications from '@/pages/Notifications'
 import Runs from '@/pages/Runs'
 import SignIn from '@/pages/SignIn'
 import SignUp from '@/pages/SignUp'
-import WorkflowDemo from '@/pages/WorkflowDemo'
 
 export default function App() {
 	return (
@@ -29,7 +28,6 @@ export default function App() {
 				<Route path="/workflows/builder" element={<Builder />} />
 				<Route path="/workflows/:workflowId" element={<Runs />} />
 				<Route path="/notifications" element={<Notifications />} />
-				<Route path="/workflows/demo" element={<WorkflowDemo />} />
 			</Route>
 			<Route path="*" element={<Navigate to="/" replace />} />
 		</Routes>
