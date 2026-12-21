@@ -17,8 +17,10 @@ from app.errors import ServiceError
 class Provider(ABC):
 	"""Gives the values of the declared keys for one use case. The request is already checked."""
 
+	# The name that AI_PROVIDER and the answers use.
 	name: str
 
+	# Gives one value for each key in "keys".
 	@abstractmethod
 	def generate(self, use_case: str, text: str, keys: list[str]) -> dict[str, str]:
 		pass
@@ -33,6 +35,7 @@ class Provider(ABC):
 
 # The words that make a message urgent for the deterministic provider.
 URGENT_WORDS = {"urgent", "outage", "down"}
+# The number of words that the deterministic summary keeps.
 SUMMARY_WORDS = 20
 
 
@@ -42,12 +45,14 @@ class DeterministicProvider(Provider):
 	name = "deterministic"
 
 	def generate(self, use_case: str, text: str, keys: list[str]) -> dict[str, str]:
+		# Each use case fills its key. The other key stays empty. Then keep only the declared keys.
 		values = {
 			"category": self._category(text) if use_case == "classify" else None,
 			"summary": " ".join(text.split()[:SUMMARY_WORDS]) if use_case == "summarize" else None,
 		}
 		return {key: values[key] for key in keys}
 
+	# Gives "urgent" when the text contains an urgent word, else "normal".
 	@staticmethod
 	def _category(text: str) -> str:
 		# Whole words only: "download" does not contain the word "down".
@@ -55,6 +60,7 @@ class DeterministicProvider(Provider):
 		return "urgent" if words & URGENT_WORDS else "normal"
 
 
+# The providers that the service knows, by name. The Ollama provider comes in a later step.
 PROVIDERS: dict[str, type[Provider]] = {
 	DeterministicProvider.name: DeterministicProvider,
 }

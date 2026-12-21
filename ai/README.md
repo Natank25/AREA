@@ -54,3 +54,14 @@ With `"dryRun": true`, `outputs` is empty and `request` shows what the service w
 | `ollama` | real model | not built yet |
 
 The same request always gives the same answer with the deterministic provider. Nothing leaves the machine.
+
+## Tests
+
+Run these commands in `ai/`:
+
+```sh
+pip install -e '.[dev]'
+pytest
+```
+
+The tests in `tests/test_contract.py` fail when the code and `openapi.yaml` do not agree.

@@ -17,7 +17,10 @@ MAX_INPUT = 10_000
 
 
 def check(use_case: str, text: str, keys: list[str]) -> None:
-	"""Refuses a request that the contract does not accept. The checks run in the order of the contract."""
+	"""Refuses a request that the contract does not accept. The checks run in the order of the contract.
+
+	The first check that fails gives the error. A dry run uses the same checks.
+	"""
 	if use_case not in USE_CASES:
 		raise ServiceError(422, "unknown_use_case", f"The use case {use_case} does not exist.")
 	if not text.strip():
