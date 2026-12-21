@@ -24,6 +24,8 @@ concurrency:
 
 jobs:
   backend:
+    # The mirror on the Epitech organization does not run the CI.
+    if: github.repository == 'Natank25/AREA'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
