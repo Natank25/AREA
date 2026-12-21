@@ -24,8 +24,5 @@ public final class ApiRoutes {
     public static final String OIDC_CALLBACK_REDIRECT_URI_TEMPLATE =
             "{baseUrl}" + OIDC_CALLBACK.replace("{provider}", "{registrationId}");
 
-    /** OAuth callback of a connected service. Provider consoles must register this exact path. */
-    public static final String CONNECTION_CALLBACK = V1 + "/connections/{service}/callback";
-
     private ApiRoutes() {}
 }

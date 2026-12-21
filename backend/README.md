@@ -33,6 +33,8 @@ The same settings can be given directly as the environment variables `AREA_PUBLI
 
 With Docker Compose, set `AREA_PUBLIC_URL`, `AREA_CONNECTIONS_ENCRYPTION_KEY`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the root `.env`. Locally, `AREA_PUBLIC_URL=http://127.0.0.1:8082` is the address of the proxy, so register `http://127.0.0.1:8082/api/v1/connections/google/callback` with Google. This only works in a browser on the machine that runs Compose, and some providers refuse a callback without HTTPS.
 
+The API and the worker need the same connection settings, because the worker reads and refreshes the tokens that the API stored; as soon as a service has credentials, neither starts without `area.public-url` and a valid encryption key. A runner gets the workflow owner's token by injecting `ConnectionTokens` (package `connections`) and calling `accessToken(context.ownerId(), "<service>")` at each step. A token with less than 60 seconds left is refreshed first, under a row lock so that concurrent workers refresh it once. When no valid token can be given, it throws `ConnectionUnavailableException`, a `StepException` that is retryable only if the provider is unreachable, overloaded (`429`) or failing (`5xx`). When the provider answers `invalid_grant`, the connection becomes `expired` and the user must connect the service again. Never put a token in an output, a log or an error message.
+
 Start the worker explicitly:
 
 ```bash

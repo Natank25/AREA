@@ -55,6 +55,11 @@ services:
       SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}"
       SPRING_DATASOURCE_USERNAME: area_app
       SPRING_DATASOURCE_PASSWORD: ${AREA_APP_DB_PASSWORD:?Set AREA_APP_DB_PASSWORD in .env}
+      # Same values as server-api: the worker reads and refreshes the tokens that the API stored.
+      AREA_PUBLIC_URL: ${AREA_PUBLIC_URL:-}
+      AREA_CONNECTIONS_ENCRYPTION_KEY: ${AREA_CONNECTIONS_ENCRYPTION_KEY:-}
+      AREA_CONNECTIONS_OAUTH_GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
+      AREA_CONNECTIONS_OAUTH_GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-}
     depends_on:
       server-api:
         condition: service_healthy

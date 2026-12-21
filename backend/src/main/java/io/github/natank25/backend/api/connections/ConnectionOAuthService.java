@@ -4,9 +4,13 @@ import io.github.natank25.backend.auth.AuthException;
 import io.github.natank25.backend.auth.User;
 import io.github.natank25.backend.auth.UserRepository;
 import io.github.natank25.backend.catalog.CatalogServiceRepository;
+import io.github.natank25.backend.connections.ConnectionOAuthClients;
 import io.github.natank25.backend.connections.ConnectionStatus;
+import io.github.natank25.backend.connections.ConnectionTokenClient;
+import io.github.natank25.backend.connections.ConnectionTokenEncryption;
 import io.github.natank25.backend.connections.ServiceConnection;
 import io.github.natank25.backend.connections.ServiceConnectionRepository;
+import io.github.natank25.backend.connections.TokenRequestException;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -112,7 +116,7 @@ public class ConnectionOAuthService {
             throw new AuthException(HttpStatus.FORBIDDEN, "This account is disabled");
         }
 
-        OAuth2AccessTokenResponse tokenResponse = tokenClient.exchange(grantRequest(registration, code, codeVerifier));
+        OAuth2AccessTokenResponse tokenResponse = exchangeCode(grantRequest(registration, code, codeVerifier));
         OAuth2AccessToken accessToken = tokenResponse.getAccessToken();
 
         ServiceConnection connection = connections
@@ -125,9 +129,17 @@ public class ConnectionOAuthService {
         // A provider that grants exactly the requested scopes may leave them out of its response.
         connection.setScopes(
                 List.copyOf(accessToken.getScopes().isEmpty() ? registration.getScopes() : accessToken.getScopes()));
-        connection.setExpiresAt(ConnectionTokenClient.expires(tokenResponse) ? accessToken.getExpiresAt() : null);
+        connection.setExpiresAt(ConnectionTokenClient.expiresAt(tokenResponse));
         connection.setStatus(ConnectionStatus.ACTIVE);
         return connections.save(connection);
+    }
+
+    private OAuth2AccessTokenResponse exchangeCode(OAuth2AuthorizationCodeGrantRequest request) {
+        try {
+            return tokenClient.exchange(request);
+        } catch (TokenRequestException exception) {
+            throw new AuthException(HttpStatus.BAD_GATEWAY, "Service token exchange failed: " + exception.getMessage());
+        }
     }
 
     private static OAuth2AuthorizationCodeGrantRequest grantRequest(

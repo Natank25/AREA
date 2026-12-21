@@ -1,4 +1,4 @@
-package io.github.natank25.backend.api.connections;
+package io.github.natank25.backend.connections;
 
 import java.util.Base64;
 import java.util.LinkedHashMap;

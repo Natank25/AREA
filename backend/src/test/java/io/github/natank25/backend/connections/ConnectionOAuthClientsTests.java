@@ -1,4 +1,4 @@
-package io.github.natank25.backend.api.connections;
+package io.github.natank25.backend.connections;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -19,7 +19,6 @@ class ConnectionOAuthClientsTests {
     private static final String KEY = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=";
 
     private final ApplicationContextRunner context = new ApplicationContextRunner()
-            .withInitializer(application -> application.getEnvironment().setActiveProfiles("api"))
             .withUserConfiguration(
                     Properties.class,
                     AreaProperties.class,

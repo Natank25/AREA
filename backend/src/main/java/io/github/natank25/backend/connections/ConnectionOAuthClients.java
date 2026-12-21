@@ -1,6 +1,5 @@
-package io.github.natank25.backend.api.connections;
+package io.github.natank25.backend.connections;
 
-import io.github.natank25.backend.api.config.ApiRoutes;
 import io.github.natank25.backend.common.AreaProperties;
 import io.github.natank25.backend.connectors.ConnectorService;
 import io.github.natank25.backend.connectors.OAuthDefinition;
@@ -9,7 +8,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import org.springframework.context.annotation.Profile;
 import org.springframework.security.oauth2.client.registration.ClientRegistration;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
@@ -24,8 +22,10 @@ import org.springframework.stereotype.Component;
  * for signing in to AREA.
  */
 @Component
-@Profile("api")
 public class ConnectionOAuthClients {
+
+    /** Route of the API that receives a provider's callback. Provider consoles must register this exact path. */
+    private static final String CALLBACK_PATH = "/api/v1/connections/{service}/callback";
 
     private static final String PREFIX = "area.connections.oauth.";
 
@@ -53,8 +53,7 @@ public class ConnectionOAuthClients {
                         PREFIX + serviceKey + (hasId ? ".client-secret" : ".client-id") + " is missing");
             }
             if (hasId) {
-                String redirectUri =
-                        publicUrl(areaProperties) + ApiRoutes.CONNECTION_CALLBACK.replace("{service}", serviceKey);
+                String redirectUri = publicUrl(areaProperties) + CALLBACK_PATH.replace("{service}", serviceKey);
                 configured.put(
                         serviceKey,
                         new Client(
