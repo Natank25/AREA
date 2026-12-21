@@ -60,6 +60,7 @@ export default function Builder() {
 	const capabilityOf = (step: Step) => typesOf(step).find((item) => item.key === step.typeKey)
 	const nameOf = (step: Step) => capabilityOf(step)?.name ?? t('chooseBlock')
 
+	// Each change hides the result of the last save.
 	function change(next: (current: Draft) => Draft) {
 		setDraft(next)
 		setSaved(false)
@@ -165,7 +166,6 @@ export default function Builder() {
 			await api('/workflows', { method: 'POST', body: { name: draft.name, nodes: toNodes(draft) } })
 			setSaved(true)
 		} catch (failure) {
-			// Show the message of the server.
 			setSaveError((failure as Error).message)
 		} finally {
 			setPending(false)
@@ -181,6 +181,7 @@ export default function Builder() {
 		return above.flatMap((previous) => (capabilityOf(previous)?.outputs ?? []).map((output) => `{{ ${previous.key}.${output.key} }}`))
 	}
 
+	// Replaces the block that has the same key, in any place of the Workflow.
 	function update(next: Step) {
 		const replace = (item: Step) => item.key === next.key ? next : item
 		change((current) => ({
@@ -209,7 +210,6 @@ export default function Builder() {
 			: [[t('reactions'), list(draft.reactions)]]),
 	]
 
-	// The settings of the selected block.
 	const step = steps.find((item) => item.key === selected)
 	const settings = step?.typeKey ? (
 		<StepFields key={step.key} title={t(kindOf(step))} step={step} capabilities={typesOf(step)} references={referencesFor(step)} onChange={update} />

@@ -205,6 +205,7 @@ export function saveLanguage(language: Language) {
 	localStorage.setItem(STORAGE_KEY, language)
 }
 
+// For code outside of a component, for example api.ts. A component uses useI18n.
 export function translate(key: TextKey): string {
 	return (getLanguage() === 'fr' ? fr : en)[key]
 }

@@ -37,6 +37,7 @@ type Problem = {
 	errors?: { field: string, message: string }[]
 }
 
+// The message that the user sees. The field errors come first, then the detail, then the status.
 function problemMessage(status: number, problem: Problem | null): string {
 	if (problem?.errors?.length) {
 		return problem.errors.map((error) => `${error.field}: ${error.message}`).join(', ')
@@ -44,6 +45,7 @@ function problemMessage(status: number, problem: Problem | null): string {
 	return problem?.detail ?? problem?.title ?? `${translate('requestFailed')} (${status})`
 }
 
+// Sends one request to the server, with the saved token. A refused request throws an ApiError.
 export async function api<T>(path: string, options: { method?: string, body?: unknown } = {}): Promise<T> {
 	const headers = new Headers({ Accept: 'application/json' })
 	const token = tokenStore.get()

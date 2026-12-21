@@ -30,7 +30,6 @@ export function StepFields({ title, step, capabilities, references, onChange, on
 	const { t } = useI18n()
 	const capability = capabilities.find((item) => item.key === step.typeKey)
 
-	// Copy the node and its settings, then replace one setting.
 	function set(key: string, value: string | boolean) {
 		onChange({ ...step, config: { ...step.config, [key]: value } })
 	}

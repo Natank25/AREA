@@ -47,8 +47,8 @@ export default function NewWorkflow() {
 	const conditions = catalog?.conditions ?? []
 	const actionReferences = referencesOf([draft.action], actions)
 
+	// Each change hides the "saved" message.
 	function change(part: Partial<Draft>) {
-		// Copy the current form, then replace only the fields that "part" gives.
 		setDraft((current) => ({ ...current, ...part }))
 		setSaved(false)
 	}
@@ -61,7 +61,6 @@ export default function NewWorkflow() {
 			await api('/workflows', { method: 'POST', body: { name: draft.name, nodes: toNodes(draft) } })
 			setSaved(true)
 		} catch (failure) {
-			// Show the message of the server.
 			setError((failure as Error).message)
 		} finally {
 			setPending(false)
@@ -70,7 +69,6 @@ export default function NewWorkflow() {
 
 	// One branch of Reactions.
 	// A Reaction can read the Action and the Reactions before it in the same branch: the two lists are joined.
-	// "Add a Reaction" copies the list and puts a new Reaction at the end.
 	function branch(title: string, name: 'reactions' | 'otherwise') {
 		const steps = draft[name]
 

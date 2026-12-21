@@ -41,8 +41,6 @@ function node(kind: NodeRequest['kind'], step: Step): NodeRequest {
 
 // The Reactions of one branch run one after the other.
 function chain(steps: Step[]): NodeRequest[] {
-	// "..." copies the fields of an object, or the items of a list.
-	// Here: copy each Reaction node, then add the key of the next Reaction.
 	return steps.map((step, index) => ({ ...node('reaction', step), nextNodeKey: steps[index + 1]?.key }))
 }
 
