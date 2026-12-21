@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "area-ai"
 version = "0.1.0"
@@ -10,6 +14,10 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.6", "jsonschema>=4.23", "PyYAML>=6"]
+
+[tool.setuptools]
+# Only the service goes in the package. The tests stay outside.
+packages = ["app"]
 
 [tool.ruff]
 line-length = 120

@@ -55,6 +55,17 @@ With `"dryRun": true`, `outputs` is empty and `request` shows what the service w
 
 The same request always gives the same answer with the deterministic provider. Nothing leaves the machine.
 
+## Run with Docker Compose
+
+Run this command in the root folder of the repository:
+
+```sh
+docker compose up -d --build ai
+```
+
+The service listens on port 8000 in the Docker network. Other containers call `http://ai:8000`.
+The port is not open on the host. The variable `AI_PROVIDER` in `.env` selects the provider: `deterministic` by default.
+
 ## Tests
 
 Run these commands in `ai/`:
