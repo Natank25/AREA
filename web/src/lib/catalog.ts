@@ -25,7 +25,7 @@ export type Capability = {
 	parameters: Parameter[]
 	outputs: Output[]
 	category: string
-	type: 'trigger' | 'action' | 'condition' | 'loop'
+	type: 'action' | 'reaction' | 'condition' | 'loop'
 	tags: string[]
 }
 
@@ -63,6 +63,7 @@ function frenchCatalog({ services, conditions }: Catalog): Catalog {
 	}
 }
 
+// Reads the catalogue one time. In French, the texts are translated.
 export function useCatalog() {
 	const { language } = useI18n()
 	const [catalog, setCatalog] = useState<Catalog>()

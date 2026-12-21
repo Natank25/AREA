@@ -21,6 +21,7 @@ export default function Home() {
 	// The answer to the last button, for one Workflow.
 	const [message, setMessage] = useState<{ id: string, text: string }>()
 
+	// Enables, disables or runs one Workflow, then reads the list again.
 	async function send(workflow: Workflow, command: 'enable' | 'disable' | 'run') {
 		setMessage(undefined)
 		try {

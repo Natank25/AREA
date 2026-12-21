@@ -30,7 +30,6 @@ export function StepFields({ title, step, capabilities, references, onChange, on
 	const { t } = useI18n()
 	const capability = capabilities.find((item) => item.key === step.typeKey)
 
-	// Copy the node and its settings, then replace one setting.
 	function set(key: string, value: string | boolean) {
 		onChange({ ...step, config: { ...step.config, [key]: value } })
 	}
@@ -65,12 +64,19 @@ export function StepFields({ title, step, capabilities, references, onChange, on
 							<Input id={id} required={parameter.required} value={String(step.config[parameter.key] ?? '')} onChange={(event) => set(parameter.key, event.target.value)} />
 						)}
 						<p className="text-sm text-muted-foreground">{parameter.description}</p>
+						{parameter.type !== 'boolean' && references.length > 0 && (
+							<div className="mt-1 flex flex-wrap items-center gap-1">
+								<span className="text-sm">{t('insert')}:</span>
+								{references.map((reference) => (
+									<Button key={reference} type="button" variant="secondary" size="xs" aria-label={`${t('insert')} ${reference}: ${parameter.name}`} onClick={() => set(parameter.key, `${step.config[parameter.key] ?? ''}${reference}`)}>
+										{reference}
+									</Button>
+								))}
+							</div>
+						)}
 					</div>
 				)
 			})}
-			{capability && capability.parameters.length > 0 && references.length > 0 && (
-				<p className="mt-2 text-sm">{t('youCanUse')}: {references.join(', ')}</p>
-			)}
 			{onRemove && <Button type="button" variant="outline" className="mt-3" onClick={onRemove}>{t('remove')}</Button>}
 		</fieldset>
 	)
