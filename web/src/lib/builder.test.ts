@@ -43,7 +43,7 @@ describe('removeBlock', () => {
 })
 
 describe('isComplete', () => {
-	const notify = { key: 'area.notify', name: '', description: '', outputs: [], parameters: [{ key: 'title', name: '', type: 'string', required: true, description: '' }] }
+	const notify = { key: 'area.notify', name: '', description: '', category: 'area', type: 'reaction' as const, tags: [], outputs: [], parameters: [{ key: 'title', name: '', type: 'string', required: true, description: '' }] }
 
 	it('needs each required setting', () => {
 		expect(isComplete({ key: 'r', typeKey: 'area.notify', config: {} }, notify)).toBe(false)

@@ -25,7 +25,7 @@ export type Capability = {
 	parameters: Parameter[]
 	outputs: Output[]
 	category: string
-	type: 'trigger' | 'action' | 'condition' | 'loop'
+	type: 'action' | 'reaction' | 'condition' | 'loop'
 	tags: string[]
 }
 
