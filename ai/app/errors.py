@@ -1,6 +1,6 @@
 ##
 ## EPITECH PROJECT, 2026
-## SensAI
+## Area
 ## File description:
 ## errors
 ##

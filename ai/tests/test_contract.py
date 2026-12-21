@@ -35,9 +35,8 @@ def response_schema(path: str, method: str, status: int) -> dict:
 # Test: compare the routes of the code with the routes of the contract.
 # Expected: the same routes. A route that only one side has makes the test fail.
 def test_the_routes_are_the_routes_of_the_contract():
-	code = {
-		(route.path, method.lower()) for route in app.routes if isinstance(route, APIRoute) for method in route.methods
-	}
+	routes = [route for route in app.routes if isinstance(route, APIRoute) and route.include_in_schema]
+	code = {(route.path, method.lower()) for route in routes for method in route.methods}
 	contract = {(path, method) for path, methods in CONTRACT["paths"].items() for method in methods}
 	assert code == contract
 
@@ -99,3 +98,22 @@ def test_health_has_the_shape_of_the_contract(client):
 
 	assert response.status_code == 200
 	assert schema_errors(response_schema("/v1/health", "get", 200), response.json()) == []
+
+
+# Test: ask the service for its contract.
+# Expected: the same text as ai/openapi.yaml.
+def test_the_service_gives_its_contract(client):
+	response = client.get("/v1/openapi.yaml")
+
+	assert response.status_code == 200
+	assert response.headers["content-type"].startswith("application/yaml")
+	assert yaml.safe_load(response.text) == CONTRACT
+
+
+# Test: open the Swagger page.
+# Expected: the page reads the contract of the service.
+def test_the_docs_page_reads_the_contract(client):
+	response = client.get("/docs")
+
+	assert response.status_code == 200
+	assert "/v1/openapi.yaml" in response.text

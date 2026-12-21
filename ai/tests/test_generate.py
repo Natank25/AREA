@@ -5,6 +5,8 @@
 ## test_generate
 ##
 
+import logging
+
 import pytest
 
 import app.main
@@ -99,3 +101,16 @@ def test_a_provider_error_gives_the_code_of_the_contract(client, monkeypatch, er
 
 	assert (response.status_code, response.json()["code"]) == (status, code)
 	assert schema_errors(response_schema("/v1/generate", "post", status), response.json()) == []
+
+
+# Test: give the log filter a health call and another call.
+# Expected: only the health call is removed from the logs.
+def test_the_health_calls_do_not_go_in_the_logs():
+	def record(path: str) -> logging.LogRecord:
+		arguments = ("127.0.0.1", "GET", path, "1.1", 200)
+		return logging.LogRecord("uvicorn.access", logging.INFO, "", 0, "%s - %s %s", arguments, None)
+
+	log_filter = app.main.HealthLogFilter()
+
+	assert log_filter.filter(record("/v1/health")) is False
+	assert log_filter.filter(record("/v1/generate")) is True

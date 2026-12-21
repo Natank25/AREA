@@ -18,33 +18,16 @@ The contract is in [openapi.yaml](openapi.yaml). Read the contract first.
 
 A request lists the keys that the server declared in `outputKeys`. Each key must belong to the use case.
 
-## Example
+## Contract
 
-Request:
+The service gives its contract at `GET /v1/openapi.yaml`. The page `/docs` shows it in a browser.
+To open the page, start the service on your machine (see "Tests" for the installation):
 
-```json
-{ "useCase": "classify", "input": "The server is down, this is urgent", "outputKeys": ["category"], "dryRun": false }
+```sh
+uvicorn app.main:app --port 8000
 ```
 
-Answer:
-
-```json
-{ "outputs": { "category": "urgent" }, "provider": "deterministic", "request": null }
-```
-
-With `"dryRun": true`, `outputs` is empty and `request` shows what the service would send. The service sends nothing.
-
-## Errors
-
-| Status | Code | When |
-| --- | --- | --- |
-| 422 | `invalid_request` | the body does not have the shape of the contract, or `outputKeys` is empty or repeats a key |
-| 422 | `unknown_use_case` | the use case does not exist |
-| 422 | `undeclared_key` | a key does not belong to the use case |
-| 422 | `empty_input` | the input is empty |
-| 422 | `input_too_large` | the input has more than 10000 characters |
-| 502 | `provider_unreachable`, `model_not_found` | the provider does not answer, or the model does not exist |
-| 504 | `provider_timeout` | the provider is too slow |
+Then open `http://127.0.0.1:8000/docs`.
 
 ## Providers
 

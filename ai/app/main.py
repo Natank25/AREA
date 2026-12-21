@@ -4,20 +4,33 @@
 ## File description:
 ## main
 ##
+import logging
 import os
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.openapi.docs import get_swagger_ui_html
+from fastapi.responses import HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.errors import PROVIDER_ERRORS, LLMError, ServiceError
 from app.providers import create_provider
 from app.use_cases import check
 
-# The contract is ai/openapi.yaml. FastAPI does not serve a second description.
+# The contract is ai/openapi.yaml. The service serves this file. FastAPI does not make a second description.
+CONTRACT = Path(__file__).resolve().parent.parent / "openapi.yaml"
 app = FastAPI(title="AREA AI service", openapi_url=None, docs_url=None, redoc_url=None)
+
+
+# Docker Compose calls /v1/health every 10 seconds. These calls do not go in the logs.
+class HealthLogFilter(logging.Filter):
+	def filter(self, record: logging.LogRecord) -> bool:
+		return not (isinstance(record.args, tuple) and len(record.args) > 2 and record.args[2] == "/v1/health")
+
+
+logging.getLogger("uvicorn.access").addFilter(HealthLogFilter())
 # The service makes one provider at start. Without AI_PROVIDER, it uses the deterministic provider.
 provider = create_provider(os.environ.get("AI_PROVIDER", "deterministic"))
 
@@ -81,3 +94,15 @@ def generate(body: GenerateRequest) -> GenerateResponse:
 @app.get("/v1/health")
 def health() -> dict[str, str]:
 	return {"status": "ok", "provider": provider.name}
+
+
+# Gives the contract. The server can read it to find a change.
+@app.get("/v1/openapi.yaml")
+def contract() -> Response:
+	return Response(CONTRACT.read_text(encoding="utf-8"), media_type="application/yaml")
+
+
+# A page to read the contract in a browser. It is not part of the contract.
+@app.get("/docs", include_in_schema=False)
+def docs() -> HTMLResponse:
+	return get_swagger_ui_html(openapi_url="/v1/openapi.yaml", title="AREA AI service")
