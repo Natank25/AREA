@@ -38,6 +38,7 @@ With `"dryRun": true`, `outputs` is empty and `request` shows what the service w
 
 | Status | Code | When |
 | --- | --- | --- |
+| 422 | `invalid_request` | the body does not have the shape of the contract, or `outputKeys` is empty or repeats a key |
 | 422 | `unknown_use_case` | the use case does not exist |
 | 422 | `undeclared_key` | a key does not belong to the use case |
 | 422 | `empty_input` | the input is empty |

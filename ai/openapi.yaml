@@ -146,6 +146,7 @@ components:
         code:
           type: string
           enum:
+            - invalid_request
             - unknown_use_case
             - undeclared_key
             - empty_input
