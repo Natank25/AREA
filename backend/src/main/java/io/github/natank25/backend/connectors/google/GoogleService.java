@@ -1,6 +1,10 @@
 package io.github.natank25.backend.connectors.google;
 
 import io.github.natank25.backend.connectors.ConnectorService;
+import io.github.natank25.backend.connectors.OAuthDefinition;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 /** The {@code google} service of the catalog. */
@@ -22,5 +26,15 @@ public class GoogleService implements ConnectorService {
     @Override
     public String description() {
         return "Google account connection.";
+    }
+
+    /** {@code access_type=offline} asks Google for a refresh token. */
+    @Override
+    public Optional<OAuthDefinition> oauth() {
+        return Optional.of(new OAuthDefinition(
+                "https://accounts.google.com/o/oauth2/v2/auth",
+                "https://oauth2.googleapis.com/token",
+                List.of("https://www.googleapis.com/auth/gmail.readonly"),
+                Map.of("access_type", "offline")));
     }
 }

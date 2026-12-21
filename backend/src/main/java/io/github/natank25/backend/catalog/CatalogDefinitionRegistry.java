@@ -132,7 +132,9 @@ public class CatalogDefinitionRegistry {
             if (definition == null || !typeKey.equals(definition.key())) {
                 throw new IllegalStateException("The definition of " + kind + " type " + typeKey + " has another key");
             }
-            if (definitions.putIfAbsent(typeKey, complete.apply(definition)) != null) {
+            CapabilityDefinition catalogDefinition =
+                    withCatalogMetadata(complete.apply(definition), serviceOf(typeKey), kind);
+            if (definitions.putIfAbsent(typeKey, catalogDefinition) != null) {
                 throw new IllegalStateException("The " + kind + " type " + typeKey + " is declared twice");
             }
         });
@@ -161,7 +163,24 @@ public class CatalogDefinitionRegistry {
                 condition.description(),
                 condition.parameters(),
                 outputs,
-                condition.dynamicOutputs());
+                condition.dynamicOutputs(),
+                condition.category(),
+                condition.type(),
+                condition.tags());
+    }
+
+    private static CapabilityDefinition withCatalogMetadata(
+            CapabilityDefinition definition, String category, String type) {
+        return new CapabilityDefinition(
+                definition.key(),
+                definition.name(),
+                definition.description(),
+                definition.parameters(),
+                definition.outputs(),
+                definition.dynamicOutputs(),
+                category,
+                type,
+                definition.tags());
     }
 
     private static ServiceDefinition withDatabaseOauthSetting(ServiceDefinition definition, CatalogService service) {
