@@ -6,6 +6,7 @@
 ##
 import re
 from abc import ABC, abstractmethod
+from typing import Any
 
 from app.errors import ServiceError
 
@@ -21,6 +22,13 @@ class Provider(ABC):
 	@abstractmethod
 	def generate(self, use_case: str, text: str, keys: list[str]) -> dict[str, str]:
 		pass
+
+	def request(self, use_case: str, text: str, keys: list[str]) -> dict[str, Any]:
+		"""What the provider would receive. A dry run shows it and calls nothing.
+
+		A provider with a model adds what it sends to the model, for example the prompt.
+		"""
+		return {"useCase": use_case, "input": text, "outputKeys": keys}
 
 
 # The words that make a message urgent for the deterministic provider.

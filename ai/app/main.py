@@ -60,7 +60,11 @@ def invalid_body(_: Request, failure: RequestValidationError) -> JSONResponse:
 
 @app.post("/v1/generate", response_model=GenerateResponse)
 def generate(body: GenerateRequest) -> GenerateResponse:
+	# A dry run checks the request in the same way, but it does not call the provider.
 	check(body.use_case, body.input, body.output_keys)
+	if body.dry_run:
+		request = provider.request(body.use_case, body.input, body.output_keys)
+		return GenerateResponse(outputs={}, provider=provider.name, request=request)
 	outputs = provider.generate(body.use_case, body.input, body.output_keys)
 	return GenerateResponse(outputs=outputs, provider=provider.name, request=None)
 
