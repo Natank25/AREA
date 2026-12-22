@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import io.github.natank25.backend.auth.User;
 import io.github.natank25.backend.auth.UserRepository;
-import io.github.natank25.backend.catalog.CatalogServiceRepository;
 import io.github.natank25.backend.connections.ConnectionStatus;
 import io.github.natank25.backend.connections.OAuthAuthorizationState;
 import io.github.natank25.backend.connections.OAuthAuthorizationStateRepository;
@@ -21,9 +20,6 @@ class ConnectionEntityTests extends DatabaseTest {
 
     @Autowired
     private UserRepository users;
-
-    @Autowired
-    private CatalogServiceRepository services;
 
     @Autowired
     private ServiceConnectionRepository connections;
@@ -48,7 +44,6 @@ class ConnectionEntityTests extends DatabaseTest {
         assertThat(jdbc.queryForObject(
                         "SELECT status FROM connections.service_connections WHERE id = ?", String.class, id))
                 .isEqualTo("expired");
-        assertThat(services.findById("google").orElseThrow().isRequiresOauth()).isTrue();
     }
 
     @Test

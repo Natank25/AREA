@@ -55,10 +55,10 @@ class CatalogControllerTests {
 
     @Test
     void catalogListsAvailableServicesAndModularCapabilitiesWithoutAuthentication() throws Exception {
-        CatalogService timer = new CatalogService("timer", false);
-        CatalogService area = new CatalogService("area", false);
-        CatalogService google = new CatalogService("google", true);
-        CatalogService disabled = new CatalogService("disabled", false);
+        CatalogService timer = new CatalogService("timer");
+        CatalogService area = new CatalogService("area");
+        CatalogService google = new CatalogService("google");
+        CatalogService disabled = new CatalogService("disabled");
         disabled.setDisabledAt(Instant.now());
         when(catalogServiceRepository.findAllByDisabledAtIsNullOrderByKeyAsc())
                 .thenReturn(List.of(timer, area, google, disabled));
