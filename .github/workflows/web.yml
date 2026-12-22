@@ -23,9 +23,9 @@ concurrency:
 
 jobs:
   web:
-    # Epitech gives self-hosted runners. The mirror uses them and spends no CI credits.
-    # This repository uses a GitHub runner.
-    runs-on: ${{ github.repository == 'Natank25/AREA' && 'ubuntu-latest' || 'self-hosted' }}
+    # The mirror on the Epitech organization does not run the CI.
+    if: github.repository == 'Natank25/AREA'
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
       run:

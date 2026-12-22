@@ -1,0 +1,55 @@
+name: AI CI
+
+on:
+  push:
+    branches:
+      - main
+      - dev
+    paths:
+      - "ai/**"
+      - ".github/workflows/ai.yml"
+  pull_request:
+    paths:
+      - "ai/**"
+      - ".github/workflows/ai.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ai:
+    # The mirror on the Epitech organization does not run the CI.
+    if: github.repository == 'Natank25/AREA'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ai
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -e '.[dev]'
+
+      - name: Lint
+        run: |
+          ruff check .
+          ruff format --check .
+
+      # The contract tests fail when the code and openapi.yaml do not agree.
+      - name: Test
+        run: pytest
+
+      - name: Build Docker image
+        run: docker build -t area-ai:ci .
