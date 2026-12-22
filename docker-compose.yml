@@ -74,6 +74,22 @@ services:
     build:
       context: ./web
 
+  ai:
+    build:
+      context: ./ai
+    environment:
+      # deterministic: fixed rules, no model, nothing leaves the machine.
+      AI_PROVIDER: ${AI_PROVIDER:-deterministic}
+    # No published port: only the containers of the stack can call the service.
+    expose:
+      - "8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/v1/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
   proxy:
     image: traefik:v3
     ports:

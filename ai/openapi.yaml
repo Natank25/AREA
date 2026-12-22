@@ -1,0 +1,180 @@
+openapi: 3.1.0
+info:
+  title: AREA AI service
+  version: 0.1.0
+  description: |
+    Internal service that runs the AI blocks of a Workflow. The application server calls it over HTTP.
+    The server owns the cache, the quota and the user. This service keeps no state.
+    The provider is set by the environment variable `AI_PROVIDER`: `deterministic` or `ollama`.
+servers:
+  - url: http://ai:8000
+    description: Docker Compose network. The port is not open outside Docker Compose.
+paths:
+  /v1/generate:
+    post:
+      operationId: generate
+      summary: Run one use case on a text.
+      description: |
+        Each use case publishes fixed keys: `classify` publishes `category`, `summarize` publishes `summary`.
+        `outputKeys` lists the keys that the server declared. Each key must belong to the use case.
+        With `dryRun` set to true, the service builds the request and sends nothing.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateRequest'
+            examples:
+              classify:
+                value:
+                  useCase: classify
+                  input: The server is down, this is urgent
+                  outputKeys: [category]
+                  dryRun: false
+              dryRun:
+                value:
+                  useCase: summarize
+                  input: A long message that the user wants to read in one sentence.
+                  outputKeys: [summary]
+                  dryRun: true
+      responses:
+        '200':
+          description: The use case ran, or the dry run built the request.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GenerateResponse'
+              examples:
+                classify:
+                  value:
+                    outputs:
+                      category: urgent
+                    provider: deterministic
+                    request: null
+                dryRun:
+                  value:
+                    outputs: {}
+                    provider: deterministic
+                    request:
+                      useCase: summarize
+                      input: A long message that the user wants to read in one sentence.
+                      outputKeys: [summary]
+        '422':
+          description: The request is not valid. See `code`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              examples:
+                undeclaredKey:
+                  value:
+                    code: undeclared_key
+                    message: The use case classify does not publish the key summary.
+                inputTooLarge:
+                  value:
+                    code: input_too_large
+                    message: The input has more than 10000 characters.
+        '502':
+          description: The provider is not reachable, or the model does not exist.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '504':
+          description: The provider did not answer in time.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /v1/openapi.yaml:
+    get:
+      operationId: contract
+      summary: Give this contract.
+      description: The server can read it to find a change. The page `/docs` shows it in a browser.
+      responses:
+        '200':
+          description: This file.
+          content:
+            application/yaml:
+              schema:
+                type: string
+  /v1/health:
+    get:
+      operationId: health
+      summary: Show that the service runs. Docker Compose uses it.
+      responses:
+        '200':
+          description: The service runs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Health'
+components:
+  schemas:
+    GenerateRequest:
+      type: object
+      required: [useCase, input, outputKeys]
+      additionalProperties: false
+      properties:
+        useCase:
+          type: string
+          enum: [classify, summarize]
+        input:
+          type: string
+          minLength: 1
+          maxLength: 10000
+          description: The text to process. The limit is in characters.
+        outputKeys:
+          type: array
+          minItems: 1
+          uniqueItems: true
+          items:
+            type: string
+            pattern: '^[a-z][A-Za-z0-9_]*$'
+          description: The keys that the server declared for this block.
+        dryRun:
+          type: boolean
+          default: false
+    GenerateResponse:
+      type: object
+      required: [outputs, provider, request]
+      properties:
+        outputs:
+          type: object
+          additionalProperties:
+            type: string
+          description: One value for each declared key. Empty for a dry run.
+        provider:
+          type: string
+          enum: [deterministic, ollama]
+        request:
+          type: [object, 'null']
+          additionalProperties: true
+          description: What would be sent to the provider. Set only for a dry run.
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          enum:
+            - invalid_request
+            - unknown_use_case
+            - undeclared_key
+            - empty_input
+            - input_too_large
+            - provider_unreachable
+            - model_not_found
+            - provider_timeout
+        message:
+          type: string
+    Health:
+      type: object
+      required: [status, provider]
+      properties:
+        status:
+          type: string
+          enum: [ok]
+        provider:
+          type: string
+          enum: [deterministic, ollama]
