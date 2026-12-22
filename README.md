@@ -167,3 +167,7 @@ Each part has its own commands. The CI runs the same checks on each pull request
 | Mobile client | `mobile/` | Android Studio | `./gradlew build` |
 
 `npm run dev` sends `/api` to the API on port `8080`. Start the server first with `docker compose up -d postgres server-api server-worker`.
+
+## Epitech warning
+
+This project was built for the Epitech curriculum. **Epitech students: do not copy this code for your own project.** Copying is forbidden at Epitech and is treated as cheating. Read it to learn if you want, but write your own.
