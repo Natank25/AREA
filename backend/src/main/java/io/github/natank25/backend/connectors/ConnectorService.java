@@ -19,8 +19,7 @@ public interface ConnectorService {
     String description();
 
     /**
-     * How users connect their account, or empty when the service needs no OAuth connection. It must agree with
-     * {@code catalog.services.requires_oauth}.
+     * How users connect their account, or empty when the service needs no OAuth connection.
      */
     default Optional<OAuthDefinition> oauth() {
         return Optional.empty();

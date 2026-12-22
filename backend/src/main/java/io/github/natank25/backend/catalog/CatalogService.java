@@ -16,9 +16,6 @@ public class CatalogService {
     @Column(nullable = false, updatable = false)
     private String key;
 
-    @Column(nullable = false, updatable = false)
-    private boolean requiresOauth;
-
     private Instant disabledAt;
 
     @CreationTimestamp
@@ -27,17 +24,12 @@ public class CatalogService {
 
     protected CatalogService() {}
 
-    public CatalogService(String key, boolean requiresOauth) {
+    public CatalogService(String key) {
         this.key = key;
-        this.requiresOauth = requiresOauth;
     }
 
     public String getKey() {
         return key;
-    }
-
-    public boolean isRequiresOauth() {
-        return requiresOauth;
     }
 
     public Instant getDisabledAt() {

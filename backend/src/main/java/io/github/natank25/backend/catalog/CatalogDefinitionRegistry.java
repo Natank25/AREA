@@ -67,7 +67,7 @@ public class CatalogDefinitionRegistry {
                         service.key(),
                         service.name(),
                         service.description(),
-                        false,
+                        service.oauth().isPresent(),
                         ofService(service.key(), this.actions),
                         ofService(service.key(), this.reactions)))
                 .toList();
@@ -75,7 +75,7 @@ public class CatalogDefinitionRegistry {
 
     /**
      * The catalog for the services enabled in the database: their actions and reactions, and the
-     * conditions they provide. {@code requiresOauth} comes from the database row.
+     * conditions they provide.
      */
     public CatalogResponse response(List<CatalogService> enabledServices) {
         Map<String, CatalogService> servicesByKey = enabledServices.stream()
@@ -84,13 +84,17 @@ public class CatalogDefinitionRegistry {
 
         List<ServiceDefinition> availableServices = services.stream()
                 .filter(definition -> servicesByKey.containsKey(definition.key()))
-                .map(definition -> withDatabaseOauthSetting(definition, servicesByKey.get(definition.key())))
                 .toList();
         List<CapabilityDefinition> availableConditions = conditions.values().stream()
                 .filter(condition -> servicesByKey.containsKey(serviceOf(condition.key())))
                 .toList();
 
         return new CatalogResponse(availableServices, availableConditions, List.of());
+    }
+
+    /** Whether users connect their account to the service {@code serviceKey} with OAuth. */
+    public boolean requiresOauth(String serviceKey) {
+        return services.stream().anyMatch(service -> service.key().equals(serviceKey) && service.requiresOauth());
     }
 
     /** The action of {@code key}, whether an administrator disabled its service. */
@@ -181,15 +185,5 @@ public class CatalogDefinitionRegistry {
                 category,
                 type,
                 definition.tags());
-    }
-
-    private static ServiceDefinition withDatabaseOauthSetting(ServiceDefinition definition, CatalogService service) {
-        return new ServiceDefinition(
-                definition.key(),
-                definition.name(),
-                definition.description(),
-                service.isRequiresOauth(),
-                definition.actions(),
-                definition.reactions());
     }
 }

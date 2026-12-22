@@ -4,10 +4,7 @@ import io.github.natank25.backend.connectors.ConnectorService;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 
-/**
- * Declares the {@code test} service, so the catalog accepts the {@code test.*} runners of the tests. It
- * has no {@code catalog.services} row, so its capabilities never appear in {@code GET /catalog}.
- */
+/** Declares the {@code test} service, so the catalog accepts the {@code test.*} runners of the tests. */
 @TestConfiguration(proxyBeanMethods = false)
 public class TestConnectorService {
 

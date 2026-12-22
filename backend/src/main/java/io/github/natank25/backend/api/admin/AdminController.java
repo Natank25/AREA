@@ -6,6 +6,7 @@ import io.github.natank25.backend.api.auth.CurrentUser;
 import io.github.natank25.backend.api.config.ApiRoutes;
 import io.github.natank25.backend.auth.AuthException;
 import io.github.natank25.backend.auth.User;
+import io.github.natank25.backend.catalog.CatalogDefinitionRegistry;
 import io.github.natank25.backend.catalog.CatalogService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
@@ -39,9 +40,11 @@ public class AdminController {
     private static final int MAX_PAGE_SIZE = 100;
 
     private final AdminService adminService;
+    private final CatalogDefinitionRegistry catalog;
 
-    public AdminController(AdminService adminService) {
+    public AdminController(AdminService adminService, CatalogDefinitionRegistry catalog) {
         this.adminService = adminService;
+        this.catalog = catalog;
     }
 
     @GetMapping("/users")
@@ -93,7 +96,7 @@ public class AdminController {
         return ResponseEntity.ok()
                 .cacheControl(CacheControl.noStore())
                 .body(new ServicesResponse(adminService.services().stream()
-                        .map(ServiceResponse::from)
+                        .map(this::serviceResponse)
                         .toList()));
     }
 
@@ -110,8 +113,7 @@ public class AdminController {
             @PathVariable String serviceId, @Valid @RequestBody DisabledRequest request, @CurrentUser User user) {
         User actor = requireAdministrator(user);
         return ResponseEntity.ok()
-                .body(ServiceResponse.from(
-                        adminService.setServiceDisabled(actor.getId(), serviceId, request.disabled())));
+                .body(serviceResponse(adminService.setServiceDisabled(actor.getId(), serviceId, request.disabled())));
     }
 
     @GetMapping("/audit-events")
@@ -184,16 +186,7 @@ public class AdminController {
     public record ServicesResponse(List<ServiceResponse> services) {}
 
     @Schema(description = "Service status without credentials")
-    public record ServiceResponse(String key, boolean requiresOauth, boolean disabled, Instant createdAt) {
-
-        static ServiceResponse from(CatalogService service) {
-            return new ServiceResponse(
-                    service.getKey(),
-                    service.isRequiresOauth(),
-                    service.getDisabledAt() != null,
-                    service.getCreatedAt());
-        }
-    }
+    public record ServiceResponse(String key, boolean requiresOauth, boolean disabled, Instant createdAt) {}
 
     @Schema(description = "A page of administrative audit events")
     public record AuditEventsResponse(
@@ -219,5 +212,13 @@ public class AdminController {
                     event.getDetails(),
                     event.getCreatedAt());
         }
+    }
+
+    private ServiceResponse serviceResponse(CatalogService service) {
+        return new ServiceResponse(
+                service.getKey(),
+                catalog.requiresOauth(service.getKey()),
+                service.getDisabledAt() != null,
+                service.getCreatedAt());
     }
 }
