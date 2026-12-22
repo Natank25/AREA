@@ -32,6 +32,27 @@ The API uses the `api` Spring profile and runs Flyway migrations after PostgreSQ
 Set `API_PORT` or `MANAGEMENT_PORT` in `.env` to change the corresponding host port. The application ports inside the Compose network remain `8080` and `8081`.
 Set `PROXY_PORT` in `.env` to change the port of the web client. The default is `8082`.
 
+### Connect a Service with OAuth2
+
+A user connects a Service, such as Google, from the **Services** page of the web client.
+Do these steps one time before the first connection:
+
+1. Make a key that encrypts the tokens of the Services, and put it in `AREA_CONNECTIONS_ENCRYPTION_KEY` in `.env`:
+
+   ```sh
+   openssl rand -base64 32
+   ```
+
+2. In the Google Cloud console, make an OAuth client of the type "Web application".
+3. Add this authorized redirect URI to the OAuth client: `http://127.0.0.1:8082/api/v1/connections/google/callback`.
+4. While the consent screen is in test mode, add the Google account of each user as a test user.
+5. Put the client ID and the client secret in `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in `.env`.
+6. Start the stack again with `docker compose up -d`.
+
+`AREA_CLIENTS_REDIRECT_URIS` lists the client pages that the server can send the user back to.
+The server refuses a page that is not in the list. `.env.example` lists the web client on ports `8082` and `5173`.
+Open the web client with an address of this list: `localhost` and `127.0.0.1` are two different addresses.
+
 ### Scale workers
 
 Start three worker replicas (workers have no published host ports):
