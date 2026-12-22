@@ -19,10 +19,6 @@ export type Connection = {
 // The page where the provider sends the user back. The server must list this address in AREA_CLIENTS_REDIRECT_URIS.
 export const CALLBACK_PATH = '/oauth/done'
 
-export async function listConnections(): Promise<Connection[]> {
-	return (await api<{ connections: Connection[] }>('/connections')).connections
-}
-
 // The address of the provider page where the user accepts the connection.
 export async function authorizationUrl(service: string): Promise<string> {
 	const redirectUri = encodeURIComponent(`${window.location.origin}${CALLBACK_PATH}`)
