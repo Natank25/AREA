@@ -12,6 +12,7 @@ import Catalog from '@/pages/Catalog'
 import Home from '@/pages/Home'
 import NewWorkflow from '@/pages/NewWorkflow'
 import Notifications from '@/pages/Notifications'
+import OAuthDone from '@/pages/OAuthDone'
 import Runs from '@/pages/Runs'
 import SignIn from '@/pages/SignIn'
 import SignUp from '@/pages/SignUp'
@@ -28,6 +29,7 @@ export default function App() {
 				<Route path="/workflows/builder" element={<Builder />} />
 				<Route path="/workflows/:workflowId" element={<Runs />} />
 				<Route path="/notifications" element={<Notifications />} />
+				<Route path="/oauth/done" element={<OAuthDone />} />
 			</Route>
 			<Route path="*" element={<Navigate to="/" replace />} />
 		</Routes>
