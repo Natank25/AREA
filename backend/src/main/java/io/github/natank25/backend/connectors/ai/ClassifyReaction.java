@@ -23,7 +23,7 @@ public class ClassifyReaction extends AiReaction {
     public static final String TYPE_KEY = "ai.classify";
 
     public ClassifyReaction(AiClient client) {
-        super(client, "classify", "category");
+        super(client, "classify");
     }
 
     @Override
@@ -37,8 +37,10 @@ public class ClassifyReaction extends AiReaction {
                 TYPE_KEY,
                 "Classify a text",
                 "Gives the category of a text: urgent or normal.",
-                List.of(ParameterDefinition.required(
-                        "text", "Text", "string", "Text to classify, such as an Action output.")),
+                List.of(
+                        ParameterDefinition.required(
+                                "text", "Text", "string", "Text to classify, such as an Action output."),
+                        outputsParameter("category")),
                 List.of(new OutputDefinition("category", "Category", "string", "urgent or normal.")),
                 List.of("ai", "text"));
     }

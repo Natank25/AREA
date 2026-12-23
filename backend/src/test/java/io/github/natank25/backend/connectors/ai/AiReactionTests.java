@@ -55,6 +55,16 @@ class AiReactionTests {
     }
 
     @Test
+    void aNodeSendsTheKeysThatItDeclares() throws StepException {
+        when(client.generate("classify", "hi", List.of("category"))).thenReturn(Map.of("category", "normal"));
+        ClassifyReaction reaction = new ClassifyReaction(client);
+
+        Map<String, Object> output = reaction.run(context(Map.of("text", "hi", "outputs", " category ")));
+
+        assertThat(output).containsExactly(Map.entry("category", "normal"));
+    }
+
+    @Test
     void anEmptyTextIsPermanentAndCallsNothing() {
         ClassifyReaction reaction = new ClassifyReaction(client);
 

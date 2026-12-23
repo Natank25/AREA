@@ -115,7 +115,12 @@ A Condition must not change anything outside the server. Example: `connectors/ar
 
 A later node reads an output with `{{ nodeKey.output }}`.
 Declare each output in `definition()`, so that the clients can show it.
-The server checks the node key when it saves a workflow. It does not check the output name yet.
+When the server saves a workflow, it checks the node key and the output name.
+A reference to an output that the node does not publish is refused.
+
+A type can let each node choose its outputs: add an optional `outputs` parameter (see `PublishedKeys`).
+The node then lists its keys, separated by commas. Example: the AI Reactions.
+A type with dynamic outputs, such as the manual start, can publish any key.
 
 ### Add a node kind
 

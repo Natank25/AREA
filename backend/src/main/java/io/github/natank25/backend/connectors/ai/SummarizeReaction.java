@@ -23,7 +23,7 @@ public class SummarizeReaction extends AiReaction {
     public static final String TYPE_KEY = "ai.summarize";
 
     public SummarizeReaction(AiClient client) {
-        super(client, "summarize", "summary");
+        super(client, "summarize");
     }
 
     @Override
@@ -37,8 +37,10 @@ public class SummarizeReaction extends AiReaction {
                 TYPE_KEY,
                 "Summarize a text",
                 "Gives a short summary of a text.",
-                List.of(ParameterDefinition.required(
-                        "text", "Text", "string", "Text to summarize, such as an Action output.")),
+                List.of(
+                        ParameterDefinition.required(
+                                "text", "Text", "string", "Text to summarize, such as an Action output."),
+                        outputsParameter("summary")),
                 List.of(new OutputDefinition("summary", "Summary", "string", "The short summary.")),
                 List.of("ai", "text"));
     }
