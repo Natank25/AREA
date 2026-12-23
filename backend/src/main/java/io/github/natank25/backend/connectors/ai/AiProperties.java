@@ -1,3 +1,10 @@
+/*
+ ** EPITECH PROJECT, 2026
+ ** Area
+ ** File description:
+ ** AiProperties
+ */
+
 package io.github.natank25.backend.connectors.ai;
 
 import java.time.Duration;

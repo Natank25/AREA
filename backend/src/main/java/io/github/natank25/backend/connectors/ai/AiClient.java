@@ -1,3 +1,10 @@
+/*
+ ** EPITECH PROJECT, 2026
+ ** Area
+ ** File description:
+ ** AiClient
+ */
+
 package io.github.natank25.backend.connectors.ai;
 
 import io.github.natank25.backend.connectors.StepException;

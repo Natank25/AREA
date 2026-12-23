@@ -1,3 +1,10 @@
+/*
+ ** EPITECH PROJECT, 2026
+ ** Area
+ ** File description:
+ ** AiClientTests
+ */
+
 package io.github.natank25.backend.connectors.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;

@@ -1,3 +1,10 @@
+/*
+ ** EPITECH PROJECT, 2026
+ ** Area
+ ** File description:
+ ** AiService
+ */
+
 package io.github.natank25.backend.connectors.ai;
 
 import io.github.natank25.backend.connectors.ConnectorService;
