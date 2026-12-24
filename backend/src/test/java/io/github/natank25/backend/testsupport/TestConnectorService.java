@@ -11,7 +11,7 @@ public class TestConnectorService {
     public static final String KEY = "test";
 
     @Bean
-    ConnectorService testService() {
+    public ConnectorService testService() {
         return new ConnectorService() {
             @Override
             public String key() {

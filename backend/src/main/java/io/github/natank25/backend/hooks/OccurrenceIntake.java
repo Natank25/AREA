@@ -89,8 +89,8 @@ public class OccurrenceIntake {
         return Optional.of(execution.getId());
     }
 
-    /** True when the workflow is enabled, has a version and uses no service disabled by an admin. */
-    private boolean canStart(Workflow workflow) {
+    /** True when the workflow is enabled, has a version, and neither its owner nor a service it uses is disabled. */
+    public boolean canStart(Workflow workflow) {
         if (!workflow.isEnabled() || workflow.getCurrentVersionId() == null) {
             return false;
         }
