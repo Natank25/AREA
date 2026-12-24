@@ -29,10 +29,16 @@ import org.springframework.web.client.RestClient;
 /** The client of the AI service, against a fake AI service. */
 class AiClientTests {
 
-    private final RestClient.Builder builder = RestClient.builder().baseUrl("http://ai:8000");
+    private final RestClient.Builder builder = RestClient.builder();
     private final MockRestServiceServer server =
             MockRestServiceServer.bindTo(builder).build();
-    private final AiClient client = new AiClient(builder.build());
+    private final AiClient client = new AiClient(properties(), builder);
+
+    private static AiProperties properties() {
+        AiProperties properties = new AiProperties();
+        properties.setUrl("http://ai:8000");
+        return properties;
+    }
 
     @Test
     void sendsTheRequestOfTheContractAndGivesTheOutputs() throws StepException {

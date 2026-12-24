@@ -9,12 +9,9 @@ package io.github.natank25.backend.connectors.ai;
 
 import io.github.natank25.backend.connectors.StepException;
 import java.io.IOException;
-import java.net.http.HttpClient;
 import java.util.List;
 import java.util.Map;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
-import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
@@ -32,22 +29,9 @@ public class AiClient {
 
     private final RestClient restClient;
 
-    /** Spring uses this constructor. The other one is for the tests. */
-    @Autowired
-    public AiClient(AiProperties properties) {
-        JdkClientHttpRequestFactory requestFactory = new JdkClientHttpRequestFactory(HttpClient.newBuilder()
-                .connectTimeout(properties.getConnectTimeout())
-                .build());
-        requestFactory.setReadTimeout(properties.getReadTimeout());
-        this.restClient = RestClient.builder()
-                .baseUrl(properties.getUrl())
-                .requestFactory(requestFactory)
-                .build();
-    }
-
-    /** For tests: a client that sends its requests to a fake server. */
-    AiClient(RestClient restClient) {
-        this.restClient = restClient;
+    /** The builder bean is shared: clone it before changing it. It already sets the connect and read timeouts. */
+    public AiClient(AiProperties properties, RestClient.Builder http) {
+        this.restClient = http.clone().baseUrl(properties.getUrl()).build();
     }
 
     /**
