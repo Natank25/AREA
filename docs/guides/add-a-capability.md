@@ -432,11 +432,12 @@ How an Action fires depends on its kind:
 | --- | --- | --- |
 | Scheduled | `ScheduledTrigger` | Supported. Follow [Scheduled Action](#scheduled-action). |
 | Manual | `TriggerCapability` | Only `area.manual`. See [Manual Action](#manual-action). |
-| Event: polling or webhook | none yet | **Not supported yet.** See [Event-based Action](#event-based-action). |
+| Event, by polling | `PolledTrigger` | Supported. Follow [Polled Action](#polled-action). |
+| Event, by webhook | none yet | **Not supported yet.** See [Webhook Action](#webhook-action). |
 
 When a user enables a workflow (`POST /workflows/{id}/enable`), `api/workflow/WorkflowActivationService` creates the
-subscription of its Action. It accepts `area.manual` and the `ScheduledTrigger` beans. Any other Action is refused
-with `its action is not available yet`.
+subscription of its Action. It accepts `area.manual`, the `ScheduledTrigger` beans and the `PolledTrigger` beans.
+Any other Action is refused with `its action is not available yet`.
 
 ### Scheduled Action
 
@@ -555,28 +556,166 @@ chosen by the caller: the definition sets `dynamicOutputs` to `true` and declare
 The firing is done by `hooks/ManualTrigger`, and `WorkflowActivationService` recognizes only the key `area.manual`.
 A second manual Action needs a change there: talk to the team first.
 
-### Event-based Action
+### Polled Action
 
-An Action that waits for an event of an external service, such as "a new mail arrived", **cannot be added yet**.
-There is no interface for it, and a workflow that uses it cannot be enabled.
+A polled Action asks an external service for its new events, such as "a new mail arrived". It implements
+`PolledTrigger`:
 
-What exists already:
+- `validate(config)`, as for a scheduled Action.
+- `interval(config)` returns the time between two polls. It is 5 minutes by default, and never less than
+  `PolledTrigger.MINIMUM_INTERVAL` (1 minute): a shorter interval is raised to it. Mind the rate limits of the service.
+- `poll(PollRequest)` returns a `PollResult`: the new events, oldest first, and the new **state**.
 
-- `hooks/SubscriptionMode` has the `POLL` and `WEBHOOK` modes, and `hooks/Subscription` has a `state` (JSON) for
-  the polling position and a `webhookSecretHash`.
-- `hooks/OccurrenceIntake.accept(subscriptionId, externalEventId, payload)` turns an event into a queued execution.
-  The payload becomes the Action's output. **`externalEventId` must be the event's own id at its source** (the id of
-  the mail, for example): the database refuses the same id twice for a subscription (decision D9), so an event
-  received twice starts one run only.
+The state is the position of the Action in the service, such as the time or the id of the last event seen. The
+worker stores it in `hooks.subscriptions.state` and gives it to the next poll in `request.state()`. Keep it small, and
+put only JSON values in it (texts, numbers, booleans).
 
-What is missing, and must be agreed with the team before the first event-based Action:
+Rules that the worker (`hooks/PolledTriggers`) applies:
 
-- the interface (for example a `PolledTrigger` with a method that returns the new events since the stored state);
-- who polls, how often, and how the worker stores the state;
-- the webhook route, and how it checks the sender;
-- the change in `WorkflowActivationService` that creates the `poll` or `webhook` subscription.
+- **The first poll only sets the position.** When the workflow is enabled, the state is empty. The events of the
+  first poll start no run: the mail received before the workflow was enabled must not start it. With an empty state,
+  you can return the current position without calling the service, as the example below does.
+- **The returned state must not be empty.** An empty state is not stored: the next poll gets the previous one again.
+- **An event starts one run.** Each `PolledEvent` has the event's own id at the service, such as the id of the mail.
+  The database refuses the same id twice for a workflow (decision D9). So a poll may return events that an earlier poll
+  returned: ask for a little more than needed when the service's times are not precise (Notion rounds `created_time`
+  to the minute, for example).
+- **The payload is the Action's output.** Give it exactly the declared `outputs`.
+- **A failed poll is tried again at the next interval.** Throw `StepException`, as a runner does. The state is kept,
+  and the other workflows are still polled. A failure is not shown to the user yet, only in the worker logs.
+- **`poll()` must not change anything** in the service, and must not start anything itself.
+- When an administrator disables the owner or a service of the workflow, the worker does not call the service, and
+  it empties the state: once enabled again, the workflow starts from a new position.
+- The events and the new state are stored together. If the workflow is disabled or enabled again during a poll, its
+  result is dropped.
 
-Write the decision in `docs/architecture/decisions/`, then update this section.
+`connectors/tasks/NewTaskTrigger.java` starts a workflow for each new task of the owner:
+
+```java
+package io.github.natank25.backend.connectors.tasks;
+
+import io.github.natank25.backend.connections.ConnectionTokens;
+import io.github.natank25.backend.connectors.CapabilityDefinition;
+import io.github.natank25.backend.connectors.OutputDefinition;
+import io.github.natank25.backend.connectors.ParameterDefinition;
+import io.github.natank25.backend.connectors.PollRequest;
+import io.github.natank25.backend.connectors.PollResult;
+import io.github.natank25.backend.connectors.PolledEvent;
+import io.github.natank25.backend.connectors.PolledTrigger;
+import io.github.natank25.backend.connectors.StepException;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+
+/** Starts the workflow for each new task of the owner. Example: {@code {"list": "Home"}}. */
+@Component
+public class NewTaskTrigger implements PolledTrigger {
+
+    public static final String TYPE_KEY = "tasks.new_task";
+
+    private final ConnectionTokens tokens;
+    private final RestClient http;
+
+    public NewTaskTrigger(ConnectionTokens tokens, RestClient.Builder http) {
+        this.tokens = tokens;
+        this.http = http.clone().baseUrl(TasksService.API_URL).build();
+    }
+
+    @Override
+    public String typeKey() {
+        return TYPE_KEY;
+    }
+
+    @Override
+    public CapabilityDefinition definition() {
+        return new CapabilityDefinition(
+                TYPE_KEY,
+                "New task",
+                "Starts the workflow when a task is added to the owner's to-do list.",
+                List.of(ParameterDefinition.optional(
+                        "list", "List", "string", "Name of the list to watch; every list when empty.")),
+                List.of(
+                        new OutputDefinition("taskId", "Task", "string", "Identifier of the task."),
+                        new OutputDefinition("title", "Title", "string", "Title of the task."),
+                        new OutputDefinition("url", "Address", "string", "Web address of the task.")),
+                List.of("tasks", "productivity"));
+    }
+
+    @Override
+    public List<String> validate(Map<String, Object> config) {
+        Object list = config.get("list");
+        if (list != null && !(list instanceof String text && !text.isBlank())) {
+            return List.of("list must be a text");
+        }
+        return List.of();
+    }
+
+    @Override
+    public PollResult poll(PollRequest request) throws StepException {
+        // First poll: start from now, without calling the service.
+        if (!(request.state().get("since") instanceof String since)) {
+            return new PollResult(List.of(), Map.of("since", Instant.now().toString()));
+        }
+        String token = tokens.accessToken(request.ownerId(), TasksService.KEY);
+        TaskPage page;
+        try {
+            page = http.get()
+                    .uri(uri -> uri.path("/tasks")
+                            .queryParam("created_after", since)
+                            .queryParamIfPresent("list", Optional.ofNullable(request.config().get("list")))
+                            .queryParam("order", "asc")
+                            .build())
+                    .headers(headers -> headers.setBearerAuth(token))
+                    .retrieve()
+                    .body(TaskPage.class);
+        } catch (HttpClientErrorException e) {
+            if (e.getStatusCode().isSameCodeAs(HttpStatus.TOO_MANY_REQUESTS)) {
+                throw StepException.retryable("Tasks is rate limiting the requests", e);
+            }
+            throw StepException.permanent("Tasks refused the request: " + e.getStatusCode().value());
+        } catch (RestClientException e) {
+            throw StepException.retryable("Tasks is not reachable", e);
+        }
+        List<Task> tasks = page == null || page.tasks() == null
+                ? List.of()
+                : page.tasks().stream().filter(task -> task.id() != null).toList();
+        List<PolledEvent> events = tasks.stream()
+                .map(task -> new PolledEvent(
+                        task.id(),
+                        Map.of(
+                                "taskId", task.id(),
+                                "title", Objects.toString(task.title(), ""),
+                                "url", Objects.toString(task.url(), ""))))
+                .toList();
+        // "created_after" includes the time itself: the last task comes back at the next poll, and is dropped then.
+        String next = tasks.isEmpty() ? since : tasks.getLast().createdAt();
+        return new PollResult(events, Map.of("since", next == null ? since : next));
+    }
+
+    /** The fields of the service's answer that the Action reads. */
+    record TaskPage(List<Task> tasks) {}
+
+    record Task(String id, String title, String url, String createdAt) {}
+}
+```
+
+The worker polls about once a second for the due workflows, in its own loop: a slow service does not delay the
+scheduled Actions. When the owner has not connected the service, or must connect it again, `accessToken()` throws a
+permanent `ConnectionUnavailableException` at each poll, without calling the service. Polling starts again by itself
+once the owner connects the service.
+
+### Webhook Action
+
+An Action that the service calls on a public address of AREA (a webhook) **cannot be added yet**. `hooks/Subscription`
+has a `webhookSecretHash` for it, but there is no route and no interface. The route, and how it checks the sender, must
+be agreed with the team first. Write the decision in `docs/architecture/decisions/`, then update this section.
 
 ## 6. Use an OAuth connection in a runner
 
@@ -817,6 +956,98 @@ class DailyTriggerTests {
 }
 ```
 
+For a polled Action, test the first poll, a poll with new events, the state it returns, and each failure, with
+`MockRestServiceServer` as above. `NewTaskTriggerTests` for the example above:
+
+```java
+package io.github.natank25.backend.connectors.tasks;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.queryParam;
+import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withServerError;
+import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
+
+import io.github.natank25.backend.connections.ConnectionTokens;
+import io.github.natank25.backend.connectors.PollRequest;
+import io.github.natank25.backend.connectors.PollResult;
+import io.github.natank25.backend.connectors.PolledEvent;
+import io.github.natank25.backend.connectors.StepException;
+import java.util.Map;
+import java.util.UUID;
+import org.hamcrest.Matchers;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.client.MockRestServiceServer;
+import org.springframework.web.client.RestClient;
+
+class NewTaskTriggerTests {
+
+    private static final UUID OWNER = UUID.randomUUID();
+    private static final Map<String, Object> STATE = Map.of("since", "2026-12-24T08:00:00Z");
+
+    private final ConnectionTokens tokens = mock(ConnectionTokens.class);
+    private final RestClient.Builder builder = RestClient.builder();
+    private final MockRestServiceServer server =
+            MockRestServiceServer.bindTo(builder).build();
+    private final NewTaskTrigger trigger = new NewTaskTrigger(tokens, builder);
+
+    @Test
+    void theFirstPollSetsThePositionWithoutCallingTheService() throws StepException {
+        PollResult result = trigger.poll(new PollRequest(OWNER, Map.of(), Map.of()));
+
+        assertThat(result.events()).isEmpty();
+        assertThat(result.state()).containsKey("since");
+        server.verify();
+    }
+
+    @Test
+    void returnsTheNewTasksAndMovesThePosition() throws Exception {
+        when(tokens.accessToken(OWNER, "tasks")).thenReturn("owner-token");
+        server.expect(requestTo(Matchers.startsWith(TasksService.API_URL + "/tasks")))
+                .andExpect(queryParam("created_after", "2026-12-24T08:00:00Z"))
+                .andExpect(header("Authorization", "Bearer owner-token"))
+                .andRespond(withSuccess(
+                        """
+                        {"tasks": [
+                          {"id": "7", "title": "Pay the rent", "url": "https://tasks.example.com/7",
+                           "createdAt": "2026-12-24T09:00:00Z"}
+                        ]}
+                        """,
+                        MediaType.APPLICATION_JSON));
+
+        PollResult result = trigger.poll(new PollRequest(OWNER, Map.of(), STATE));
+
+        assertThat(result.events())
+                .containsExactly(new PolledEvent(
+                        "7", Map.of("taskId", "7", "title", "Pay the rent", "url", "https://tasks.example.com/7")));
+        assertThat(result.state()).isEqualTo(Map.of("since", "2026-12-24T09:00:00Z"));
+        server.verify();
+    }
+
+    @Test
+    void aServerErrorIsRetryable() throws Exception {
+        when(tokens.accessToken(OWNER, "tasks")).thenReturn("owner-token");
+        server.expect(requestTo(Matchers.startsWith(TasksService.API_URL + "/tasks")))
+                .andRespond(withServerError());
+
+        assertThatThrownBy(() -> trigger.poll(new PollRequest(OWNER, Map.of(), STATE)))
+                .isInstanceOf(StepException.class)
+                .satisfies(e -> assertThat(((StepException) e).isRetryable()).isTrue());
+    }
+
+    @Test
+    void listMustBeAText() {
+        assertThat(trigger.validate(Map.of("list", "Home"))).isEmpty();
+        assertThat(trigger.validate(Map.of("list", 3))).containsExactly("list must be a text");
+    }
+}
+```
+
 More examples: `connectors/area/NotifyReactionTests.java`, `connectors/area/ContainsConditionTests.java`.
 
 Tests that already exist check the whole catalog. They fail if your class breaks a rule:
@@ -905,7 +1136,8 @@ start, then a notification", which needs no external account. Replace the Reacti
    The execution shows each step with its status, its output and its error. Run it again if it is still queued.
 
 For a scheduled Action, enable the workflow and wait for the time you configured, then list the runs with
-`GET /workflows/$WORKFLOW/executions`. For an OAuth service, connect your account first with
+`GET /workflows/$WORKFLOW/executions`. For a polled Action, enable the workflow, create an event in the service after
+the first poll (it comes within a few seconds and only sets the position), and wait one interval. For an OAuth service, connect your account first with
 `GET /connections/<service>/authorize`, then read `GET /connections`. Swagger UI, at `http://127.0.0.1:8082/api/docs`, shows every route.
 
 ## 10. Troubleshooting
@@ -918,11 +1150,12 @@ For a scheduled Action, enable the workflow and wait for the time you configured
 | Saving the workflow fails: `uses unknown reaction type` | The node's `kind` does not match the class, or the API runs an older build. | Use the kind of the interface. Rebuild with `docker compose up --build`. |
 | Saving fails: `unknown parameter`, `is required` or `must be a string` | The `config` does not match `parameters`. | Fix the `config`, or the definition. |
 | Saving fails: `references x, which is not a node that runs before it` | A reference names a node that is not before this one. | Read only nodes on the path from the Action. |
-| Enabling fails: `its action is not available yet` | The Action is neither `area.manual` nor a `ScheduledTrigger`. | See [Event-based Action](#event-based-action). |
+| Enabling fails: `its action is not available yet` | The Action is neither `area.manual`, a `ScheduledTrigger` nor a `PolledTrigger`. | Implement one of them. See [Add an Action](#5-add-an-action). |
 | The execution fails: `Unknown reaction type` | The worker has no bean for the key. | Rebuild the worker. See [In a runner](#in-a-runner). |
 | The execution fails: a missing reference | A reference reads a field that the earlier node did not return. | Return every declared output, or fix the reference. |
 | The execution fails: the service is not connected | The owner has not connected the OAuth service, or must connect it again. | Connect it with `GET /connections/<service>/authorize`. |
 | A Reaction ran twice | It is `idempotent()` and timed out, or it threw a retryable failure after doing the work. | Throw a retryable failure only before the work, and keep `idempotent()` `false` unless a second run has no effect. |
+| The polled Action starts no run | The first poll only sets the position, the poll fails, or the events have ids already seen. | Wait two intervals. Look for `Could not poll subscription` in the worker logs. Give each event its own id. |
 | The scheduled Action never fires again | `nextRun()` returned empty, or the worker is not running. | Look for `Schedule of workflow ... stopped` in the worker logs. Check `docker compose ps`. |
 
 ## 11. Checklist
@@ -933,6 +1166,7 @@ For a scheduled Action, enable the workflow and wait for the time you configured
 - [ ] The runner checks its config and throws `StepException`, permanent or retryable.
 - [ ] A Reaction is `idempotent()` only when a second run has no effect.
 - [ ] A Condition changes nothing and declares no output.
+- [ ] A polled Action returns a non-empty state, the service's own event ids, and changes nothing in the service.
 - [ ] A runner that uses OAuth asks `ConnectionTokens` at each step and never shows the token.
 - [ ] A new OAuth service has its credentials in the configuration of the API and the worker.
 - [ ] A test class covers the success, the invalid config and each failure.
