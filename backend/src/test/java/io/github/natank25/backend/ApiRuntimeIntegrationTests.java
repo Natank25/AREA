@@ -436,10 +436,11 @@ class ApiRuntimeIntegrationTests {
         JsonNode catalog = JsonMapper.shared().readTree(response.body());
 
         assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(catalog.at("/services").size()).isEqualTo(3);
-        assertThat(catalog.at("/services/0/key").asString()).isEqualTo("area");
-        assertThat(catalog.at("/services/1/key").asString()).isEqualTo("google");
-        assertThat(catalog.at("/services/2/actions/0/key").asString()).isEqualTo("timer.every");
+        assertThat(catalog.at("/services").size()).isEqualTo(4);
+        assertThat(catalog.at("/services/0/key").asString()).isEqualTo("ai");
+        assertThat(catalog.at("/services/1/key").asString()).isEqualTo("area");
+        assertThat(catalog.at("/services/2/key").asString()).isEqualTo("google");
+        assertThat(catalog.at("/services/3/actions/0/key").asString()).isEqualTo("timer.every");
         assertThat(catalog.at("/conditions/0/key").asString()).isEqualTo("area.contains");
         assertThat(catalog.at("/loops").isArray()).isTrue();
     }

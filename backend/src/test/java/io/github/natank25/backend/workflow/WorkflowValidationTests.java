@@ -174,6 +174,68 @@ class WorkflowValidationTests {
     }
 
     @Test
+    void rejectsAReferenceToAKeyThatTheNodeDoesNotPublish() {
+        assertThat(validate(
+                        action("area.manual", Map.of(), "first"),
+                        reaction("first", "area.notify", notify("hi"), "second"),
+                        reaction("second", "area.notify", notify("{{ first.nothing }}"), null)))
+                .containsExactly("Node second references first.nothing, but first does not publish nothing");
+        assertThat(validate(
+                        action("timer.every", Map.of("every", "PT1H"), "send"),
+                        reaction("send", "area.notify", notify("{{ start.every }}"), null)))
+                .containsExactly("Node send references start.every, but start does not publish every");
+        assertThat(validate(
+                        action("timer.every", Map.of("every", "PT1H"), "send"),
+                        reaction("send", "area.notify", notify("{{ start.firedAt }}"), null)))
+                .isEmpty();
+    }
+
+    @Test
+    void acceptsAnyKeyOfAnActionWithDynamicOutputs() {
+        assertThat(validate(
+                        action("area.manual", Map.of(), "send"),
+                        reaction("send", "area.notify", notify("{{ start.anything.deeper }}"), null)))
+                .isEmpty();
+    }
+
+    @Test
+    void anAiNodeDeclaresTheKeysThatItPublishes() {
+        assertThat(validate(
+                        action("area.manual", Map.of(), "classify"),
+                        reaction(
+                                "classify",
+                                "ai.classify",
+                                Map.of("text", "{{ start.message }}", "outputs", "category"),
+                                "send"),
+                        reaction("send", "area.notify", notify("{{ classify.category }}"), null)))
+                .isEmpty();
+        assertThat(validate(
+                        action("area.manual", Map.of(), "classify"),
+                        reaction(
+                                "classify",
+                                "ai.classify",
+                                Map.of("text", "{{ start.message }}", "outputs", "category, mood"),
+                                null)))
+                .containsExactly("Node classify declares mood, which ai.classify does not publish");
+    }
+
+    @Test
+    void anAiNodeWithoutDeclarationPublishesTheOutputsOfItsType() {
+        assertThat(validate(
+                        action("area.manual", Map.of(), "summarize"),
+                        reaction("summarize", "ai.summarize", Map.of("text", "{{ start.message }}"), "send"),
+                        reaction("send", "area.notify", notify("{{ summarize.category }}"), null)))
+                .containsExactly("Node send references summarize.category, but summarize does not publish category");
+    }
+
+    @Test
+    void findsTheFullPathsOfTheReferences() {
+        assertThat(References.paths(
+                        Map.of("list", List.of("{{ start.subject }}"), "text", "{{start}} and {{ check.result.0 }}")))
+                .containsExactlyInAnyOrder("start.subject", "start", "check.result.0");
+    }
+
+    @Test
     void rejectsAReferenceInTheActionConfig() {
         assertThat(validate(
                         action("timer.every", Map.of("every", "{{ start.every }}"), "send"),

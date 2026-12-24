@@ -5,6 +5,9 @@ import io.github.natank25.backend.connectors.ConditionRunner;
 import io.github.natank25.backend.connectors.ConnectorService;
 import io.github.natank25.backend.connectors.ReactionRunner;
 import io.github.natank25.backend.connectors.TriggerCapability;
+import io.github.natank25.backend.connectors.ai.AiService;
+import io.github.natank25.backend.connectors.ai.ClassifyReaction;
+import io.github.natank25.backend.connectors.ai.SummarizeReaction;
 import io.github.natank25.backend.connectors.area.AreaService;
 import io.github.natank25.backend.connectors.area.ContainsCondition;
 import io.github.natank25.backend.connectors.area.ManualAction;
@@ -29,7 +32,10 @@ public final class Catalogs {
                 new EveryTrigger(),
                 new ManualAction(),
                 new ContainsCondition(),
-                new NotifyReaction(null));
+                new NotifyReaction(null),
+                new AiService(),
+                new ClassifyReaction(null),
+                new SummarizeReaction(null));
     }
 
     /** A catalog built from {@code beans}, as the application builds it from its context. */
