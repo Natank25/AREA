@@ -715,7 +715,7 @@ once the owner connects the service.
 
 An Action that the service calls on a public address of AREA (a webhook) **cannot be added yet**. `hooks/Subscription`
 has a `webhookSecretHash` for it, but there is no route and no interface. The route, and how it checks the sender, must
-be agreed with the team first. Write the decision in `docs/architecture/decisions/`, then update this section.
+be agreed with the team first.
 
 ## 6. Use an OAuth connection in a runner
 
