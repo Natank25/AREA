@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 public class GoogleService implements ConnectorService {
 
     public static final String KEY = "google";
+    public static final String BASE_API_URL = "https://gmail.googleapis.com";
 
     @Override
     public String key() {
