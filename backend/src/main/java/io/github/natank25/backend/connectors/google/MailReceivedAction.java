@@ -18,7 +18,7 @@ public class MailReceivedAction implements PolledTrigger {
 
     public MailReceivedAction(ConnectionTokens tokens, RestClient.Builder http) {
         this.tokens = tokens;
-        this.http = http.clone().baseUrl(GoogleService.BASE_API_URL + "/gmail/v1/users/me/messages").build();
+        this.http = http.clone().baseUrl(GoogleService.GMAIL_API_URL + "/gmail/v1/users/me/messages").build();
     }
 
     @Override
