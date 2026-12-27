@@ -2,15 +2,14 @@ package io.github.natank25.backend.connectors.google;
 
 import io.github.natank25.backend.connections.ConnectionTokens;
 import io.github.natank25.backend.connectors.*;
-import org.springframework.http.MediaType;
-import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
-
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
 
 @Component
 public class SendMailReaction implements ReactionRunner {
@@ -22,7 +21,9 @@ public class SendMailReaction implements ReactionRunner {
 
     public SendMailReaction(ConnectionTokens tokens, RestClient.Builder http) {
         this.tokens = tokens;
-        this.http = http.clone().baseUrl(GoogleService.GMAIL_API_URL + "/upload/gmail/v1/users/me/messages/send").build();
+        this.http = http.clone()
+                .baseUrl(GoogleService.GMAIL_API_URL + "/upload/gmail/v1/users/me/messages/send")
+                .build();
     }
 
     @Override
@@ -52,17 +53,21 @@ public class SendMailReaction implements ReactionRunner {
     @Override
     public CapabilityDefinition definition() {
         return new CapabilityDefinition(
-            TYPE_KEY,
-            "Sends an email",
-            "Sends an email from your Gmail account.",
-            List.of(
-                ParameterDefinition.required("to", "To", "string", "Email address of the recipient."),
-                ParameterDefinition.required("subject", "Subject", "string", "Subject of the email."),
-                ParameterDefinition.optional("body", "Body", "string", "Body of the email.")),
-            List.of(
-                new OutputDefinition("mail_id", "Mail ID", "string", "The Google id of the sent mail."),
-                new OutputDefinition("thread_id", "Thread ID", "string", "The Google id of the conversation of the sent mail.")),
-            List.of("email", "communication"));
+                TYPE_KEY,
+                "Sends an email",
+                "Sends an email from your Gmail account.",
+                List.of(
+                        ParameterDefinition.required("to", "To", "string", "Email address of the recipient."),
+                        ParameterDefinition.required("subject", "Subject", "string", "Subject of the email."),
+                        ParameterDefinition.optional("body", "Body", "string", "Body of the email.")),
+                List.of(
+                        new OutputDefinition("mail_id", "Mail ID", "string", "The Google id of the sent mail."),
+                        new OutputDefinition(
+                                "thread_id",
+                                "Thread ID",
+                                "string",
+                                "The Google id of the conversation of the sent mail.")),
+                List.of("email", "communication"));
     }
 
     private SentMail sendMail(String token, String to, String subject, String body) throws StepException {

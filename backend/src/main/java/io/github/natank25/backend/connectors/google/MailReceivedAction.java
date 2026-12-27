@@ -2,12 +2,11 @@ package io.github.natank25.backend.connectors.google;
 
 import io.github.natank25.backend.connections.ConnectionTokens;
 import io.github.natank25.backend.connectors.*;
-import org.springframework.stereotype.Component;
-import org.springframework.web.client.RestClient;
-
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.*;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
 
 @Component
 public class MailReceivedAction implements PolledTrigger {
@@ -18,7 +17,9 @@ public class MailReceivedAction implements PolledTrigger {
 
     public MailReceivedAction(ConnectionTokens tokens, RestClient.Builder http) {
         this.tokens = tokens;
-        this.http = http.clone().baseUrl(GoogleService.GMAIL_API_URL + "/gmail/v1/users/me/messages").build();
+        this.http = http.clone()
+                .baseUrl(GoogleService.GMAIL_API_URL + "/gmail/v1/users/me/messages")
+                .build();
     }
 
     @Override
@@ -29,17 +30,15 @@ public class MailReceivedAction implements PolledTrigger {
     @Override
     public CapabilityDefinition definition() {
         return new CapabilityDefinition(
-            TYPE_KEY,
-            "Google Mail Received",
-            "Triggered when a new email is received",
-            List.of(), // TODO: Add "Include Spam"
-            List.of(
-                new OutputDefinition("mail_id", "Mail ID", "string", "The Google id of the received mail"),
-                new OutputDefinition("subject", "Mail Subject", "string", "The subject of the received mail"),
-                new OutputDefinition("body", "Mail Body", "string", "The body of the received mail")
-            ),
-            List.of("mail")
-        );
+                TYPE_KEY,
+                "Google Mail Received",
+                "Triggered when a new email is received",
+                List.of(), // TODO: Add "Include Spam"
+                List.of(
+                        new OutputDefinition("mail_id", "Mail ID", "string", "The Google id of the received mail"),
+                        new OutputDefinition("subject", "Mail Subject", "string", "The subject of the received mail"),
+                        new OutputDefinition("body", "Mail Body", "string", "The body of the received mail")),
+                List.of("mail"));
     }
 
     @Override
@@ -48,23 +47,32 @@ public class MailReceivedAction implements PolledTrigger {
     }
 
     private static PolledEvent MessageToPolledEvent(Message mail) {
-        return new PolledEvent(mail.id(), Map.of("mail_id", mail.id(), "subject", getFromHeader(mail.payload(), "Subject"), "body", textFromPayload(mail.payload())));
+        return new PolledEvent(
+                mail.id(),
+                Map.of(
+                        "mail_id",
+                        mail.id(),
+                        "subject",
+                        getFromHeader(mail.payload(), "Subject"),
+                        "body",
+                        textFromPayload(mail.payload())));
     }
 
     @Override
     public PollResult poll(PollRequest request) throws StepException {
         if (!(request.state().get("since") instanceof String since) || !since.matches("\\d+")) {
-            return new PollResult(List.of(), Map.of("since", Long.toString((Instant.now().toEpochMilli()))));
+            return new PollResult(
+                    List.of(), Map.of("since", Long.toString((Instant.now().toEpochMilli()))));
         }
         long sinceMilli = Long.parseLong(since);
         String token = tokens.accessToken(request.ownerId(), GoogleService.KEY);
 
         MessageList messageList = GoogleCalls.call(() -> http.get()
-            .uri(uri -> uri.queryParam("q", "after:" + (sinceMilli / 1000 - 1)).build())
-            .headers(headers -> headers.setBearerAuth(token))
-            .retrieve()
-            .body(MessageList.class)
-        );
+                .uri(uri ->
+                        uri.queryParam("q", "after:" + (sinceMilli / 1000 - 1)).build())
+                .headers(headers -> headers.setBearerAuth(token))
+                .retrieve()
+                .body(MessageList.class));
 
         List<Message> mails = new ArrayList<>();
         if (messageList != null && messageList.messages() != null) {
@@ -73,25 +81,29 @@ public class MailReceivedAction implements PolledTrigger {
                     continue;
                 }
                 Message mail = GoogleCalls.call(() -> http.get()
-                    .uri(uri -> uri.path("/{id}").queryParam("format", "full").build(ref.id()))
-                    .headers(headers -> headers.setBearerAuth(token))
-                    .retrieve()
-                    .body(Message.class));
-                if (mail != null && mail.id() != null && mail.internalDate() != null && Long.parseLong(mail.internalDate()) > sinceMilli) {
+                        .uri(uri ->
+                                uri.path("/{id}").queryParam("format", "full").build(ref.id()))
+                        .headers(headers -> headers.setBearerAuth(token))
+                        .retrieve()
+                        .body(Message.class));
+                if (mail != null
+                        && mail.id() != null
+                        && mail.internalDate() != null
+                        && Long.parseLong(mail.internalDate()) > sinceMilli) {
                     mails.add(mail);
                 }
             }
         }
         mails.sort(Comparator.comparingLong(mail -> Long.parseLong(mail.internalDate())));
 
-        List<PolledEvent> events = mails.stream().map(MailReceivedAction::MessageToPolledEvent).toList();
+        List<PolledEvent> events =
+                mails.stream().map(MailReceivedAction::MessageToPolledEvent).toList();
         String next = mails.isEmpty() ? since : mails.getLast().internalDate();
         return new PollResult(events, Map.of("since", next));
     }
 
     private static String getFromHeader(Payload payload, String fieldName) {
-        if (payload == null || payload.headers() == null)
-            return "";
+        if (payload == null || payload.headers() == null) return "";
         return payload.headers().stream()
                 .filter(header -> fieldName.equalsIgnoreCase(header.name()))
                 .map(header -> Objects.toString(header.value(), ""))
@@ -100,9 +112,10 @@ public class MailReceivedAction implements PolledTrigger {
     }
 
     private static String textFromPayload(Payload payload) {
-        if (payload == null)
-            return "";
-        if ("text/plain".equals(payload.mimeType()) && payload.body() != null && payload.body().data() != null) {
+        if (payload == null) return "";
+        if ("text/plain".equals(payload.mimeType())
+                && payload.body() != null
+                && payload.body().data() != null) {
             return new String(Base64.getUrlDecoder().decode(payload.body().data()), StandardCharsets.UTF_8);
         }
         if (payload.parts() != null) {

@@ -18,7 +18,8 @@ final class GoogleCalls {
             if (e.getStatusCode().isSameCodeAs(HttpStatus.TOO_MANY_REQUESTS)) {
                 throw StepException.retryable("Google is rate limiting the requests", e);
             }
-            throw StepException.permanent("Google refused the request: " + e.getStatusCode().value());
+            throw StepException.permanent(
+                    "Google refused the request: " + e.getStatusCode().value());
         } catch (RestClientException e) {
             throw StepException.retryable("Google is not reachable", e);
         }
