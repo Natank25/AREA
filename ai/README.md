@@ -62,11 +62,6 @@ The tests in `tests/test_contract.py` fail when the code and `openapi.yaml` do n
 
 ## Benchmark
 
-The initial benchmark is in [`notebooks/benchmark_baseline.ipynb`](notebooks/benchmark_baseline.ipynb).
-It measures the deterministic provider on a small, synthetic urgent-mail classification set and inspects
-the current first-20-words summarizer. It is a baseline for future provider comparisons, not an evaluation
-of a language model.
-
 Two Ollama notebooks compare the same five local models on separate features:
 
 - [`notebooks/01_classification_mail.ipynb`](notebooks/01_classification_mail.ipynb): classification quality, JSON validity, latency, token throughput, and memory.
@@ -83,11 +78,6 @@ python -m ipykernel install --user --name area-ai --display-name "AREA AI (Pytho
 jupyter lab notebooks/01_classification_mail.ipynb
 jupyter lab notebooks/02_resume_mail.ipynb
 ```
-
-In PyCharm, set the project interpreter to `ai/.venv/bin/python` and choose **Managed by PyCharm** for the
-Jupyter server; this lets **Run All** start its server and kernel automatically. Select the **AREA AI (Python 3)**
-kernel for these notebooks. Do not select an external server unless you specifically want to run Jupyter
-yourself in a terminal.
 
 The benchmark runs models sequentially and unloads each after its run. Results are exploratory: the datasets
 are synthetic and small, ROUGE is only a lexical proxy for summary quality, and memory/latency depend on the
