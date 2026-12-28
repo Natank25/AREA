@@ -46,7 +46,7 @@ public class MailReceivedAction implements PolledTrigger {
         return List.of();
     }
 
-    private static PolledEvent MessageToPolledEvent(Message mail) {
+    private static PolledEvent messageToPolledEvent(Message mail) {
         return new PolledEvent(
                 mail.id(),
                 Map.of(
@@ -97,7 +97,7 @@ public class MailReceivedAction implements PolledTrigger {
         mails.sort(Comparator.comparingLong(mail -> Long.parseLong(mail.internalDate())));
 
         List<PolledEvent> events =
-                mails.stream().map(MailReceivedAction::MessageToPolledEvent).toList();
+                mails.stream().map(MailReceivedAction::messageToPolledEvent).toList();
         String next = mails.isEmpty() ? since : mails.getLast().internalDate();
         return new PollResult(events, Map.of("since", next));
     }
