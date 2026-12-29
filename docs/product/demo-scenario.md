@@ -15,8 +15,8 @@ The Workflow does this work alone, with no client open. The person reads one sho
 
 ```text
 Action    google.mail_received           a mail arrives in the Gmail inbox
-Reaction  ai.classify                    {{ action.body }}  ->  category: urgent or normal
-Reaction  ai.summarize                   {{ action.body }}  ->  summary
+Reaction  area.ai.classify               {{ action.body }}  ->  category: urgent or normal
+Reaction  area.ai.summarize              {{ action.body }}  ->  summary
 Condition area.contains                  {{ classify.category }} contains "urgent"
   true    Reaction  area.notify          "Urgent: {{ action.subject }}", body {{ summarize.summary }}
           Reaction  notion.create_page   page in the "Urgent" database, with the summary
@@ -24,15 +24,14 @@ Condition area.contains                  {{ classify.category }} contains "urgen
   false   Reaction  notion.create_page   page in the "Read later" database, with the summary
 ```
 
-The true branch runs five Reactions: `ai.classify`, `ai.summarize`, `area.notify`, `notion.create_page` and
+The true branch runs five Reactions: `area.ai.classify`, `area.ai.summarize`, `area.notify`, `notion.create_page` and
 `google.send_mail`. The subject asks for at least four.
 
 | Service | OAuth 2.0 | Blocks in the Workflow |
 | --- | --- | --- |
 | Google (Gmail) | yes | `google.mail_received`, `google.send_mail` |
 | Notion | yes | `notion.create_page` |
-| AI | no | `ai.classify`, `ai.summarize` |
-| AREA | no | `area.contains`, `area.notify` |
+| AREA | no | `area.ai.classify`, `area.ai.summarize`, `area.contains`, `area.notify` |
 
 ## What the demo shows
 
@@ -47,7 +46,7 @@ The true branch runs five Reactions: `ai.classify`, `ai.summarize`, `area.notify
 | Block | Status | Ticket |
 | --- | --- | --- |
 | `google.mail_received`, `google.send_mail` | in review | #192 |
-| `ai.classify`, `ai.summarize` | in review | #189 |
+| `area.ai.classify`, `area.ai.summarize` | in review | #189 |
 | `area.contains`, `area.notify` | done | |
 | `notion.create_page` | to do | #79 |
 
