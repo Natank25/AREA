@@ -33,7 +33,7 @@ public class MailReceivedAction implements PolledTrigger {
                 TYPE_KEY,
                 "Google Mail Received",
                 "Triggered when a new email is received",
-                List.of(), // TODO: Add "Include Spam"
+                List.of(),
                 List.of(
                         new OutputDefinition("mail_id", "Mail ID", "string", "The Google id of the received mail"),
                         new OutputDefinition("subject", "Mail Subject", "string", "The subject of the received mail"),
