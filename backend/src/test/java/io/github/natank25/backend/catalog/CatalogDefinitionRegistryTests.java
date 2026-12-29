@@ -35,7 +35,7 @@ class CatalogDefinitionRegistryTests {
                 .containsExactly("area.manual");
         assertThat(service(response, "area").reactions())
                 .extracting(CapabilityDefinition::key)
-                .containsExactly("area.notify");
+                .containsExactly("area.ai.classify", "area.ai.summarize", "area.notify");
         assertThat(service(response, "timer").actions())
                 .extracting(CapabilityDefinition::key)
                 .containsExactly("timer.every");
@@ -50,7 +50,7 @@ class CatalogDefinitionRegistryTests {
         assertThat(action.type()).isEqualTo("action");
         assertThat(action.tags()).containsExactly("time", "schedule");
 
-        CapabilityDefinition reaction = service(response, "area").reactions().getFirst();
+        CapabilityDefinition reaction = service(response, "area").reactions().getLast();
         assertThat(reaction.category()).isEqualTo("area");
         assertThat(reaction.type()).isEqualTo("reaction");
         assertThat(reaction.tags()).containsExactly("notification", "message");
@@ -65,7 +65,7 @@ class CatalogDefinitionRegistryTests {
     void describesInputsAndOutputs() {
         CatalogResponse response = catalog.response(ALL_ENABLED);
 
-        CapabilityDefinition notify = service(response, "area").reactions().getFirst();
+        CapabilityDefinition notify = service(response, "area").reactions().getLast();
         assertThat(notify.parameters())
                 .extracting(parameter -> parameter.key() + ":" + parameter.required())
                 .containsExactly("title:true", "body:false");

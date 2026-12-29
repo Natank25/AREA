@@ -204,7 +204,7 @@ class WorkflowValidationTests {
                         action("area.manual", Map.of(), "classify"),
                         reaction(
                                 "classify",
-                                "ai.classify",
+                                "area.ai.classify",
                                 Map.of("text", "{{ start.message }}", "outputs", "category"),
                                 "send"),
                         reaction("send", "area.notify", notify("{{ classify.category }}"), null)))
@@ -213,17 +213,17 @@ class WorkflowValidationTests {
                         action("area.manual", Map.of(), "classify"),
                         reaction(
                                 "classify",
-                                "ai.classify",
+                                "area.ai.classify",
                                 Map.of("text", "{{ start.message }}", "outputs", "category, mood"),
                                 null)))
-                .containsExactly("Node classify declares mood, which ai.classify does not publish");
+                .containsExactly("Node classify declares mood, which area.ai.classify does not publish");
     }
 
     @Test
     void anAiNodeWithoutDeclarationPublishesTheOutputsOfItsType() {
         assertThat(validate(
                         action("area.manual", Map.of(), "summarize"),
-                        reaction("summarize", "ai.summarize", Map.of("text", "{{ start.message }}"), "send"),
+                        reaction("summarize", "area.ai.summarize", Map.of("text", "{{ start.message }}"), "send"),
                         reaction("send", "area.notify", notify("{{ summarize.category }}"), null)))
                 .containsExactly("Node send references summarize.category, but summarize does not publish category");
     }

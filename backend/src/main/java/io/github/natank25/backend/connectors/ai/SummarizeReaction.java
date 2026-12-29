@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class SummarizeReaction extends AiReaction {
 
-    public static final String TYPE_KEY = "ai.summarize";
+    public static final String TYPE_KEY = "area.ai.summarize";
 
     public SummarizeReaction(AiClient client) {
         super(client, "summarize");

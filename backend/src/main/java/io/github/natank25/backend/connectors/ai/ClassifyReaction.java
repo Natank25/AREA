@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
 @Component
 public class ClassifyReaction extends AiReaction {
 
-    public static final String TYPE_KEY = "ai.classify";
+    public static final String TYPE_KEY = "area.ai.classify";
 
     public ClassifyReaction(AiClient client) {
         super(client, "classify");

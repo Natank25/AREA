@@ -18,6 +18,7 @@ import static org.mockito.Mockito.when;
 import io.github.natank25.backend.connectors.OutputDefinition;
 import io.github.natank25.backend.connectors.StepContext;
 import io.github.natank25.backend.connectors.StepException;
+import io.github.natank25.backend.connectors.area.AreaService;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -72,7 +73,7 @@ class AiReactionTests {
                 .isInstanceOfSatisfying(
                         StepException.class,
                         failure -> assertThat(failure.isRetryable()).isFalse())
-                .hasMessage("ai.classify needs a 'text'");
+                .hasMessage("area.ai.classify needs a 'text'");
         verifyNoInteractions(client);
     }
 
@@ -90,10 +91,10 @@ class AiReactionTests {
     }
 
     @Test
-    void bothReactionsAreIdempotentAndBelongToTheAiService() {
+    void bothReactionsAreIdempotentAndBelongToTheAreaService() {
         for (AiReaction reaction : List.of(new ClassifyReaction(client), new SummarizeReaction(client))) {
             assertThat(reaction.idempotent()).isTrue();
-            assertThat(reaction.typeKey()).startsWith(AiService.KEY + ".");
+            assertThat(reaction.typeKey()).startsWith(AreaService.KEY + ".ai.");
             assertThat(reaction.definition().key()).isEqualTo(reaction.typeKey());
         }
     }

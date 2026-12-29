@@ -5,7 +5,6 @@ import io.github.natank25.backend.connectors.ConditionRunner;
 import io.github.natank25.backend.connectors.ConnectorService;
 import io.github.natank25.backend.connectors.ReactionRunner;
 import io.github.natank25.backend.connectors.TriggerCapability;
-import io.github.natank25.backend.connectors.ai.AiService;
 import io.github.natank25.backend.connectors.ai.ClassifyReaction;
 import io.github.natank25.backend.connectors.ai.SummarizeReaction;
 import io.github.natank25.backend.connectors.area.AreaService;
@@ -33,7 +32,6 @@ public final class Catalogs {
                 new ManualAction(),
                 new ContainsCondition(),
                 new NotifyReaction(null),
-                new AiService(),
                 new ClassifyReaction(null),
                 new SummarizeReaction(null));
     }
