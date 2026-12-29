@@ -75,7 +75,7 @@ paths:
                     code: input_too_large
                     message: The input has more than 10000 characters.
         '502':
-          description: The provider is not reachable, or the model does not exist.
+          description: The provider is not reachable, the model does not exist, or the model gave an invalid answer.
           content:
             application/json:
               schema:
@@ -166,6 +166,7 @@ components:
             - provider_unreachable
             - model_not_found
             - provider_timeout
+            - invalid_output
         message:
           type: string
     Health:

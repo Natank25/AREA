@@ -4,11 +4,23 @@
 ## File description:
 ## providers
 ##
+import json
+import os
 import re
 from abc import ABC, abstractmethod
+from pathlib import Path
 from typing import Any
 
-from app.errors import ServiceError
+import httpx
+
+from app.errors import (
+	LLMInvalidOutputError,
+	LLMModelNotFoundError,
+	LLMTimeoutError,
+	LLMUnreachableError,
+	ServiceError,
+)
+from app.use_cases import USE_CASES
 
 # Adapted from ILLMClient in SensAI (src/llm/client.py), MIT license. See NOTICE.md.
 # SensAI sends a chat with tools and a stream. AREA needs one answer for one use case.
@@ -60,9 +72,107 @@ class DeterministicProvider(Provider):
 		return "urgent" if words & URGENT_WORDS else "normal"
 
 
-# The providers that the service knows, by name. The Ollama provider comes in a later step.
+# The folder of the prompts. Each version is a folder named with its date.
+PROMPTS = Path(__file__).resolve().parent.parent / "prompts"
+# The default values of the Ollama settings. The environment variables change them.
+DEFAULT_URL = "http://ollama:11434"
+DEFAULT_MODEL = "qwen2.5:7b"
+# Shorter than the step timeout of the engine (30 seconds by default), so the user sees the AI message.
+DEFAULT_TIMEOUT_SECONDS = 20.0
+# Ollama keeps the model in memory this long after a request. The next request does not load it again.
+KEEP_ALIVE = "30m"
+DEFAULT_PROMPT_VERSION = "2026-12-29"
+# The JSON schema of each key. Ollama must give an answer with this shape.
+KEY_SCHEMAS: dict[str, dict[str, Any]] = {
+	"category": {"type": "string", "enum": ["urgent", "normal"]},
+	"summary": {"type": "string"},
+}
+
+
+class OllamaProvider(Provider):
+	"""A real model that Ollama serves. The model, the prompts and the time limit are settings."""
+
+	name = "ollama"
+
+	def __init__(self, transport: httpx.BaseTransport | None = None) -> None:
+		self.url = os.environ.get("OLLAMA_URL", DEFAULT_URL)
+		self.model = os.environ.get("AI_MODEL", DEFAULT_MODEL)
+		self.timeout = float(os.environ.get("AI_TIMEOUT_SECONDS", DEFAULT_TIMEOUT_SECONDS))
+		self.prompt_version = os.environ.get("AI_PROMPT_VERSION", DEFAULT_PROMPT_VERSION)
+		self.prompts = self._load_prompts(self.prompt_version)
+		# The tests give a transport that answers in place of Ollama.
+		self.http = httpx.Client(base_url=self.url, timeout=self.timeout, transport=transport)
+
+	def generate(self, use_case: str, text: str, keys: list[str]) -> dict[str, str]:
+		try:
+			response = self.http.post("/api/generate", json=self._body(use_case, text, keys))
+		except httpx.TimeoutException as failure:
+			raise LLMTimeoutError(f"The model did not answer in {self.timeout:g} seconds.") from failure
+		except httpx.HTTPError as failure:
+			raise LLMUnreachableError(f"Ollama cannot be reached at {self.url}.") from failure
+		if response.status_code == 404:
+			raise LLMModelNotFoundError(f"The model {self.model} is not installed in Ollama.")
+		if response.is_error:
+			raise LLMUnreachableError(f"Ollama answered with the status {response.status_code}.")
+		return self._outputs(response, keys)
+
+	def request(self, use_case: str, text: str, keys: list[str]) -> dict[str, Any]:
+		"""Adds the prompt version and the exact body that Ollama would receive."""
+		request = super().request(use_case, text, keys)
+		request["promptVersion"] = self.prompt_version
+		request["body"] = self._body(use_case, text, keys)
+		return request
+
+	# The body of POST /api/generate. Temperature 0 and a JSON schema make the answer stable and readable.
+	def _body(self, use_case: str, text: str, keys: list[str]) -> dict[str, Any]:
+		return {
+			"model": self.model,
+			"prompt": self.prompts[use_case].replace("{input}", text),
+			"stream": False,
+			"think": False,
+			"keep_alive": KEEP_ALIVE,
+			"format": {
+				"type": "object",
+				"properties": {key: KEY_SCHEMAS[key] for key in keys},
+				"required": keys,
+			},
+			"options": {"temperature": 0},
+		}
+
+	# Reads the declared keys in the answer of the model. The message of an error never holds the text.
+	@staticmethod
+	def _outputs(response: httpx.Response, keys: list[str]) -> dict[str, str]:
+		try:
+			answer = json.loads(response.json()["response"])
+		except (ValueError, KeyError, TypeError) as failure:
+			raise LLMInvalidOutputError("The model did not give a JSON object.") from failure
+		if not isinstance(answer, dict):
+			raise LLMInvalidOutputError("The model did not give a JSON object.")
+		outputs = {}
+		for key in keys:
+			value = answer.get(key)
+			allowed = KEY_SCHEMAS[key].get("enum")
+			if not isinstance(value, str) or not value.strip() or (allowed and value not in allowed):
+				raise LLMInvalidOutputError(f"The model did not give a valid value for the key {key}.")
+			outputs[key] = value.strip()
+		return outputs
+
+	# Reads one prompt file for each use case. A missing version or file stops the service at start.
+	@staticmethod
+	def _load_prompts(version: str) -> dict[str, str]:
+		folder = PROMPTS / version
+		missing = [use_case for use_case in USE_CASES if not (folder / f"{use_case}.txt").is_file()]
+		if missing:
+			raise ServiceError(
+				500, "unknown_prompt_version", f"prompts/{version} has no prompt for: {', '.join(missing)}."
+			)
+		return {use_case: (folder / f"{use_case}.txt").read_text(encoding="utf-8") for use_case in USE_CASES}
+
+
+# The providers that the service knows, by name.
 PROVIDERS: dict[str, type[Provider]] = {
 	DeterministicProvider.name: DeterministicProvider,
+	OllamaProvider.name: OllamaProvider,
 }
 
 

@@ -10,7 +10,7 @@ import logging
 import pytest
 
 import app.main
-from app.errors import LLMModelNotFoundError, LLMTimeoutError, LLMUnreachableError
+from app.errors import LLMInvalidOutputError, LLMModelNotFoundError, LLMTimeoutError, LLMUnreachableError
 from tests.test_contract import response_schema, schema_errors
 
 
@@ -89,6 +89,7 @@ def test_a_repeated_key_is_refused(client):
 		(LLMUnreachableError, 502, "provider_unreachable"),
 		(LLMModelNotFoundError, 502, "model_not_found"),
 		(LLMTimeoutError, 504, "provider_timeout"),
+		(LLMInvalidOutputError, 502, "invalid_output"),
 	],
 )
 def test_a_provider_error_gives_the_code_of_the_contract(client, monkeypatch, error, status, code):

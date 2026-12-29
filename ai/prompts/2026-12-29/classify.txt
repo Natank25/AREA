@@ -1,0 +1,8 @@
+Classify the e-mail for an automation that alerts a team about messages needing immediate action.
+Return exactly one JSON object with one field: {"category":"urgent"} or {"category":"normal"}.
+Urgent means a current issue needs prompt action to prevent or limit real impact, or a deadline requires action today.
+Resolved or historical incidents, negated alerts, and routine requests are normal unless a current urgent action is needed.
+Do not classify by the word urgent alone. The email may be in English or French.
+Do not explain.
+EMAIL:
+{input}
