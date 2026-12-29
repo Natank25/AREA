@@ -81,4 +81,22 @@ jupyter lab notebooks/02_resume_mail.ipynb
 
 The benchmark runs models sequentially and unloads each after its run. Results are exploratory: the datasets
 are synthetic and small, ROUGE is only a lexical proxy for summary quality, and memory/latency depend on the
-machine. For reproducibility, keep the notebook outputs and record the machine and Ollama/model versions.
+machine. The manually authored classification labels and reference summaries are in `notebooks/data/`; shared
+prompts are in `notebooks/prompts.py`. Each model run records its UTC start time, model name, metrics, and
+per-example results under `notebooks/runs/<timestamp>/<task>/<model>.json`. The generated run artifacts are
+ignored by git so they can be reviewed or attached separately.
+
+From `ai/`, use one command to execute both notebooks and retain dated executed copies plus one dated JSON
+record per task and model:
+
+```sh
+run_dir="notebooks/runs/$(date -u +%Y-%m-%dT%H%M%SZ)"
+mkdir -p "$run_dir"
+for notebook in notebooks/01_classification_mail.ipynb notebooks/02_resume_mail.ipynb; do
+	jupyter nbconvert --to notebook --execute --output-dir "$run_dir" "$notebook"
+done
+```
+
+The result filenames include the model name; the JSON also records `started_at_utc`, model, and the machine
+and Ollama versions shown at the start of each notebook. The classification set contains one deterministic
+provider control row, which the notebook checks against the service's actual deterministic provider.
