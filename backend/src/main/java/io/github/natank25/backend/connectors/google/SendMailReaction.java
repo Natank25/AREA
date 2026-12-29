@@ -54,7 +54,7 @@ public class SendMailReaction implements ReactionRunner {
     public CapabilityDefinition definition() {
         return new CapabilityDefinition(
                 TYPE_KEY,
-                "Sends an email",
+                "Send a mail",
                 "Sends an email from your Gmail account.",
                 List.of(
                         ParameterDefinition.required("to", "To", "string", "Email address of the recipient."),

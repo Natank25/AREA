@@ -31,7 +31,7 @@ public class MailReceivedAction implements PolledTrigger {
     public CapabilityDefinition definition() {
         return new CapabilityDefinition(
                 TYPE_KEY,
-                "Google Mail Received",
+                "Mail Received",
                 "Starts when a new email arrives",
                 List.of(),
                 List.of(
