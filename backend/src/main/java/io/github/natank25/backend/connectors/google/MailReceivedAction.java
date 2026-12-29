@@ -32,7 +32,7 @@ public class MailReceivedAction implements PolledTrigger {
         return new CapabilityDefinition(
                 TYPE_KEY,
                 "Google Mail Received",
-                "Triggered when a new email is received",
+                "Starts when a new email arrives",
                 List.of(),
                 List.of(
                         new OutputDefinition("mail_id", "Mail ID", "string", "The Google id of the received mail"),
