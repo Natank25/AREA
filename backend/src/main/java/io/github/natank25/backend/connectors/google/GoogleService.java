@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 public class GoogleService implements ConnectorService {
 
     public static final String KEY = "google";
+    public static final String GMAIL_API_URL = "https://gmail.googleapis.com";
 
     @Override
     public String key() {
@@ -34,7 +35,7 @@ public class GoogleService implements ConnectorService {
         return Optional.of(new OAuthDefinition(
                 "https://accounts.google.com/o/oauth2/v2/auth",
                 "https://oauth2.googleapis.com/token",
-                List.of("https://www.googleapis.com/auth/gmail.readonly"),
+                List.of("https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.send"),
                 Map.of("access_type", "offline")));
     }
 }

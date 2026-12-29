@@ -237,7 +237,9 @@ class ConnectionOAuthServiceTests {
 
         ServiceConnection connection = service.exchange(USER_ID, "google", "completion-code");
 
-        assertThat(connection.getScopes()).containsExactly("https://www.googleapis.com/auth/gmail.readonly");
+        assertThat(connection.getScopes())
+                .containsExactly(
+                        "https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.send");
         assertThat(connection.getExpiresAt()).isNull();
         assertThat(connection.getRefreshToken()).isNull();
     }
