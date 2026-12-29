@@ -13,13 +13,13 @@ SEC features also need the security evidence note.
 
 Owner: Armand, Sacha.
 
-The AI service is in `ai/`. Its contract is `ai/openapi.yaml`. The Reactions `ai.classify` and `ai.summarize`
+The AI service is in `ai/`. Its contract is `ai/openapi.yaml`. The Reactions `area.ai.classify` and `area.ai.summarize`
 call it from the application server (pull request #189). A box is ticked only when the proof works on `dev`.
 
 1. [ ] An AI node participates in the ordinary workflow and key path mechanism.
-   - Proof: the Workflow "Triage with AI" runs a manual Action, then `ai.classify`, then a Condition on
+   - Proof: the Workflow "Triage with AI" runs a manual Action, then `area.ai.classify`, then a Condition on
      `{{ classify.category }}`. The text "urgent: the server is down" gives the notification "Urgent message".
-     The text "lunch at noon" gives "Normal message". The Reactions are in `GET /api/v1/catalog` under the Service `ai`.
+     The text "lunch at noon" gives "Normal message". The Reactions are in `GET /api/v1/catalog` under the Service `area`.
    - Open: the Reactions are in pull request #189, not yet merged.
 2. [ ] Model access sits behind an abstraction with a real implementation and a deterministic one, and switching between them is configuration.
    - Proof: `ai/app/providers.py` defines the abstract class `Provider` and the class `DeterministicProvider`.
