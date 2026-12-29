@@ -1,6 +1,7 @@
 package io.github.natank25.backend.api.workflow;
 
 import io.github.natank25.backend.catalog.CatalogServiceRepository;
+import io.github.natank25.backend.connectors.PolledTrigger;
 import io.github.natank25.backend.connectors.ScheduledTrigger;
 import io.github.natank25.backend.hooks.Subscription;
 import io.github.natank25.backend.hooks.SubscriptionMode;
@@ -37,13 +38,15 @@ public class WorkflowActivationService {
     private final SubscriptionRepository subscriptions;
     private final CatalogServiceRepository services;
     private final Map<String, ScheduledTrigger> scheduledTriggers;
+    private final Map<String, PolledTrigger> polledTriggers;
 
     public WorkflowActivationService(
             WorkflowRepository workflows,
             NodeRepository nodes,
             SubscriptionRepository subscriptions,
             CatalogServiceRepository services,
-            ObjectProvider<ScheduledTrigger> scheduledTriggers) {
+            ObjectProvider<ScheduledTrigger> scheduledTriggers,
+            ObjectProvider<PolledTrigger> polledTriggers) {
         this.workflows = workflows;
         this.nodes = nodes;
         this.subscriptions = subscriptions;
@@ -51,6 +54,9 @@ public class WorkflowActivationService {
         this.scheduledTriggers = scheduledTriggers
                 .orderedStream()
                 .collect(Collectors.toUnmodifiableMap(ScheduledTrigger::typeKey, Function.identity()));
+        this.polledTriggers = polledTriggers
+                .orderedStream()
+                .collect(Collectors.toUnmodifiableMap(PolledTrigger::typeKey, Function.identity()));
     }
 
     @Transactional
@@ -69,15 +75,17 @@ public class WorkflowActivationService {
         Instant nextRunAt = null;
         if (MANUAL_TRIGGER.equals(trigger.getTypeKey())) {
             mode = SubscriptionMode.MANUAL;
+        } else if (polledTriggers.containsKey(trigger.getTypeKey())) {
+            requireValid(polledTriggers.get(trigger.getTypeKey()).validate(trigger.getConfig()));
+            mode = SubscriptionMode.POLL;
+            // The first poll comes soon: it only sets the position, from which the next polls find new events.
+            nextRunAt = Instant.now();
         } else {
             ScheduledTrigger scheduled = scheduledTriggers.get(trigger.getTypeKey());
             if (scheduled == null) {
                 throw new WorkflowNotTriggerableException(workflowId, "its action is not available yet");
             }
-            List<String> errors = scheduled.validate(trigger.getConfig());
-            if (!errors.isEmpty()) {
-                throw new InvalidWorkflowDefinitionException(String.join("; ", errors));
-            }
+            requireValid(scheduled.validate(trigger.getConfig()));
             mode = SubscriptionMode.SCHEDULE;
             Instant now = Instant.now();
             nextRunAt = scheduled
@@ -106,6 +114,12 @@ public class WorkflowActivationService {
         workflow.setEnabled(false);
         subscriptions.findByWorkflowId(workflowId).ifPresent(subscription -> subscription.setNextRunAt(null));
         return workflows.save(workflow);
+    }
+
+    private static void requireValid(List<String> errors) {
+        if (!errors.isEmpty()) {
+            throw new InvalidWorkflowDefinitionException(String.join("; ", errors));
+        }
     }
 
     private Workflow ownedWorkflow(UUID ownerId, UUID workflowId) {

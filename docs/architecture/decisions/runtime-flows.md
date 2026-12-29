@@ -44,6 +44,21 @@ Issue #92 implements them as follows (D9, D14):
 - Each step runs with the step timeout of the workflow settings. A failing step
   fails its execution only.
 
+Issue #186 adds the polling of external services:
+
+- A polled trigger returns the new events with the service's own event ids, and a
+  state: its position in the service. The event id is the occurrence's external id,
+  so an event returned by two polls starts one execution.
+- The worker claims a due `poll` subscription with `SKIP LOCKED` and moves its
+  `next_run_at` one interval ahead (at least one minute) before it calls the
+  service. That time is the lease: no other worker polls it before, and a failed
+  poll or a stopped worker is tried again then. No transaction stays open during
+  the call.
+- The new occurrences and the new state are stored in one transaction. The result
+  is dropped if the workflow was disabled or enabled again during the poll.
+- Enabling a workflow empties the state. The first poll only sets the position,
+  so the events from before the workflow was enabled start nothing.
+
 ## Initial triggers on record
 
 | Trigger | Example occurrence |

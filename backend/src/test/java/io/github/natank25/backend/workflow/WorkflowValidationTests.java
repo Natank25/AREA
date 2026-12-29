@@ -2,9 +2,12 @@ package io.github.natank25.backend.workflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import io.github.natank25.backend.connectors.ScheduledTrigger;
+import io.github.natank25.backend.connectors.TriggerCapability;
 import io.github.natank25.backend.testsupport.Catalogs;
+import io.github.natank25.backend.testsupport.ScriptedPolledTrigger;
+import io.github.natank25.backend.testsupport.TestConnectorService;
 import io.github.natank25.backend.workflow.WorkflowCreationService.NodeDefinition;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
@@ -14,13 +17,15 @@ class WorkflowValidationTests {
     private final WorkflowCreationService service = service();
 
     private static WorkflowCreationService service() {
-        List<Object> beans = Catalogs.productionBeans();
+        List<Object> beans = new ArrayList<>(Catalogs.productionBeans());
+        beans.add(new TestConnectorService().testService());
+        beans.add(new ScriptedPolledTrigger());
         return new WorkflowCreationService(
                 null,
                 null,
                 null,
                 Catalogs.of(beans),
-                Catalogs.beanFactory(beans).getBeanProvider(ScheduledTrigger.class));
+                Catalogs.beanFactory(beans).getBeanProvider(TriggerCapability.class));
     }
 
     private static NodeDefinition action(String typeKey, Map<String, Object> config, String next) {
@@ -132,6 +137,14 @@ class WorkflowValidationTests {
                         action("timer.every", Map.of("every", "hourly"), "send"),
                         reaction("send", "area.notify", notify("hi"), null)))
                 .containsExactly("Node start: every must be an ISO-8601 duration, such as PT1H");
+    }
+
+    @Test
+    void rejectsAnInvalidPolledTriggerConfig() {
+        assertThat(validate(
+                        action(ScriptedPolledTrigger.TYPE_KEY, Map.of("interval", "often"), "send"),
+                        reaction("send", "area.notify", notify("hi"), null)))
+                .containsExactly("Node start: interval must be an ISO-8601 duration");
     }
 
     @Test
