@@ -23,11 +23,11 @@ import java.util.Map;
  */
 abstract class AiReaction implements ReactionRunner {
 
-    private final AiClient client;
+    private final AiGateway gateway;
     private final String useCase;
 
-    AiReaction(AiClient client, String useCase) {
-        this.client = client;
+    AiReaction(AiGateway gateway, String useCase) {
+        this.gateway = gateway;
         this.useCase = useCase;
     }
 
@@ -54,7 +54,7 @@ abstract class AiReaction implements ReactionRunner {
             throw StepException.permanent(typeKey() + " needs a 'text'");
         }
         List<String> keys = PublishedKeys.declared(definition(), context.config());
-        Map<String, String> outputs = client.generate(useCase, text, keys);
+        Map<String, String> outputs = gateway.generate(context.ownerId(), useCase, text, keys);
         Map<String, Object> published = new LinkedHashMap<>();
         keys.forEach(key -> published.put(key, outputs.get(key)));
         return published;
