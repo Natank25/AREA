@@ -5,7 +5,7 @@
  ** AiCache
  */
 
-package io.github.natank25.backend.connectors.ai;
+package io.github.natank25.backend.connectors.area.ai;
 
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;

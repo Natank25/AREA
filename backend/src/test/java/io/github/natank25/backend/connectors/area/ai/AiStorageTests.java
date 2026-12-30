@@ -5,7 +5,7 @@
  ** AiStorageTests
  */
 
-package io.github.natank25.backend.connectors.ai;
+package io.github.natank25.backend.connectors.area.ai;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;

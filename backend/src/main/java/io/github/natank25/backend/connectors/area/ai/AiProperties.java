@@ -5,7 +5,7 @@
  ** AiProperties
  */
 
-package io.github.natank25.backend.connectors.ai;
+package io.github.natank25.backend.connectors.area.ai;
 
 import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;

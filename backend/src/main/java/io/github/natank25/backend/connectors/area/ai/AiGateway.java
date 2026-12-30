@@ -5,7 +5,7 @@
  ** AiGateway
  */
 
-package io.github.natank25.backend.connectors.ai;
+package io.github.natank25.backend.connectors.area.ai;
 
 import io.github.natank25.backend.connectors.StepException;
 import java.util.List;
