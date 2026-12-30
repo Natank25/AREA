@@ -12,10 +12,7 @@ import java.util.Optional;
  */
 public interface ScheduledTrigger extends TriggerCapability {
 
-    /**
-     * Lists the problems of a trigger node's config, one message per field, so a version with an
-     * invalid config can be refused when it is saved. Empty when the config is valid.
-     */
+    @Override
     List<String> validate(Map<String, Object> config);
 
     /**

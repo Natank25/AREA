@@ -169,7 +169,7 @@ public class ConnectionOAuthService {
     private void requireAvailableService(String serviceKey) {
         catalogServices
                 .findById(serviceKey)
-                .filter(candidate -> candidate.getDisabledAt() == null && candidate.isRequiresOauth())
+                .filter(candidate -> candidate.getDisabledAt() == null)
                 .orElseThrow(() -> new AuthException(HttpStatus.NOT_FOUND, "OAuth service is not available"));
     }
 

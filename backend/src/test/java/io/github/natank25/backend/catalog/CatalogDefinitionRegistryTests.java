@@ -21,7 +21,10 @@ import org.junit.jupiter.api.Test;
 class CatalogDefinitionRegistryTests {
 
     private static final List<CatalogService> ALL_ENABLED = List.of(
-            new CatalogService("area", false), new CatalogService("google", true), new CatalogService("timer", false));
+            new CatalogService("area"),
+            new CatalogService("deezer"),
+            new CatalogService("google"),
+            new CatalogService("timer"));
 
     private final CatalogDefinitionRegistry catalog = Catalogs.of(Catalogs.productionBeans());
 
@@ -29,7 +32,9 @@ class CatalogDefinitionRegistryTests {
     void groupsTheRunnersByTheServiceOfTheirTypeKey() {
         CatalogResponse response = catalog.response(ALL_ENABLED);
 
-        assertThat(response.services()).extracting(ServiceDefinition::key).containsExactly("area", "google", "timer");
+        assertThat(response.services())
+                .extracting(ServiceDefinition::key)
+                .containsExactly("area", "deezer", "google", "timer");
         assertThat(service(response, "area").actions())
                 .extracting(CapabilityDefinition::key)
                 .containsExactly("area.manual");
@@ -42,6 +47,14 @@ class CatalogDefinitionRegistryTests {
         assertThat(service(response, "timer").reactions()).isEmpty();
         assertThat(service(response, "google").actions()).isEmpty();
         assertThat(service(response, "google").requiresOauth()).isTrue();
+        assertThat(service(response, "deezer").reactions())
+                .extracting(CapabilityDefinition::key)
+                .containsExactly("deezer.play_sound");
+        assertThat(service(response, "deezer").requiresOauth()).isFalse();
+        assertThat(service(response, "timer").requiresOauth()).isFalse();
+        assertThat(service(response, "deezer").reactions().getFirst().outputs())
+                .extracting(OutputDefinition::key)
+                .containsExactly("preview_url", "title", "artist");
         assertThat(response.conditions()).extracting(CapabilityDefinition::key).containsExactly("area.contains");
         assertThat(response.loops()).isEmpty();
 
@@ -89,16 +102,24 @@ class CatalogDefinitionRegistryTests {
 
     @Test
     void aDisabledOrMissingServiceHidesItsCapabilities() {
-        CatalogService area = new CatalogService("area", false);
+        CatalogService area = new CatalogService("area");
         area.setDisabledAt(Instant.now());
 
-        CatalogResponse response = catalog.response(List.of(area, new CatalogService("timer", false)));
+        CatalogResponse response = catalog.response(List.of(area, new CatalogService("timer")));
 
         assertThat(response.services()).extracting(ServiceDefinition::key).containsExactly("timer");
         assertThat(response.conditions()).isEmpty();
         assertThat(catalog.reaction("area.notify"))
                 .as("lookups ignore the enabled state")
                 .isPresent();
+    }
+
+    @Test
+    void aServiceRequiresOauthWhenItsConnectorDeclaresIt() {
+        assertThat(catalog.requiresOauth("google")).isTrue();
+        assertThat(catalog.requiresOauth("deezer")).isFalse();
+        assertThat(catalog.requiresOauth("timer")).isFalse();
+        assertThat(catalog.requiresOauth("unknown")).isFalse();
     }
 
     @Test
