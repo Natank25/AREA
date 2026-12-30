@@ -20,8 +20,8 @@ import org.junit.jupiter.api.Test;
 
 class CatalogDefinitionRegistryTests {
 
-    private static final List<CatalogService> ALL_ENABLED = List.of(
-            new CatalogService("area", false), new CatalogService("google", true), new CatalogService("timer", false));
+    private static final List<CatalogService> ALL_ENABLED =
+            List.of(new CatalogService("area"), new CatalogService("google"), new CatalogService("timer"));
 
     private final CatalogDefinitionRegistry catalog = Catalogs.of(Catalogs.productionBeans());
 
@@ -42,6 +42,7 @@ class CatalogDefinitionRegistryTests {
         assertThat(service(response, "timer").reactions()).isEmpty();
         assertThat(service(response, "google").actions()).isEmpty();
         assertThat(service(response, "google").requiresOauth()).isTrue();
+        assertThat(service(response, "timer").requiresOauth()).isFalse();
         assertThat(response.conditions()).extracting(CapabilityDefinition::key).containsExactly("area.contains");
         assertThat(response.loops()).isEmpty();
 
@@ -89,16 +90,23 @@ class CatalogDefinitionRegistryTests {
 
     @Test
     void aDisabledOrMissingServiceHidesItsCapabilities() {
-        CatalogService area = new CatalogService("area", false);
+        CatalogService area = new CatalogService("area");
         area.setDisabledAt(Instant.now());
 
-        CatalogResponse response = catalog.response(List.of(area, new CatalogService("timer", false)));
+        CatalogResponse response = catalog.response(List.of(area, new CatalogService("timer")));
 
         assertThat(response.services()).extracting(ServiceDefinition::key).containsExactly("timer");
         assertThat(response.conditions()).isEmpty();
         assertThat(catalog.reaction("area.notify"))
                 .as("lookups ignore the enabled state")
                 .isPresent();
+    }
+
+    @Test
+    void aServiceRequiresOauthWhenItsConnectorDeclaresIt() {
+        assertThat(catalog.requiresOauth("google")).isTrue();
+        assertThat(catalog.requiresOauth("timer")).isFalse();
+        assertThat(catalog.requiresOauth("unknown")).isFalse();
     }
 
     @Test

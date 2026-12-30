@@ -91,7 +91,7 @@ class ConnectionOAuthServiceTests {
 
     @Test
     void startBuildsPkceAuthorizationRedirect() {
-        when(catalogServices.findById("google")).thenReturn(Optional.of(new CatalogService("google", true)));
+        when(catalogServices.findById("google")).thenReturn(Optional.of(new CatalogService("google")));
         when(stateService.create(USER_ID, "google", CLIENT_REDIRECT_URI))
                 .thenReturn(new OAuthAuthorizationStateService.AuthorizationRequest("opaque-state", "pkce-challenge"));
 
@@ -117,7 +117,7 @@ class ConnectionOAuthServiceTests {
         when(user.getId()).thenReturn(USER_ID);
         when(user.getDisabledAt()).thenReturn(null);
         when(users.findById(USER_ID)).thenReturn(Optional.of(user));
-        when(catalogServices.findById("google")).thenReturn(Optional.of(new CatalogService("google", true)));
+        when(catalogServices.findById("google")).thenReturn(Optional.of(new CatalogService("google")));
     }
 
     @Test
@@ -208,7 +208,7 @@ class ConnectionOAuthServiceTests {
                 .thenReturn(
                         Optional.of(completed(USER_ID, "google", Instant.now().plusSeconds(60))));
         when(users.findById(USER_ID)).thenReturn(Optional.of(mock(User.class)));
-        when(catalogServices.findById("google")).thenReturn(Optional.of(new CatalogService("google", true)));
+        when(catalogServices.findById("google")).thenReturn(Optional.of(new CatalogService("google")));
         tokenServer
                 .expect(requestTo("https://oauth2.googleapis.com/token"))
                 .andRespond(org.springframework.test.web.client.response.MockRestResponseCreators.withServerError());
@@ -237,7 +237,9 @@ class ConnectionOAuthServiceTests {
 
         ServiceConnection connection = service.exchange(USER_ID, "google", "completion-code");
 
-        assertThat(connection.getScopes()).containsExactly("https://www.googleapis.com/auth/gmail.readonly");
+        assertThat(connection.getScopes())
+                .containsExactly(
+                        "https://www.googleapis.com/auth/gmail.readonly", "https://www.googleapis.com/auth/gmail.send");
         assertThat(connection.getExpiresAt()).isNull();
         assertThat(connection.getRefreshToken()).isNull();
     }
@@ -259,7 +261,7 @@ class ConnectionOAuthServiceTests {
                 .thenReturn(
                         Optional.of(completed(USER_ID, "google", Instant.now().plusSeconds(60))));
         when(users.findById(USER_ID)).thenReturn(Optional.of(mock(User.class)));
-        when(catalogServices.findById("google")).thenReturn(Optional.of(new CatalogService("google", true)));
+        when(catalogServices.findById("google")).thenReturn(Optional.of(new CatalogService("google")));
         respondWith(body);
 
         assertThatThrownBy(() -> service.exchange(USER_ID, "google", "completion-code"))
@@ -283,7 +285,7 @@ class ConnectionOAuthServiceTests {
                 .thenReturn(
                         Optional.of(completed(USER_ID, "google", Instant.now().plusSeconds(60))));
         when(users.findById(USER_ID)).thenReturn(Optional.of(mock(User.class)));
-        when(catalogServices.findById("google")).thenReturn(Optional.of(new CatalogService("google", true)));
+        when(catalogServices.findById("google")).thenReturn(Optional.of(new CatalogService("google")));
         tokenServer
                 .expect(requestTo("https://oauth2.googleapis.com/token"))
                 .andRespond(withBadRequest()

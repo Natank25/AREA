@@ -6,6 +6,7 @@ import io.github.natank25.backend.api.system.PingController;
 import io.github.natank25.backend.common.AreaProperties;
 import io.github.natank25.backend.execution.ExecutionRunner;
 import io.github.natank25.backend.execution.JobQueue;
+import io.github.natank25.backend.hooks.PolledTriggers;
 import io.github.natank25.backend.hooks.TimerTriggers;
 import io.github.natank25.backend.worker.ExecutionWorker;
 import io.github.natank25.backend.worker.TriggerWorker;
@@ -25,7 +26,8 @@ class ProfileComponentActivationTests {
                     TriggerWorker.class)
             .withBean(JobQueue.class, () -> Mockito.mock(JobQueue.class))
             .withBean(ExecutionRunner.class, () -> Mockito.mock(ExecutionRunner.class))
-            .withBean(TimerTriggers.class, () -> Mockito.mock(TimerTriggers.class));
+            .withBean(TimerTriggers.class, () -> Mockito.mock(TimerTriggers.class))
+            .withBean(PolledTriggers.class, () -> Mockito.mock(PolledTriggers.class));
 
     @Test
     void apiProfileActivatesOnlyApiComponent() {

@@ -4,7 +4,7 @@ import io.github.natank25.backend.catalog.CatalogDefinitionRegistry;
 import io.github.natank25.backend.connectors.CapabilityDefinition;
 import io.github.natank25.backend.connectors.ParameterDefinition;
 import io.github.natank25.backend.connectors.PublishedKeys;
-import io.github.natank25.backend.connectors.ScheduledTrigger;
+import io.github.natank25.backend.connectors.TriggerCapability;
 import java.util.ArrayDeque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -28,21 +28,20 @@ public class WorkflowCreationService {
     private final WorkflowVersionRepository versions;
     private final NodeRepository nodes;
     private final CatalogDefinitionRegistry catalog;
-    private final Map<String, ScheduledTrigger> scheduledTriggers;
+    private final Map<String, TriggerCapability> triggers;
 
     public WorkflowCreationService(
             WorkflowRepository workflows,
             WorkflowVersionRepository versions,
             NodeRepository nodes,
             CatalogDefinitionRegistry catalog,
-            ObjectProvider<ScheduledTrigger> scheduledTriggers) {
+            ObjectProvider<TriggerCapability> triggers) {
         this.workflows = workflows;
         this.versions = versions;
         this.nodes = nodes;
         this.catalog = catalog;
-        this.scheduledTriggers = scheduledTriggers
-                .orderedStream()
-                .collect(Collectors.toUnmodifiableMap(ScheduledTrigger::typeKey, Function.identity()));
+        this.triggers = triggers.orderedStream()
+                .collect(Collectors.toUnmodifiableMap(TriggerCapability::typeKey, Function.identity()));
     }
 
     @Transactional
@@ -263,8 +262,8 @@ public class WorkflowCreationService {
         }
         for (NodeDefinition node : definition) {
             Map<String, Object> config = node.config() == null ? Map.of() : node.config();
-            if (node.kind() == NodeKind.TRIGGER && scheduledTriggers.containsKey(node.typeKey())) {
-                List<String> errors = scheduledTriggers.get(node.typeKey()).validate(config);
+            if (node.kind() == NodeKind.TRIGGER && triggers.containsKey(node.typeKey())) {
+                List<String> errors = triggers.get(node.typeKey()).validate(config);
                 if (!errors.isEmpty()) {
                     throw invalid("Node " + node.key() + ": " + String.join("; ", errors));
                 }
