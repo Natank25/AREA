@@ -38,9 +38,9 @@ public class PlaySoundReaction implements ReactionRunner {
                 TYPE_KEY,
                 "Play a sound",
                 "Provides a Deezer track preview that can be played from the web run history.",
-                List.of(ParameterDefinition.required("trackId", "Track ID", "string", "Numeric Deezer track ID.")),
+                List.of(ParameterDefinition.required("track_id", "Track ID", "string", "Numeric Deezer track ID.")),
                 List.of(
-                        new OutputDefinition("previewUrl", "Preview", "string", "URL of the Deezer audio preview."),
+                        new OutputDefinition("preview_url", "Preview", "string", "URL of the Deezer audio preview."),
                         new OutputDefinition("title", "Title", "string", "Title of the track."),
                         new OutputDefinition("artist", "Artist", "string", "Artist of the track.")),
                 List.of("music", "audio"));
@@ -53,9 +53,9 @@ public class PlaySoundReaction implements ReactionRunner {
 
     @Override
     public Map<String, Object> run(StepContext context) throws StepException {
-        Object configuredId = context.config().get("trackId");
+        Object configuredId = context.config().get("track_id");
         if (!(configuredId instanceof String trackId) || !trackId.matches("[1-9][0-9]*")) {
-            throw StepException.permanent(TYPE_KEY + " needs a numeric 'trackId'");
+            throw StepException.permanent(TYPE_KEY + " needs a numeric 'track_id'");
         }
 
         Track track;
@@ -83,7 +83,7 @@ public class PlaySoundReaction implements ReactionRunner {
         }
 
         return Map.of(
-                "previewUrl",
+                "preview_url",
                 track.preview(),
                 "title",
                 track.title(),

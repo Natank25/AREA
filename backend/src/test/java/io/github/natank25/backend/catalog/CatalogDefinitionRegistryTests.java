@@ -54,7 +54,7 @@ class CatalogDefinitionRegistryTests {
         assertThat(service(response, "timer").requiresOauth()).isFalse();
         assertThat(service(response, "deezer").reactions().getFirst().outputs())
                 .extracting(OutputDefinition::key)
-                .containsExactly("previewUrl", "title", "artist");
+                .containsExactly("preview_url", "title", "artist");
         assertThat(response.conditions()).extracting(CapabilityDefinition::key).containsExactly("area.contains");
         assertThat(response.loops()).isEmpty();
 

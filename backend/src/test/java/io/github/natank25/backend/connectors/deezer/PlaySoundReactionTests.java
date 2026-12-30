@@ -37,9 +37,9 @@ class PlaySoundReactionTests {
                      "preview":"https://cdns-preview-1.dzcdn.net/stream/preview.mp3"}
                     """, MediaType.APPLICATION_JSON));
 
-        assertThat(reaction.run(context(Map.of("trackId", "12345"))))
+        assertThat(reaction.run(context(Map.of("track_id", "12345"))))
                 .isEqualTo(Map.of(
-                        "previewUrl", "https://cdns-preview-1.dzcdn.net/stream/preview.mp3",
+                        "preview_url", "https://cdns-preview-1.dzcdn.net/stream/preview.mp3",
                         "title", "Test track",
                         "artist", "Test artist"));
         server.verify();
@@ -48,10 +48,10 @@ class PlaySoundReactionTests {
     @Test
     void missingOrInvalidTrackIdFailsWithoutCallingDeezer() {
         assertPermanent(Map.of());
-        assertPermanent(Map.of("trackId", ""));
-        assertPermanent(Map.of("trackId", "0"));
-        assertPermanent(Map.of("trackId", "../other"));
-        assertPermanent(Map.of("trackId", 12345));
+        assertPermanent(Map.of("track_id", ""));
+        assertPermanent(Map.of("track_id", "0"));
+        assertPermanent(Map.of("track_id", "../other"));
+        assertPermanent(Map.of("track_id", 12345));
         server.verify();
     }
 
@@ -61,7 +61,7 @@ class PlaySoundReactionTests {
             {"id":12345,"title":"Test track","artist":{"name":"Test artist"},"preview":""}
             """, MediaType.APPLICATION_JSON));
 
-        assertPermanent(Map.of("trackId", "12345"));
+        assertPermanent(Map.of("track_id", "12345"));
         server.verify();
     }
 
@@ -72,7 +72,7 @@ class PlaySoundReactionTests {
              "preview":"https://example.com/preview.mp3"}
             """, MediaType.APPLICATION_JSON));
 
-        assertPermanent(Map.of("trackId", "12345"));
+        assertPermanent(Map.of("track_id", "12345"));
         server.verify();
     }
 
@@ -82,7 +82,7 @@ class PlaySoundReactionTests {
             {"error":{"message":"Track not found"}}
             """, MediaType.APPLICATION_JSON));
 
-        assertPermanent(Map.of("trackId", "12345"));
+        assertPermanent(Map.of("track_id", "12345"));
         server.verify();
     }
 
@@ -90,7 +90,7 @@ class PlaySoundReactionTests {
     void rateLimitingIsRetryable() {
         server.expect(requestTo(TRACK)).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS));
 
-        assertRetryable(Map.of("trackId", "12345"));
+        assertRetryable(Map.of("track_id", "12345"));
         server.verify();
     }
 
@@ -98,7 +98,7 @@ class PlaySoundReactionTests {
     void aServerErrorIsRetryable() {
         server.expect(requestTo(TRACK)).andRespond(withServerError());
 
-        assertRetryable(Map.of("trackId", "12345"));
+        assertRetryable(Map.of("track_id", "12345"));
         server.verify();
     }
 
