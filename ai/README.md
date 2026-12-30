@@ -62,7 +62,7 @@ The tests in `tests/test_contract.py` fail when the code and `openapi.yaml` do n
 
 ## Benchmark
 
-Two Ollama notebooks compare the same five local models on separate features:
+The classification notebook compares five local Ollama models plus the deterministic provider; the summarization notebook compares the same five Ollama models:
 
 - [`notebooks/01_classification_mail.ipynb`](notebooks/01_classification_mail.ipynb): classification quality, JSON validity, latency, token throughput, and memory.
 - [`notebooks/02_resume_mail.ipynb`](notebooks/02_resume_mail.ipynb): reference-summary overlap, output length, JSON validity, latency, token throughput, and memory.
@@ -81,10 +81,12 @@ jupyter lab notebooks/02_resume_mail.ipynb
 
 The benchmark runs models sequentially and unloads each after its run. Results are exploratory: the datasets
 are synthetic and small, ROUGE is only a lexical proxy for summary quality, and memory/latency depend on the
-machine. The manually authored classification labels and reference summaries are in `notebooks/data/`; shared
-prompts are in `notebooks/prompts.py`. Each model run records its UTC start time, model name, metrics, and
-per-example results under `notebooks/runs/<timestamp>/<task>/<model>.json`. The generated run artifacts are
-ignored by git so they can be reviewed or attached separately.
+machine. Armand Lecomte authored the synthetic classification examples and gold labels, and wrote the
+reference summaries; there was no independent annotation or adjudication. The data are in `notebooks/data/`;
+shared prompts are in `notebooks/prompts.py`. Each model run records its UTC start time, model name, metrics, and
+per-example results under `notebooks/runs/<timestamp>/<task>/<model>.json`. Generated run artifacts are
+ignored by git by default. Two dated classification run records are checked in as benchmark evidence; later
+runs can be reviewed or attached separately.
 
 From `ai/`, use one command to execute both notebooks and retain dated executed copies plus one dated JSON
 record per task and model:

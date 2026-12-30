@@ -1,0 +1,989 @@
+{
+  "model": "mistral:7b",
+  "started_at_utc": "2026-12-30T09:26:40.960739+00:00",
+  "environment": {
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.39",
+    "logical_cpu_count": 20,
+    "total_ram_bytes": 16486629376,
+    "total_swap_bytes": 4294963200,
+    "ollama_version": "0.40.25"
+  },
+  "results": [
+    {
+      "id": "en-01",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 10.908620847
+    },
+    {
+      "id": "en-02",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.230273846
+    },
+    {
+      "id": "en-03",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.183062995
+    },
+    {
+      "id": "en-04",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.170680218
+    },
+    {
+      "id": "en-05",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.169856959
+    },
+    {
+      "id": "en-06",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.164293109
+    },
+    {
+      "id": "en-07",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.195944654
+    },
+    {
+      "id": "en-08",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.164196036
+    },
+    {
+      "id": "fr-01",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.204689123
+    },
+    {
+      "id": "fr-02",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.209019739
+    },
+    {
+      "id": "fr-03",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.180773573
+    },
+    {
+      "id": "fr-04",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.174278268
+    },
+    {
+      "id": "fr-05",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.205660095
+    },
+    {
+      "id": "fr-06",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.165402388
+    },
+    {
+      "id": "fr-07",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.205602897
+    },
+    {
+      "id": "fr-08",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.16914303
+    },
+    {
+      "id": "en-long-01",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.248858209
+    },
+    {
+      "id": "en-long-02",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.203487071
+    },
+    {
+      "id": "en-long-03",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.240090337
+    },
+    {
+      "id": "en-long-04",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.198318389
+    },
+    {
+      "id": "en-long-05",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.230346505
+    },
+    {
+      "id": "en-long-06",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.197412487
+    },
+    {
+      "id": "fr-long-01",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.291504513
+    },
+    {
+      "id": "fr-long-02",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.217861913
+    },
+    {
+      "id": "fr-long-03",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.250727186
+    },
+    {
+      "id": "fr-long-04",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.214289822
+    },
+    {
+      "id": "fr-long-05",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.243766297
+    },
+    {
+      "id": "fr-long-06",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.203837863
+    },
+    {
+      "id": "en-implicit-u1",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.221775143
+    },
+    {
+      "id": "fr-implicit-u1",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.222717645
+    },
+    {
+      "id": "en-implicit-n1",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.188792484
+    },
+    {
+      "id": "fr-implicit-n1",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.19724141
+    },
+    {
+      "id": "en-negation-u1",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.21203067
+    },
+    {
+      "id": "fr-negation-u1",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.211600748
+    },
+    {
+      "id": "en-negation-n1",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.186262512
+    },
+    {
+      "id": "fr-negation-n1",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.187740417
+    },
+    {
+      "id": "en-keyword-u1",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.209947215
+    },
+    {
+      "id": "fr-keyword-u1",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.220640484
+    },
+    {
+      "id": "en-keyword-n1",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.185259786
+    },
+    {
+      "id": "fr-keyword-n1",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.192079862
+    },
+    {
+      "id": "en-context-u1",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.210915407
+    },
+    {
+      "id": "fr-context-u1",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.22272226
+    },
+    {
+      "id": "en-context-n1",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.187014629
+    },
+    {
+      "id": "fr-context-n1",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.19319065
+    },
+    {
+      "id": "en-implicit-u2",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.222167906
+    },
+    {
+      "id": "fr-implicit-u2",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.222547032
+    },
+    {
+      "id": "en-implicit-n2",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.182726048
+    },
+    {
+      "id": "fr-implicit-n2",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.187603571
+    },
+    {
+      "id": "en-negation-u2",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.216551007
+    },
+    {
+      "id": "fr-negation-u2",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.229006121
+    },
+    {
+      "id": "en-negation-n2",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.187598152
+    },
+    {
+      "id": "fr-negation-n2",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.199457566
+    },
+    {
+      "id": "en-keyword-u2",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.213453796
+    },
+    {
+      "id": "fr-keyword-u2",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.230689473
+    },
+    {
+      "id": "en-keyword-n2",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.185168245
+    },
+    {
+      "id": "fr-keyword-n2",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.19487977
+    },
+    {
+      "id": "en-context-u2",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.213673403
+    },
+    {
+      "id": "fr-context-u2",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.231275243
+    },
+    {
+      "id": "en-context-n2",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.190229655
+    },
+    {
+      "id": "fr-context-n2",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.205064618
+    },
+    {
+      "id": "en-deadline-u1",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.214162268
+    },
+    {
+      "id": "fr-deadline-u1",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.224810088
+    },
+    {
+      "id": "en-deadline-u2",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.21148309
+    },
+    {
+      "id": "fr-deadline-u2",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.225272403
+    },
+    {
+      "id": "en-deadline-n1",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.183383448
+    },
+    {
+      "id": "fr-deadline-n1",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.196517869
+    },
+    {
+      "id": "en-deadline-n2",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.18649571
+    },
+    {
+      "id": "fr-deadline-n2",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.196042243
+    },
+    {
+      "id": "en-uncertainty-u1",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.214015124
+    },
+    {
+      "id": "fr-uncertainty-u1",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.225179574
+    },
+    {
+      "id": "en-uncertainty-u2",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.216071569
+    },
+    {
+      "id": "fr-uncertainty-u2",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.225119091
+    },
+    {
+      "id": "en-uncertainty-n1",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.18968646
+    },
+    {
+      "id": "fr-uncertainty-n1",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.186413095
+    },
+    {
+      "id": "en-uncertainty-n2",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.177966257
+    },
+    {
+      "id": "fr-uncertainty-n2",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.197005793
+    },
+    {
+      "id": "en-impact-u1",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.226307609
+    },
+    {
+      "id": "fr-impact-u1",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.232822548
+    },
+    {
+      "id": "en-impact-u2",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.212115966
+    },
+    {
+      "id": "fr-impact-u2",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.224266579
+    },
+    {
+      "id": "en-impact-n1",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.190883373
+    },
+    {
+      "id": "fr-impact-n1",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.200626872
+    },
+    {
+      "id": "en-impact-n2",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.185383511
+    },
+    {
+      "id": "fr-impact-n2",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.198856526
+    },
+    {
+      "id": "en-attribution-u1",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.224085853
+    },
+    {
+      "id": "fr-attribution-u1",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.226587476
+    },
+    {
+      "id": "en-attribution-u2",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.214802758
+    },
+    {
+      "id": "fr-attribution-u2",
+      "expected": "urgent",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.230228395
+    },
+    {
+      "id": "en-attribution-n1",
+      "expected": "normal",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": false,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.205544026
+    },
+    {
+      "id": "fr-attribution-n1",
+      "expected": "normal",
+      "predicted": "urgent",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": false,
+      "raw_response": "{\"category\":\"urgent\"}",
+      "wall_duration_seconds": 0.197034414
+    },
+    {
+      "id": "en-attribution-n2",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.183890983
+    },
+    {
+      "id": "fr-attribution-n2",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.197557428
+    },
+    {
+      "id": "control-normal-deterministic",
+      "expected": "normal",
+      "predicted": "normal",
+      "valid_json": true,
+      "valid_contract": true,
+      "correct": true,
+      "raw_response": "{\"category\":\"normal\"}",
+      "wall_duration_seconds": 0.17029509
+    }
+  ],
+  "latency_mean_seconds": 0.320375642860215,
+  "load_duration_seconds": 10.467546087,
+  "generation_tokens_per_second": 45.964202712427515,
+  "ollama_model_memory_bytes": 4950883040,
+  "ollama_model_vram_bytes": 4950883040,
+  "ollama_process_rss_peak_delta_bytes": 6717440,
+  "system_available_ram_min_bytes": 4693606400,
+  "system_swap_used_peak_bytes": 4294963200,
+  "model_details": {
+    "name": "mistral:7b",
+    "model": "mistral:7b",
+    "modified_at": "2026-10-30T12:03:55.09278625+01:00",
+    "size": 4372824384,
+    "digest": "6577803aa9a036369e481d648a2baebb381ebc6e897f2bb9a766a2aa7bfbc1cf",
+    "details": {
+      "parent_model": "",
+      "format": "gguf",
+      "family": "llama",
+      "families": [
+        "llama"
+      ],
+      "parameter_size": "7.2B",
+      "quantization_level": "Q4_K_M",
+      "context_length": 32768,
+      "embedding_length": 4096,
+      "runner": "ggml"
+    },
+    "capabilities": [
+      "completion",
+      "tools"
+    ]
+  },
+  "quality": {
+    "accuracy": 0.978494623655914,
+    "urgent_precision": 0.9583333333333334,
+    "urgent_recall": 1.0,
+    "urgent_f1": 0.9787234042553191,
+    "json_valid_rate": 1.0,
+    "contract_valid_rate": 1.0,
+    "confusion_matrix": {
+      "tp": 46,
+      "fp": 2,
+      "fn": 0,
+      "tn": 45
+    }
+  }
+}

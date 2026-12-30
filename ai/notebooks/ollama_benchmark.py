@@ -183,12 +183,13 @@ def classification_metrics(results: list[dict[str, Any]]) -> dict[str, Any]:
 	fn = sum(r["expected"] == "urgent" and not (r["valid_contract"] and r["predicted"] == "urgent") for r in results)
 	tn = sum(r["expected"] == "normal" and r["valid_contract"] and r["predicted"] == "normal" for r in results)
 	total = len(results)
+	json_results = [r["valid_json"] for r in results if r["valid_json"] is not None]
 	return {
 		"accuracy": sum(r["correct"] for r in results) / total,
 		"urgent_precision": per_class["urgent"]["precision"],
 		"urgent_recall": per_class["urgent"]["recall"],
 		"urgent_f1": per_class["urgent"]["f1"],
-		"json_valid_rate": sum(r["valid_json"] for r in results) / total,
+		"json_valid_rate": sum(json_results) / len(json_results) if json_results else None,
 		"contract_valid_rate": sum(r["valid_contract"] for r in results) / total,
 		"confusion_matrix": {"tp": tp, "fp": fp, "fn": fn, "tn": tn},
 	}
