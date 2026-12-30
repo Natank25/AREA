@@ -137,3 +137,16 @@ def test_an_unknown_prompt_version_stops_the_start(monkeypatch):
 # Expected: "ollama" gives the Ollama provider, with no code change.
 def test_the_configuration_selects_the_ollama_provider():
 	assert isinstance(create_provider("ollama"), OllamaProvider)
+
+
+# Test: read the identity of each provider.
+# Expected: the deterministic provider gives its name; Ollama adds the model and the prompt version.
+def test_the_identity_names_the_model_and_the_prompt_version(monkeypatch):
+	monkeypatch.setenv("AI_MODEL", "test-model")
+
+	assert create_provider("deterministic").identity() == {"provider": "deterministic"}
+	assert provider_with(model_gives({})).identity() == {
+		"provider": "ollama",
+		"model": "test-model",
+		"promptVersion": "2026-12-29",
+	}

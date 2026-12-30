@@ -179,3 +179,9 @@ components:
         provider:
           type: string
           enum: [deterministic, ollama]
+        model:
+          type: string
+          description: The model. Set only for a provider with a model.
+        promptVersion:
+          type: string
+          description: The folder of the prompts. Set only for a provider with a model.

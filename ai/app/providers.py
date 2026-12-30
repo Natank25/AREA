@@ -37,6 +37,13 @@ class Provider(ABC):
 	def generate(self, use_case: str, text: str, keys: list[str]) -> dict[str, str]:
 		pass
 
+	def identity(self) -> dict[str, str]:
+		"""Who answers. GET /v1/health gives it. The server puts it in the key of its cache.
+
+		A provider with a model adds the model and the prompt version: a change of one of them changes the answers.
+		"""
+		return {"provider": self.name}
+
 	def request(self, use_case: str, text: str, keys: list[str]) -> dict[str, Any]:
 		"""What the provider would receive. A dry run shows it and calls nothing.
 
@@ -115,6 +122,9 @@ class OllamaProvider(Provider):
 		if response.is_error:
 			raise LLMUnreachableError(f"Ollama answered with the status {response.status_code}.")
 		return self._outputs(response, keys)
+
+	def identity(self) -> dict[str, str]:
+		return {"provider": self.name, "model": self.model, "promptVersion": self.prompt_version}
 
 	def request(self, use_case: str, text: str, keys: list[str]) -> dict[str, Any]:
 		"""Adds the prompt version and the exact body that Ollama would receive."""
