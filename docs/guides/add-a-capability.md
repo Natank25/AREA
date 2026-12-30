@@ -106,7 +106,7 @@ A node reads the output of an earlier node with `{{ nodeKey.field }}`, for examp
 
 A type can let each node choose the fields it publishes: add an optional `outputs` parameter (see `PublishedKeys`).
 The node lists its fields, separated by commas, and each one must be in the `outputs` of the type.
-Example: the AI Reactions (`connectors/ai/`). A type with `dynamicOutputs`, such as the manual start, publishes any field.
+Example: the AI Reactions (`connectors/area/ai/`). A type with `dynamicOutputs`, such as the manual start, publishes any field.
 
 ### What a runner receives
 

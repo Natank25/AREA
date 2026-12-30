@@ -5,7 +5,7 @@
  ** AiProperties
  */
 
-package io.github.natank25.backend.connectors.ai;
+package io.github.natank25.backend.connectors.area.ai;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.stereotype.Component;
