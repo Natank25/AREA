@@ -36,6 +36,18 @@ function Steps({ runId }: { runId: string }) {
 					{step.conditionResult !== null && `, ${t(step.conditionResult ? 'conditionTrue' : 'conditionFalse')}`}
 					{step.error && <span className="text-destructive">, {step.error}</span>}
 					{step.output && <code className="block break-all text-muted-foreground">{JSON.stringify(step.output)}</code>}
+					{typeof step.output?.preview_url === 'string' && (
+						<div className="mt-2">
+							<p>{String(step.output.artist ?? '')} — {String(step.output.title ?? '')}</p>
+							<audio
+								controls
+								preload="none"
+								className="mt-1 block max-w-full"
+								src={step.output.preview_url}
+								aria-label={t('playPreview')}
+							/>
+						</div>
+					)}
 				</li>
 			))}
 		</ol>
