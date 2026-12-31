@@ -46,12 +46,14 @@ public class ClientRedirectUris {
     public String resolve(String requested) {
         if (requested == null || requested.isBlank()) {
             if (redirectUris.isEmpty()) {
-                throw new AuthException(HttpStatus.BAD_REQUEST, "No client redirect URI is configured");
+                throw new AuthException(
+                        HttpStatus.BAD_REQUEST, "error.auth.noRedirectUri", "No client redirect URI is configured");
             }
             return redirectUris.getFirst();
         }
         if (!redirectUris.contains(requested)) {
-            throw new AuthException(HttpStatus.BAD_REQUEST, "Redirect URI is not allowed");
+            throw new AuthException(
+                    HttpStatus.BAD_REQUEST, "error.auth.redirectUriNotAllowed", "Redirect URI is not allowed");
         }
         return requested;
     }

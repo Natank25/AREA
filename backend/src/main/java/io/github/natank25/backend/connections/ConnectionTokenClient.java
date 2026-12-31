@@ -1,5 +1,6 @@
 package io.github.natank25.backend.connections;
 
+import io.github.natank25.backend.common.LocalizedMessage;
 import io.github.natank25.backend.connections.TokenRequestException.Reason;
 import java.io.IOException;
 import java.time.Instant;
@@ -99,14 +100,18 @@ public class ConnectionTokenClient {
             throw failure(exception);
         }
         if (!OAuth2AccessToken.TokenType.BEARER.equals(response.getAccessToken().getTokenType())) {
-            throw new TokenRequestException(Reason.REJECTED, "Provider returned an unsupported token type");
+            throw new TokenRequestException(
+                    Reason.REJECTED,
+                    LocalizedMessage.of("error.token.unsupportedType", "Provider returned an unsupported token type"));
         }
         return response;
     }
 
     private static TokenRequestException failure(OAuth2AuthorizationException exception) {
         if (OAuth2ErrorCodes.INVALID_GRANT.equals(exception.getError().getErrorCode())) {
-            return new TokenRequestException(Reason.INVALID_GRANT, "Provider no longer accepts the grant");
+            return new TokenRequestException(
+                    Reason.INVALID_GRANT,
+                    LocalizedMessage.of("error.token.invalidGrant", "Provider no longer accepts the grant"));
         }
         Throwable cause = exception.getCause();
         if (cause instanceof RestClientResponseException response) {
@@ -114,13 +119,20 @@ public class ConnectionTokenClient {
             boolean temporary = status.is5xxServerError() || status.isSameCodeAs(HttpStatus.TOO_MANY_REQUESTS);
             return new TokenRequestException(
                     temporary ? Reason.UNAVAILABLE : Reason.REJECTED,
-                    "Provider answered with status " + status.value());
+                    LocalizedMessage.of(
+                            "error.token.status",
+                            "Provider answered with status {0}",
+                            Integer.toString(status.value())));
         }
         if (cause != null && cause.getCause() instanceof IOException) {
-            return new TokenRequestException(Reason.UNAVAILABLE, "Provider could not be reached");
+            return new TokenRequestException(
+                    Reason.UNAVAILABLE,
+                    LocalizedMessage.of("error.token.unreachable", "Provider could not be reached"));
         }
         return new TokenRequestException(
-                Reason.REJECTED, "Provider refused the request or returned an invalid token response");
+                Reason.REJECTED,
+                LocalizedMessage.of(
+                        "error.token.rejected", "Provider refused the request or returned an invalid token response"));
     }
 
     /** Spring Security's conversion, keeping {@code expires_in} and refusing a lifetime it would silently replace. */

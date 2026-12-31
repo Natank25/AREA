@@ -10,6 +10,8 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.support.ResourceBundleMessageSource;
+import org.springframework.context.support.StaticMessageSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -18,6 +20,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.oidc.OidcIdToken;
 import org.springframework.security.oauth2.core.oidc.user.DefaultOidcUser;
+import org.springframework.web.servlet.i18n.AcceptHeaderLocaleResolver;
 import tools.jackson.databind.json.JsonMapper;
 
 class OidcLoginHandlersTests {
@@ -25,9 +28,12 @@ class OidcLoginHandlersTests {
     private static final String CLIENT = "area://oauth/done";
 
     private final AuthService authService = mock(AuthService.class);
+    // No translation: the handlers give the English texts of the code.
+    private final StaticMessageSource messages = new StaticMessageSource();
     private final OidcLoginSuccessHandler successHandler =
-            new OidcLoginSuccessHandler(authService, JsonMapper.shared());
-    private final OidcLoginFailureHandler failureHandler = new OidcLoginFailureHandler(JsonMapper.shared());
+            new OidcLoginSuccessHandler(authService, JsonMapper.shared(), messages, new AcceptHeaderLocaleResolver());
+    private final OidcLoginFailureHandler failureHandler =
+            new OidcLoginFailureHandler(JsonMapper.shared(), messages, new AcceptHeaderLocaleResolver());
 
     @Test
     void successSendsTheClientAOneTimeCodeAndNeverTheAccessToken() throws Exception {
@@ -48,7 +54,8 @@ class OidcLoginHandlersTests {
     @Test
     void disabledAccountIsSentBackWithAnError() throws Exception {
         when(authService.issueOidcLoginCode("google", "subject-1"))
-                .thenThrow(new AuthException(HttpStatus.FORBIDDEN, "This account is disabled"));
+                .thenThrow(new AuthException(
+                        HttpStatus.FORBIDDEN, "error.auth.accountDisabled", "This account is disabled"));
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         successHandler.onAuthenticationSuccess(
@@ -77,6 +84,24 @@ class OidcLoginHandlersTests {
                 requestStartedFrom(CLIENT), response, new BadCredentialsException("rejected"));
 
         assertThat(response.getRedirectedUrl()).isEqualTo(CLIENT + "?error=access_denied");
+    }
+
+    @Test
+    void failureWithoutAClientIsInFrenchWhenTheClientAsksForFrench() throws Exception {
+        ResourceBundleMessageSource frenchMessages = new ResourceBundleMessageSource();
+        frenchMessages.setBasename("messages");
+        frenchMessages.setDefaultEncoding("UTF-8");
+        frenchMessages.setAlwaysUseMessageFormat(true);
+        OidcLoginFailureHandler handler =
+                new OidcLoginFailureHandler(JsonMapper.shared(), frenchMessages, new AcceptHeaderLocaleResolver());
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("Accept-Language", "fr");
+        MockHttpServletResponse response = new MockHttpServletResponse();
+
+        handler.onAuthenticationFailure(request, response, new BadCredentialsException("rejected"));
+
+        assertThat(response.getStatus()).isEqualTo(401);
+        assertThat(response.getContentAsString()).contains("Non authentifié").contains("La connexion OIDC a échoué");
     }
 
     @Test

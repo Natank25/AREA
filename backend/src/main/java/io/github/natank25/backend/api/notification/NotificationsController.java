@@ -2,6 +2,7 @@ package io.github.natank25.backend.api.notification;
 
 import io.github.natank25.backend.api.auth.CurrentUser;
 import io.github.natank25.backend.api.config.ApiRoutes;
+import io.github.natank25.backend.auth.AuthException;
 import io.github.natank25.backend.auth.User;
 import io.github.natank25.backend.notification.NotificationService;
 import io.github.natank25.backend.notification.NotificationView;
@@ -25,7 +26,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import org.springframework.web.server.ResponseStatusException;
 
 /** The notifications of the signed-in user. Another user's notification answers 404. */
 @RestController
@@ -56,9 +56,11 @@ public class NotificationsController {
             @RequestParam(defaultValue = "20") int size,
             @CurrentUser User user) {
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
-            throw new ResponseStatusException(
+            throw new AuthException(
                     HttpStatus.BAD_REQUEST,
-                    "page must be non-negative and size must be between 1 and " + MAX_PAGE_SIZE);
+                    "error.pagination.invalid",
+                    "page must be non-negative and size must be between 1 and {0}",
+                    Integer.toString(MAX_PAGE_SIZE));
         }
         Page<NotificationView> found = notifications.list(user.getId(), unread, PageRequest.of(page, size));
         return ResponseEntity.ok()

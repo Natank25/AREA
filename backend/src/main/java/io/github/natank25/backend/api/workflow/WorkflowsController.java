@@ -22,9 +22,12 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Profile;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -45,14 +48,17 @@ public class WorkflowsController {
     private final WorkflowCreationService workflowCreationService;
     private final WorkflowActivationService workflowActivationService;
     private final ManualTrigger manualTrigger;
+    private final MessageSource messages;
 
     public WorkflowsController(
             WorkflowCreationService workflowCreationService,
             WorkflowActivationService workflowActivationService,
-            ManualTrigger manualTrigger) {
+            ManualTrigger manualTrigger,
+            MessageSource messages) {
         this.workflowCreationService = workflowCreationService;
         this.workflowActivationService = workflowActivationService;
         this.manualTrigger = manualTrigger;
+        this.messages = messages;
     }
 
     @PostMapping
@@ -187,7 +193,10 @@ public class WorkflowsController {
     @ApiResponse(responseCode = "200", description = "Draft validation result")
     public ResponseEntity<WorkflowValidationResponse> validate(
             @Valid @RequestBody ValidateWorkflowRequest request, @CurrentUser User user) {
-        List<String> errors = workflowCreationService.validate(nodeDefinitions(request.nodes()));
+        Locale locale = LocaleContextHolder.getLocale();
+        List<String> errors = workflowCreationService.validate(nodeDefinitions(request.nodes())).stream()
+                .map(error -> error.resolve(messages, locale))
+                .toList();
         return ResponseEntity.ok(new WorkflowValidationResponse(errors.isEmpty(), errors));
     }
 

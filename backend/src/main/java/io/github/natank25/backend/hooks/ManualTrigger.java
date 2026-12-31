@@ -1,5 +1,6 @@
 package io.github.natank25.backend.hooks;
 
+import io.github.natank25.backend.common.LocalizedMessage;
 import io.github.natank25.backend.workflow.Workflow;
 import io.github.natank25.backend.workflow.WorkflowNotFoundException;
 import io.github.natank25.backend.workflow.WorkflowRepository;
@@ -36,17 +37,25 @@ public class ManualTrigger {
                 .findByIdAndOwnerId(workflowId, ownerId)
                 .orElseThrow(() -> new WorkflowNotFoundException(workflowId));
         if (!workflow.isEnabled()) {
-            throw new WorkflowNotTriggerableException(workflowId, "the workflow is disabled");
+            throw new WorkflowNotTriggerableException(
+                    workflowId, LocalizedMessage.of("error.workflow.reason.disabled", "the workflow is disabled"));
         }
         if (workflow.getCurrentVersionId() == null) {
-            throw new WorkflowNotTriggerableException(workflowId, "the workflow has no saved version");
+            throw new WorkflowNotTriggerableException(
+                    workflowId,
+                    LocalizedMessage.of("error.workflow.reason.noVersion", "the workflow has no saved version"));
         }
         Subscription subscription = subscriptions
                 .findByWorkflowId(workflowId)
                 .filter(found -> found.getMode() == SubscriptionMode.MANUAL)
-                .orElseThrow(() -> new WorkflowNotTriggerableException(workflowId, "its action is not manual"));
+                .orElseThrow(() -> new WorkflowNotTriggerableException(
+                        workflowId,
+                        LocalizedMessage.of("error.workflow.reason.notManual", "its action is not manual")));
         return intake.accept(subscription.getId(), UUID.randomUUID().toString(), input)
-                .orElseThrow(() ->
-                        new WorkflowNotTriggerableException(workflowId, "its owner or a service it uses is disabled"));
+                .orElseThrow(() -> new WorkflowNotTriggerableException(
+                        workflowId,
+                        LocalizedMessage.of(
+                                "error.workflow.reason.ownerOrServiceDisabled",
+                                "its owner or a service it uses is disabled")));
     }
 }

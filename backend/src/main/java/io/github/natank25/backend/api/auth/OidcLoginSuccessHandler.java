@@ -2,12 +2,15 @@ package io.github.natank25.backend.api.auth;
 
 import io.github.natank25.backend.auth.AuthException;
 import io.github.natank25.backend.auth.AuthService;
+import io.github.natank25.backend.common.LocalizedMessage;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import org.jspecify.annotations.NonNull;
+import org.springframework.context.MessageSource;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -16,6 +19,7 @@ import org.springframework.security.oauth2.client.authentication.OAuth2Authentic
 import org.springframework.security.oauth2.core.oidc.user.OidcUser;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.LocaleResolver;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -28,10 +32,15 @@ public class OidcLoginSuccessHandler implements AuthenticationSuccessHandler {
 
     private final AuthService authService;
     private final JsonMapper jsonMapper;
+    private final MessageSource messages;
+    private final LocaleResolver localeResolver;
 
-    public OidcLoginSuccessHandler(AuthService authService, JsonMapper jsonMapper) {
+    public OidcLoginSuccessHandler(
+            AuthService authService, JsonMapper jsonMapper, MessageSource messages, LocaleResolver localeResolver) {
         this.authService = authService;
         this.jsonMapper = jsonMapper;
+        this.messages = messages;
+        this.localeResolver = localeResolver;
     }
 
     @Override
@@ -42,7 +51,12 @@ public class OidcLoginSuccessHandler implements AuthenticationSuccessHandler {
             throws IOException {
         Optional<String> clientRedirectUri = OidcClientRedirect.take(request);
         if (clientRedirectUri.isEmpty()) {
-            writeProblem(response, HttpStatus.UNAUTHORIZED, "OIDC sign-in was not started from a client");
+            writeProblem(
+                    request,
+                    response,
+                    HttpStatus.UNAUTHORIZED,
+                    LocalizedMessage.of(
+                            "error.auth.oidcNotStartedFromClient", "OIDC sign-in was not started from a client"));
             return;
         }
         if (!(authentication instanceof OAuth2AuthenticationToken oauthAuthentication)
@@ -62,7 +76,11 @@ public class OidcLoginSuccessHandler implements AuthenticationSuccessHandler {
         OidcClientRedirect.send(response, clientRedirectUri.get(), Map.of("code", code));
     }
 
-    private void writeProblem(HttpServletResponse response, HttpStatus status, String detail) throws IOException {
+    // Written here, not by ApiProblemDetailAdvice: this handler runs in the security filters, outside Spring MVC.
+    private void writeProblem(
+            HttpServletRequest request, HttpServletResponse response, HttpStatus status, LocalizedMessage detail)
+            throws IOException {
+        Locale locale = localeResolver.resolveLocale(request);
         response.setStatus(status.value());
         response.setContentType(MediaType.APPLICATION_PROBLEM_JSON_VALUE);
         response.setHeader("Cache-Control", "no-store");
@@ -72,10 +90,11 @@ public class OidcLoginSuccessHandler implements AuthenticationSuccessHandler {
                         "type",
                         "about:blank",
                         "title",
-                        status.getReasonPhrase(),
+                        LocalizedMessage.of("error.title.status." + status.value(), status.getReasonPhrase())
+                                .resolve(messages, locale),
                         "status",
                         status.value(),
                         "detail",
-                        detail));
+                        detail.resolve(messages, locale)));
     }
 }
