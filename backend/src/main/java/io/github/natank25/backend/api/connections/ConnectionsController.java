@@ -130,8 +130,7 @@ public class ConnectionsController {
             @RequestParam(required = false) String error) {
         OAuthAuthorizationStateService.CallbackOutcome outcome = connectionOAuthService
                 .callback(service, code, state, error)
-                .orElseThrow(() -> new AuthException(
-                        HttpStatus.BAD_REQUEST, "error.connection.invalidState", "Invalid or expired OAuth state"));
+                .orElseThrow(() -> new AuthException(HttpStatus.BAD_REQUEST, "error.connection.invalidState"));
         Map<String, String> parameters = new LinkedHashMap<>();
         parameters.put("service", service);
         if (outcome.completionCode() != null) {

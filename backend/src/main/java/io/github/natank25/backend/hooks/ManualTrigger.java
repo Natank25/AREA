@@ -38,24 +38,19 @@ public class ManualTrigger {
                 .orElseThrow(() -> new WorkflowNotFoundException(workflowId));
         if (!workflow.isEnabled()) {
             throw new WorkflowNotTriggerableException(
-                    workflowId, LocalizedMessage.of("error.workflow.reason.disabled", "the workflow is disabled"));
+                    workflowId, LocalizedMessage.of("error.workflow.reason.disabled"));
         }
         if (workflow.getCurrentVersionId() == null) {
             throw new WorkflowNotTriggerableException(
-                    workflowId,
-                    LocalizedMessage.of("error.workflow.reason.noVersion", "the workflow has no saved version"));
+                    workflowId, LocalizedMessage.of("error.workflow.reason.noVersion"));
         }
         Subscription subscription = subscriptions
                 .findByWorkflowId(workflowId)
                 .filter(found -> found.getMode() == SubscriptionMode.MANUAL)
                 .orElseThrow(() -> new WorkflowNotTriggerableException(
-                        workflowId,
-                        LocalizedMessage.of("error.workflow.reason.notManual", "its action is not manual")));
+                        workflowId, LocalizedMessage.of("error.workflow.reason.notManual")));
         return intake.accept(subscription.getId(), UUID.randomUUID().toString(), input)
                 .orElseThrow(() -> new WorkflowNotTriggerableException(
-                        workflowId,
-                        LocalizedMessage.of(
-                                "error.workflow.reason.ownerOrServiceDisabled",
-                                "its owner or a service it uses is disabled")));
+                        workflowId, LocalizedMessage.of("error.workflow.reason.ownerOrServiceDisabled")));
     }
 }

@@ -65,8 +65,7 @@ public class WorkflowActivationService {
         Workflow workflow = ownedWorkflow(ownerId, workflowId);
         if (workflow.getCurrentVersionId() == null) {
             throw new WorkflowNotTriggerableException(
-                    workflowId,
-                    LocalizedMessage.of("error.workflow.reason.noVersion", "the workflow has no saved version"));
+                    workflowId, LocalizedMessage.of("error.workflow.reason.noVersion"));
         }
         List<Node> definition = nodes.findByIdVersionId(workflow.getCurrentVersionId());
         ensureServicesAvailable(workflowId, definition);
@@ -87,17 +86,15 @@ public class WorkflowActivationService {
             ScheduledTrigger scheduled = scheduledTriggers.get(trigger.getTypeKey());
             if (scheduled == null) {
                 throw new WorkflowNotTriggerableException(
-                        workflowId,
-                        LocalizedMessage.of(
-                                "error.workflow.reason.actionNotAvailable", "its action is not available yet"));
+                        workflowId, LocalizedMessage.of("error.workflow.reason.actionNotAvailable"));
             }
             requireValid(scheduled.validate(trigger.getConfig()));
             mode = SubscriptionMode.SCHEDULE;
             Instant now = Instant.now();
             nextRunAt = scheduled
                     .nextRun(trigger.getConfig(), now, now)
-                    .orElseThrow(() -> new InvalidWorkflowDefinitionException(LocalizedMessage.of(
-                            "error.workflow.noNextRun", "The schedule configuration does not produce a next run")));
+                    .orElseThrow(() ->
+                            new InvalidWorkflowDefinitionException(LocalizedMessage.of("error.workflow.noNextRun")));
         }
 
         SubscriptionMode selectedMode = mode;
@@ -145,9 +142,7 @@ public class WorkflowActivationService {
                 .collect(Collectors.toSet());
         if (!available.containsAll(serviceKeys)) {
             throw new WorkflowNotTriggerableException(
-                    workflowId,
-                    LocalizedMessage.of(
-                            "error.workflow.reason.serviceUnavailable", "it uses a disabled or unavailable service"));
+                    workflowId, LocalizedMessage.of("error.workflow.reason.serviceUnavailable"));
         }
     }
 

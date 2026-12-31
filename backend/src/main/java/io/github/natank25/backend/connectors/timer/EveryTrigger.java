@@ -57,23 +57,21 @@ public class EveryTrigger implements ScheduledTrigger {
     public List<LocalizedMessage> validate(Map<String, Object> config) {
         Object every = config.get("every");
         if (every == null) {
-            return List.of(LocalizedMessage.of("error.timer.everyRequired", "every is required"));
+            return List.of(LocalizedMessage.of("error.timer.everyRequired"));
         }
         Duration interval;
         try {
             interval = Duration.parse(every.toString());
         } catch (DateTimeParseException e) {
-            return List.of(
-                    LocalizedMessage.of("error.timer.everyFormat", "every must be an ISO-8601 duration, such as PT1H"));
+            return List.of(LocalizedMessage.of("error.timer.everyFormat"));
         }
         if (interval.compareTo(MIN_INTERVAL) < 0) {
-            return List.of(LocalizedMessage.of(
-                    "error.timer.everyTooShort", "every must be at least {0}", MIN_INTERVAL.toString()));
+            return List.of(LocalizedMessage.of("error.timer.everyTooShort", MIN_INTERVAL.toString()));
         }
         try {
             interval.toMillis();
         } catch (ArithmeticException e) {
-            return List.of(LocalizedMessage.of("error.timer.everyTooLong", "every is too long"));
+            return List.of(LocalizedMessage.of("error.timer.everyTooLong"));
         }
         return List.of();
     }

@@ -55,8 +55,7 @@ public class OidcLoginSuccessHandler implements AuthenticationSuccessHandler {
                     request,
                     response,
                     HttpStatus.UNAUTHORIZED,
-                    LocalizedMessage.of(
-                            "error.auth.oidcNotStartedFromClient", "OIDC sign-in was not started from a client"));
+                    LocalizedMessage.of("error.auth.oidcNotStartedFromClient"));
             return;
         }
         if (!(authentication instanceof OAuth2AuthenticationToken oauthAuthentication)
@@ -90,8 +89,8 @@ public class OidcLoginSuccessHandler implements AuthenticationSuccessHandler {
                         "type",
                         "about:blank",
                         "title",
-                        LocalizedMessage.of("error.title.status." + status.value(), status.getReasonPhrase())
-                                .resolve(messages, locale),
+                        messages.getMessage(
+                                "error.title.status." + status.value(), null, status.getReasonPhrase(), locale),
                         "status",
                         status.value(),
                         "detail",

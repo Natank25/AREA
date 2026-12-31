@@ -75,7 +75,8 @@ public class ScriptedPolledTrigger implements PolledTrigger {
             Duration.parse(interval.toString());
             return List.of();
         } catch (DateTimeParseException e) {
-            return List.of(LocalizedMessage.of("test.interval", "interval must be an ISO-8601 duration"));
+            // Not in the message files, so the message is the code itself.
+            return List.of(LocalizedMessage.of("test.interval"));
         }
     }
 

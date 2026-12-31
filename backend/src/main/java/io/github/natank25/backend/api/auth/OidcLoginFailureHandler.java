@@ -53,12 +53,10 @@ public class OidcLoginFailureHandler implements AuthenticationFailureHandler {
                         "type",
                         "about:blank",
                         "title",
-                        LocalizedMessage.of("error.title.status.401", "Unauthorized")
-                                .resolve(messages, locale),
+                        LocalizedMessage.of("error.title.status.401").resolve(messages, locale),
                         "status",
                         HttpServletResponse.SC_UNAUTHORIZED,
                         "detail",
-                        LocalizedMessage.of("error.auth.oidcFailed", "OIDC sign-in failed")
-                                .resolve(messages, locale)));
+                        LocalizedMessage.of("error.auth.oidcFailed").resolve(messages, locale)));
     }
 }

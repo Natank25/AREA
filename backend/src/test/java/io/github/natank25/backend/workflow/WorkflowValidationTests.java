@@ -147,7 +147,7 @@ class WorkflowValidationTests {
         assertThat(validate(
                         action(ScriptedPolledTrigger.TYPE_KEY, Map.of("interval", "often"), "send"),
                         reaction("send", "area.notify", notify("hi"), null)))
-                .containsExactly("Node start: interval must be an ISO-8601 duration");
+                .containsExactly("Node start: test.interval");
     }
 
     @Test

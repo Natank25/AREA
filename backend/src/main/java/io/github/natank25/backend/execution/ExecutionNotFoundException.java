@@ -8,6 +8,6 @@ import java.util.UUID;
 public class ExecutionNotFoundException extends LocalizedException {
 
     public ExecutionNotFoundException(UUID executionId) {
-        super(LocalizedMessage.of("error.execution.notFound", "Execution {0} not found", executionId.toString()));
+        super(LocalizedMessage.of("error.execution.notFound", executionId.toString()));
     }
 }

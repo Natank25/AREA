@@ -11,7 +11,6 @@ import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.context.support.ResourceBundleMessageSource;
-import org.springframework.context.support.StaticMessageSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -28,8 +27,7 @@ class OidcLoginHandlersTests {
     private static final String CLIENT = "area://oauth/done";
 
     private final AuthService authService = mock(AuthService.class);
-    // No translation: the handlers give the English texts of the code.
-    private final StaticMessageSource messages = new StaticMessageSource();
+    private final ResourceBundleMessageSource messages = messageSource();
     private final OidcLoginSuccessHandler successHandler =
             new OidcLoginSuccessHandler(authService, JsonMapper.shared(), messages, new AcceptHeaderLocaleResolver());
     private final OidcLoginFailureHandler failureHandler =
@@ -54,8 +52,7 @@ class OidcLoginHandlersTests {
     @Test
     void disabledAccountIsSentBackWithAnError() throws Exception {
         when(authService.issueOidcLoginCode("google", "subject-1"))
-                .thenThrow(new AuthException(
-                        HttpStatus.FORBIDDEN, "error.auth.accountDisabled", "This account is disabled"));
+                .thenThrow(new AuthException(HttpStatus.FORBIDDEN, "error.auth.accountDisabled"));
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         successHandler.onAuthenticationSuccess(
@@ -88,17 +85,11 @@ class OidcLoginHandlersTests {
 
     @Test
     void failureWithoutAClientIsInFrenchWhenTheClientAsksForFrench() throws Exception {
-        ResourceBundleMessageSource frenchMessages = new ResourceBundleMessageSource();
-        frenchMessages.setBasename("messages");
-        frenchMessages.setDefaultEncoding("UTF-8");
-        frenchMessages.setAlwaysUseMessageFormat(true);
-        OidcLoginFailureHandler handler =
-                new OidcLoginFailureHandler(JsonMapper.shared(), frenchMessages, new AcceptHeaderLocaleResolver());
         MockHttpServletRequest request = new MockHttpServletRequest();
         request.addHeader("Accept-Language", "fr");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
-        handler.onAuthenticationFailure(request, response, new BadCredentialsException("rejected"));
+        failureHandler.onAuthenticationFailure(request, response, new BadCredentialsException("rejected"));
 
         assertThat(response.getStatus()).isEqualTo(401);
         assertThat(response.getContentAsString()).contains("Non authentifié").contains("La connexion OIDC a échoué");
@@ -126,5 +117,15 @@ class OidcLoginHandlersTests {
                 new OidcIdToken("id-token", Instant.now(), Instant.now().plusSeconds(60), Map.of("sub", subject));
         DefaultOidcUser user = new DefaultOidcUser(List.of(new SimpleGrantedAuthority("OIDC_USER")), idToken);
         return new OAuth2AuthenticationToken(user, user.getAuthorities(), provider);
+    }
+
+    // The message files, set up as application-api.properties sets up the MessageSource of Spring Boot.
+    private static ResourceBundleMessageSource messageSource() {
+        ResourceBundleMessageSource messageSource = new ResourceBundleMessageSource();
+        messageSource.setBasename("messages");
+        messageSource.setDefaultEncoding("UTF-8");
+        messageSource.setFallbackToSystemLocale(false);
+        messageSource.setAlwaysUseMessageFormat(true);
+        return messageSource;
     }
 }

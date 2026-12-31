@@ -12,12 +12,10 @@ public class AdminResourceNotFoundException extends LocalizedException {
     }
 
     public static AdminResourceNotFoundException user(UUID userId) {
-        return new AdminResourceNotFoundException(
-                LocalizedMessage.of("error.admin.userNotFound", "User {0} not found", userId.toString()));
+        return new AdminResourceNotFoundException(LocalizedMessage.of("error.admin.userNotFound", userId.toString()));
     }
 
     public static AdminResourceNotFoundException service(String serviceId) {
-        return new AdminResourceNotFoundException(
-                LocalizedMessage.of("error.admin.serviceNotFound", "Service {0} not found", serviceId));
+        return new AdminResourceNotFoundException(LocalizedMessage.of("error.admin.serviceNotFound", serviceId));
     }
 }

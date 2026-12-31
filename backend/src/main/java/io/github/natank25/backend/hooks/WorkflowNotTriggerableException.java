@@ -8,7 +8,6 @@ import java.util.UUID;
 public class WorkflowNotTriggerableException extends LocalizedException {
 
     public WorkflowNotTriggerableException(UUID workflowId, LocalizedMessage reason) {
-        super(LocalizedMessage.of(
-                "error.workflow.notTriggerable", "Workflow {0} cannot be started: {1}", workflowId.toString(), reason));
+        super(LocalizedMessage.of("error.workflow.notTriggerable", workflowId.toString(), reason));
     }
 }

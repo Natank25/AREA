@@ -57,7 +57,7 @@ public class ApiProblemDetailAdvice extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(AuthException.class)
     public ResponseEntity<Object> handleAuthException(AuthException exception, WebRequest request) {
-        return problem(exception, exception.getStatus(), statusTitle(exception.getStatus()), request);
+        return problem(exception, exception.getStatus(), statusTitle(exception.getStatus(), locale(request)), request);
     }
 
     @ExceptionHandler(InvalidWorkflowDefinitionException.class)
@@ -67,7 +67,7 @@ public class ApiProblemDetailAdvice extends ResponseEntityExceptionHandler {
         String detail = exception.errors().stream()
                 .map(error -> error.resolve(messages, locale))
                 .collect(Collectors.joining("; "));
-        LocalizedMessage title = LocalizedMessage.of("error.title.invalidWorkflow", "Invalid workflow");
+        LocalizedMessage title = LocalizedMessage.of("error.title.invalidWorkflow");
         return problem(exception, HttpStatus.BAD_REQUEST, title.resolve(messages, locale), detail, request);
     }
 
@@ -78,13 +78,13 @@ public class ApiProblemDetailAdvice extends ResponseEntityExceptionHandler {
         AdminResourceNotFoundException.class
     })
     public ResponseEntity<Object> handleNotFound(LocalizedException exception, WebRequest request) {
-        return problem(exception, HttpStatus.NOT_FOUND, statusTitle(HttpStatus.NOT_FOUND), request);
+        return problem(exception, HttpStatus.NOT_FOUND, statusTitle(HttpStatus.NOT_FOUND, locale(request)), request);
     }
 
     @ExceptionHandler(WorkflowNotTriggerableException.class)
     public ResponseEntity<Object> handleWorkflowNotTriggerable(
             WorkflowNotTriggerableException exception, WebRequest request) {
-        LocalizedMessage title = LocalizedMessage.of("error.title.notTriggerable", "Workflow cannot be started");
+        String title = LocalizedMessage.of("error.title.notTriggerable").resolve(messages, locale(request));
         return problem(exception, HttpStatus.CONFLICT, title, request);
     }
 
@@ -96,11 +96,8 @@ public class ApiProblemDetailAdvice extends ResponseEntityExceptionHandler {
             @NonNull WebRequest request) {
         Locale locale = locale(request);
         ProblemDetail problem = ProblemDetail.forStatusAndDetail(
-                status,
-                LocalizedMessage.of("error.validation.detail", "Request validation failed")
-                        .resolve(messages, locale));
-        problem.setTitle(LocalizedMessage.of("error.title.validation", "Validation failed")
-                .resolve(messages, locale));
+                status, LocalizedMessage.of("error.validation.detail").resolve(messages, locale));
+        problem.setTitle(LocalizedMessage.of("error.title.validation").resolve(messages, locale));
         List<Map<String, String>> errors = exception.getBindingResult().getFieldErrors().stream()
                 .map(error -> toValidationError(error, locale))
                 .toList();
@@ -118,22 +115,15 @@ public class ApiProblemDetailAdvice extends ResponseEntityExceptionHandler {
         return problem(
                 exception,
                 HttpStatus.INTERNAL_SERVER_ERROR,
-                LocalizedMessage.of("error.title.internal", "Internal server error")
-                        .resolve(messages, locale),
-                LocalizedMessage.of("error.internal", "An unexpected error occurred")
-                        .resolve(messages, locale),
+                LocalizedMessage.of("error.title.internal").resolve(messages, locale),
+                LocalizedMessage.of("error.internal").resolve(messages, locale),
                 request);
     }
 
     private ResponseEntity<Object> problem(
-            LocalizedException exception, HttpStatus status, LocalizedMessage title, WebRequest request) {
+            LocalizedException exception, HttpStatus status, String title, WebRequest request) {
         Locale locale = locale(request);
-        return problem(
-                exception,
-                status,
-                title.resolve(messages, locale),
-                exception.localizedMessage().resolve(messages, locale),
-                request);
+        return problem(exception, status, title, exception.localizedMessage().resolve(messages, locale), request);
     }
 
     private ResponseEntity<Object> problem(
@@ -156,8 +146,9 @@ public class ApiProblemDetailAdvice extends ResponseEntityExceptionHandler {
         return servletRequest == null ? LocaleContextHolder.getLocale() : localeResolver.resolveLocale(servletRequest);
     }
 
-    private static LocalizedMessage statusTitle(HttpStatus status) {
-        return LocalizedMessage.of("error.title.status." + status.value(), status.getReasonPhrase());
+    // The message files have the titles of the statuses that the API gives; the reason phrase covers any other.
+    private String statusTitle(HttpStatus status, Locale locale) {
+        return messages.getMessage("error.title.status." + status.value(), null, status.getReasonPhrase(), locale);
     }
 
     // The field error is resolved through the message files, so they can replace the validator's own text. When they
@@ -167,8 +158,7 @@ public class ApiProblemDetailAdvice extends ResponseEntityExceptionHandler {
         try {
             message = messages.getMessage(error, locale);
         } catch (NoSuchMessageException exception) {
-            message = LocalizedMessage.of("error.validation.invalidValue", "Invalid value")
-                    .resolve(messages, locale);
+            message = LocalizedMessage.of("error.validation.invalidValue").resolve(messages, locale);
         }
         return Map.of("field", error.getField(), "message", message);
     }

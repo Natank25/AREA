@@ -45,8 +45,7 @@ public class BearerTokenAuthenticationFilter extends OncePerRequestFilter {
     public static AuthException rejection(HttpServletRequest request) {
         return request.getAttribute(REJECTION_ATTRIBUTE) instanceof AuthException rejection
                 ? rejection
-                : new AuthException(
-                        HttpStatus.UNAUTHORIZED, "error.auth.tokenRequired", "A valid Bearer token is required");
+                : new AuthException(HttpStatus.UNAUTHORIZED, "error.auth.tokenRequired");
     }
 
     @Override

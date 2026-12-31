@@ -8,6 +8,6 @@ import java.util.UUID;
 public class WorkflowNotFoundException extends LocalizedException {
 
     public WorkflowNotFoundException(UUID workflowId) {
-        super(LocalizedMessage.of("error.workflow.notFound", "Workflow {0} not found", workflowId.toString()));
+        super(LocalizedMessage.of("error.workflow.notFound", workflowId.toString()));
     }
 }

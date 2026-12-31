@@ -249,7 +249,7 @@ class PolledTriggersTests extends EngineIntegrationTest {
 
         assertThatThrownBy(() -> activation.enable(ownerOf(workflow), workflow.workflowId()))
                 .isInstanceOf(InvalidWorkflowDefinitionException.class)
-                .hasMessageContaining("interval must be an ISO-8601 duration");
+                .hasMessageContaining("test.interval");
     }
 
     private void makeDue(TestWorkflow workflow) {

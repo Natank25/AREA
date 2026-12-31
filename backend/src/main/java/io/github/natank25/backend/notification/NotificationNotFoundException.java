@@ -8,7 +8,6 @@ import java.util.UUID;
 public class NotificationNotFoundException extends LocalizedException {
 
     public NotificationNotFoundException(UUID notificationId) {
-        super(LocalizedMessage.of(
-                "error.notification.notFound", "Notification {0} not found", notificationId.toString()));
+        super(LocalizedMessage.of("error.notification.notFound", notificationId.toString()));
     }
 }

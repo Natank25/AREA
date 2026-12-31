@@ -25,7 +25,7 @@ import org.springframework.context.support.ResourceBundleMessageSource;
 import org.springframework.validation.DefaultMessageCodesResolver;
 import org.springframework.validation.FieldError;
 
-/** The message files of the API: every message has its French text, and every text can be formatted. */
+/** The message files of the API: every message has its English and French texts, and every text can be formatted. */
 class MessageFilesTests {
 
     // A message code in the code, such as "error.workflow.notFound". A code that ends with a dot is a prefix.
@@ -33,17 +33,18 @@ class MessageFilesTests {
     // The titles of the statuses, whose codes are built from the status.
     private static final String STATUS_TITLES = "error.title.status.";
 
+    // The code has no text of its own: a code missing from a file is shown as is.
     @Test
-    void everyCodeOfTheCodeHasAFrenchText() throws IOException {
+    void everyCodeOfTheCodeHasItsTexts() throws IOException {
         Set<String> missing = new TreeSet<>(codesInSources());
-        missing.removeAll(load("messages_fr.properties").stringPropertyNames());
+        missing.removeAll(load("messages.properties").stringPropertyNames());
 
         assertThat(missing).isEmpty();
     }
 
     @Test
-    void everyFrenchErrorTextIsUsed() throws IOException {
-        Set<String> unused = load("messages_fr.properties").stringPropertyNames().stream()
+    void everyErrorTextIsUsed() throws IOException {
+        Set<String> unused = load("messages.properties").stringPropertyNames().stream()
                 .filter(key -> key.startsWith("error.") && !key.startsWith(STATUS_TITLES))
                 .collect(Collectors.toCollection(TreeSet::new));
         unused.removeAll(codesInSources());
@@ -52,9 +53,9 @@ class MessageFilesTests {
     }
 
     @Test
-    void everyEnglishTextHasAFrenchText() throws IOException {
+    void bothFilesHaveTheSameKeys() throws IOException {
         assertThat(load("messages_fr.properties").stringPropertyNames())
-                .containsAll(load("messages.properties").stringPropertyNames());
+                .containsExactlyInAnyOrderElementsOf(load("messages.properties").stringPropertyNames());
     }
 
     // MessageFormat reads a single apostrophe as the start of a quoted text, which it then prints without its
@@ -75,7 +76,7 @@ class MessageFilesTests {
     void nestedMessagesAreTranslatedToo() {
         UUID workflowId = UUID.fromString("00000000-0000-0000-0000-000000000001");
         LocalizedMessage message = new WorkflowNotTriggerableException(
-                        workflowId, LocalizedMessage.of("error.workflow.reason.notManual", "its action is not manual"))
+                        workflowId, LocalizedMessage.of("error.workflow.reason.notManual"))
                 .localizedMessage();
 
         assertThat(message.resolve(messageSource(), Locale.FRENCH))
@@ -88,11 +89,7 @@ class MessageFilesTests {
     @Test
     void kindsAreTranslatedInsideTheirSentence() {
         LocalizedMessage message = LocalizedMessage.of(
-                "error.workflow.unknownType",
-                "Node {0} uses unknown {1} type {2}",
-                "start",
-                LocalizedMessage.of("error.workflow.kind.action", "action"),
-                "timer.nope");
+                "error.workflow.unknownType", "start", LocalizedMessage.of("error.workflow.kind.action"), "timer.nope");
 
         assertThat(message.resolve(messageSource(), Locale.FRENCH))
                 .isEqualTo("Le nœud start utilise un type d'action inconnu : timer.nope");

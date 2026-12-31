@@ -8,12 +8,9 @@ public class AuthException extends LocalizedException {
 
     private final HttpStatus status;
 
-    /**
-     * @param code the key of the message in the message files
-     * @param defaultMessage the English text, see {@link LocalizedMessage}
-     */
-    public AuthException(HttpStatus status, String code, String defaultMessage, Object... arguments) {
-        super(LocalizedMessage.of(code, defaultMessage, arguments));
+    /** @param code the key of the message in the message files, see {@link LocalizedMessage} */
+    public AuthException(HttpStatus status, String code, Object... arguments) {
+        super(LocalizedMessage.of(code, arguments));
         this.status = status;
     }
 

@@ -57,10 +57,7 @@ public class NotificationsController {
             @CurrentUser User user) {
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
             throw new AuthException(
-                    HttpStatus.BAD_REQUEST,
-                    "error.pagination.invalid",
-                    "page must be non-negative and size must be between 1 and {0}",
-                    Integer.toString(MAX_PAGE_SIZE));
+                    HttpStatus.BAD_REQUEST, "error.pagination.invalid", Integer.toString(MAX_PAGE_SIZE));
         }
         Page<NotificationView> found = notifications.list(user.getId(), unread, PageRequest.of(page, size));
         return ResponseEntity.ok()
