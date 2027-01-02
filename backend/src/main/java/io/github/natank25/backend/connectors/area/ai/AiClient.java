@@ -11,6 +11,8 @@ import io.github.natank25.backend.connectors.StepException;
 import java.io.IOException;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
@@ -20,7 +22,8 @@ import org.springframework.web.client.RestClientException;
  * Calls {@code POST /v1/generate} of the internal AI service. The contract is {@code ai/openapi.yaml}.
  *
  * <p>A refused request (status 4xx) is a permanent failure: the same input fails again. An unavailable provider
- * (status 5xx) or an AI service that cannot be reached is retryable. The input text is never put in an error
+ * (status 5xx) or an AI service that cannot be reached is retryable, except {@code invalid_output}: the model gives
+ * the same answer again. The input text is never put in an error
  * message, because it can hold personal data.
  */
 public class AiClient {
@@ -54,11 +57,34 @@ public class AiClient {
         return outputs(outcome, outputKeys);
     }
 
+    /**
+     * Who answers: the provider, and for a real model the model and the prompt version, from {@code GET /v1/health}.
+     * The cache puts it in its key, so a new model or prompt does not reuse old answers.
+     *
+     * @throws StepException retryable when the AI service cannot be reached
+     */
+    public String identity() throws StepException {
+        Map<String, Object> health;
+        try {
+            health = restClient.get().uri("/v1/health").retrieve().body(HEALTH);
+        } catch (RestClientException exception) {
+            throw StepException.retryable("The AI service cannot be reached", exception);
+        }
+        if (health == null || health.get("provider") == null) {
+            throw new StepException("The AI service did not say which provider it uses", true);
+        }
+        // Every field except the status, in a fixed order. A new field in the health answer changes the identity.
+        Map<String, Object> identity = new TreeMap<>(health);
+        identity.remove("status");
+        return identity.toString();
+    }
+
     private static Map<String, String> outputs(Outcome outcome, List<String> outputKeys) throws StepException {
         if (outcome.error() != null) {
             String reason = "The AI service refused the request: "
                     + outcome.error().code() + ": " + outcome.error().message();
-            if (outcome.status() >= 500) {
+            if (outcome.status() >= 500
+                    && !"invalid_output".equals(outcome.error().code())) {
                 throw new StepException(reason, true);
             }
             throw StepException.permanent(reason);
@@ -94,6 +120,8 @@ public class AiClient {
         }
         return new ErrorBody("unknown_error", "status " + status);
     }
+
+    private static final ParameterizedTypeReference<Map<String, Object>> HEALTH = new ParameterizedTypeReference<>() {};
 
     record GenerateRequest(String useCase, String input, List<String> outputKeys, boolean dryRun) {}
 

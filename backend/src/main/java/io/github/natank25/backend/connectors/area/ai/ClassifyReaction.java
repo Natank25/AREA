@@ -22,8 +22,8 @@ public class ClassifyReaction extends AiReaction {
 
     public static final String TYPE_KEY = "area.ai.classify";
 
-    public ClassifyReaction(AiClient client) {
-        super(client, "classify");
+    public ClassifyReaction(AiGateway gateway) {
+        super(gateway, "classify");
     }
 
     @Override

@@ -22,8 +22,8 @@ public class SummarizeReaction extends AiReaction {
 
     public static final String TYPE_KEY = "area.ai.summarize";
 
-    public SummarizeReaction(AiClient client) {
-        super(client, "summarize");
+    public SummarizeReaction(AiGateway gateway) {
+        super(gateway, "summarize");
     }
 
     @Override

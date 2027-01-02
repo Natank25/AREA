@@ -27,11 +27,13 @@ import org.junit.jupiter.api.Test;
 /** The two AI Reactions, with a fake client of the AI service. */
 class AiReactionTests {
 
-    private final AiClient client = mock(AiClient.class);
+    private static final UUID OWNER = UUID.randomUUID();
+
+    private final AiGateway client = mock(AiGateway.class);
 
     @Test
     void classifySendsTheTextAndPublishesTheCategory() throws StepException {
-        when(client.generate("classify", "The server is down", List.of("category")))
+        when(client.generate(OWNER, "classify", "The server is down", List.of("category")))
                 .thenReturn(Map.of("category", "urgent"));
         ClassifyReaction reaction = new ClassifyReaction(client);
 
@@ -44,7 +46,7 @@ class AiReactionTests {
 
     @Test
     void summarizeSendsTheTextAndPublishesTheSummary() throws StepException {
-        when(client.generate("summarize", "A long message", List.of("summary")))
+        when(client.generate(OWNER, "summarize", "A long message", List.of("summary")))
                 .thenReturn(Map.of("summary", "A long"));
         SummarizeReaction reaction = new SummarizeReaction(client);
 
@@ -57,7 +59,7 @@ class AiReactionTests {
 
     @Test
     void aNodeSendsTheKeysThatItDeclares() throws StepException {
-        when(client.generate("classify", "hi", List.of("category"))).thenReturn(Map.of("category", "normal"));
+        when(client.generate(OWNER, "classify", "hi", List.of("category"))).thenReturn(Map.of("category", "normal"));
         ClassifyReaction reaction = new ClassifyReaction(client);
 
         Map<String, Object> output = reaction.run(context(Map.of("text", "hi", "outputs", " category ")));
@@ -79,7 +81,7 @@ class AiReactionTests {
 
     @Test
     void aFailureOfTheAiServiceGoesToTheEngine() throws StepException {
-        when(client.generate(any(), any(), any()))
+        when(client.generate(any(), any(), any(), any()))
                 .thenThrow(new StepException("The AI service cannot be reached", true));
         SummarizeReaction reaction = new SummarizeReaction(client);
 
@@ -87,7 +89,7 @@ class AiReactionTests {
                 .isInstanceOfSatisfying(
                         StepException.class,
                         failure -> assertThat(failure.isRetryable()).isTrue());
-        verify(client).generate("summarize", "hi", List.of("summary"));
+        verify(client).generate(OWNER, "summarize", "hi", List.of("summary"));
     }
 
     @Test
@@ -104,6 +106,6 @@ class AiReactionTests {
     }
 
     private static StepContext context(Map<String, Object> config) {
-        return new StepContext(UUID.randomUUID(), UUID.randomUUID(), "node", config);
+        return new StepContext(UUID.randomUUID(), OWNER, "node", config);
     }
 }

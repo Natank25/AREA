@@ -54,6 +54,9 @@ services:
       SPRING_PROFILES_ACTIVE: worker
       # Internal AI service: the AI Reactions call it.
       AREA_AI_URL: http://ai:8000
+      # Cost controls of the AI Reactions: calls per user and day, and how long an answer stays in the cache.
+      AREA_AI_DAILY_QUOTA: ${AREA_AI_DAILY_QUOTA:-50}
+      AREA_AI_CACHE_TTL: ${AREA_AI_CACHE_TTL:-P7D}
       SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}"
       SPRING_DATASOURCE_USERNAME: area_app
       SPRING_DATASOURCE_PASSWORD: ${AREA_APP_DB_PASSWORD:?Set AREA_APP_DB_PASSWORD in .env}

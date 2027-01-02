@@ -125,4 +125,40 @@ class AiClientTests {
                         failure -> assertThat(failure.isRetryable()).isFalse())
                 .hasMessage("The AI service did not give every declared key");
     }
+
+    @Test
+    void anInvalidAnswerOfTheModelIsPermanent() {
+        server.expect(requestTo("http://ai:8000/v1/generate"))
+                .andRespond(withStatus(HttpStatus.BAD_GATEWAY)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("""
+                            {"code": "invalid_output", "message": "The model did not give a JSON object."}
+                            """));
+
+        assertThatThrownBy(() -> client.generate("classify", "hi", List.of("category")))
+                .isInstanceOfSatisfying(
+                        StepException.class,
+                        failure -> assertThat(failure.isRetryable()).isFalse())
+                .hasMessageContaining("invalid_output");
+    }
+
+    @Test
+    void theIdentityHoldsEveryHealthFieldExceptTheStatus() throws StepException {
+        server.expect(requestTo("http://ai:8000/v1/health")).andRespond(withSuccess("""
+            {"status": "ok", "provider": "ollama", "promptVersion": "2026-12-29", "model": "qwen2.5:7b"}
+            """, MediaType.APPLICATION_JSON));
+
+        assertThat(client.identity()).isEqualTo("{model=qwen2.5:7b, promptVersion=2026-12-29, provider=ollama}");
+    }
+
+    @Test
+    void anIdentityWithoutTheAiServiceIsRetryable() {
+        server.expect(requestTo("http://ai:8000/v1/health"))
+                .andRespond(withException(new IOException("Connection refused")));
+
+        assertThatThrownBy(client::identity)
+                .isInstanceOfSatisfying(
+                        StepException.class,
+                        failure -> assertThat(failure.isRetryable()).isTrue());
+    }
 }
