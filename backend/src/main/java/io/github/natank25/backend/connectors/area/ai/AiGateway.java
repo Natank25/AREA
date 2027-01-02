@@ -44,4 +44,9 @@ class AiGateway {
         cache.put(userId, key, outputs);
         return outputs;
     }
+
+    /** What the provider would receive. A dry run uses no cache and no quota, and calls no model. */
+    Map<String, Object> dryRun(String useCase, String text, List<String> keys) throws StepException {
+        return client.dryRun(useCase, text, keys);
+    }
 }

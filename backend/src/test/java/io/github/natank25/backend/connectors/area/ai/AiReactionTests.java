@@ -11,6 +11,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -99,6 +100,16 @@ class AiReactionTests {
             assertThat(reaction.typeKey()).startsWith(AreaService.KEY + ".ai.");
             assertThat(reaction.definition().key()).isEqualTo(reaction.typeKey());
         }
+    }
+
+    @Test
+    void aDryRunSendsTheTextAndTheDeclaredKeysAndRunsNothing() throws StepException {
+        when(client.dryRun("classify", "{{ start.message }}", List.of("category")))
+                .thenReturn(Map.of("promptVersion", "v1"));
+        ClassifyReaction reaction = new ClassifyReaction(client);
+
+        assertThat(reaction.dryRun(Map.of("text", "{{ start.message }}"))).containsEntry("promptVersion", "v1");
+        verify(client, never()).generate(any(), any(), any(), any());
     }
 
     private static List<String> declaredKeys(List<OutputDefinition> outputs) {

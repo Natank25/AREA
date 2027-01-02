@@ -322,6 +322,10 @@ class ApiRuntimeIntegrationTests {
         assertThat(executionDetail.at("/security/0/bearerAuth").isArray()).isTrue();
         assertThat(executionDetail.at("/responses/404").isMissingNode()).isFalse();
         assertThat(adminUsers.at("/security/0/bearerAuth").isArray()).isTrue();
+        JsonNode dryRun = docs.at("/paths/~1api~1v1~1reactions~1{typeKey}~1dry-run/post");
+        assertThat(dryRun.at("/security/0/bearerAuth").isArray()).isTrue();
+        assertThat(dryRun.at("/parameters/0/examples/classify/value").asString())
+                .isEqualTo("area.ai.classify");
         assertThat(adminUsers.at("/responses/403").isMissingNode()).isFalse();
         assertThat(adminUser.at("/responses/200").isMissingNode()).isFalse();
         assertThat(adminServices.at("/responses/200").isMissingNode()).isFalse();
@@ -431,6 +435,35 @@ class ApiRuntimeIntegrationTests {
     }
 
     @Test
+    void aReactionDryRunNeedsAKnownTypeThatHasOne() throws Exception {
+        String username = "dry-run-" + java.util.UUID.randomUUID().toString().substring(0, 12);
+        authService.register(username, "correct-horse-battery");
+        String token = authService.login(username, "correct-horse-battery").token();
+        URI apiUri = URI.create("http://localhost:" + environment.getProperty("local.server.port"));
+        String body = "{\"config\": {\"text\": \"The server is down\"}}";
+
+        HttpResponse<String> unknown = httpClient.send(
+                jsonRequest(apiUri.resolve("/api/v1/reactions/area.nothing/dry-run"), token, "POST", body),
+                HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> withoutDryRun = httpClient.send(
+                jsonRequest(apiUri.resolve("/api/v1/reactions/area.notify/dry-run"), token, "POST", body),
+                HttpResponse.BodyHandlers.ofString());
+        HttpResponse<String> emptyText = httpClient.send(
+                jsonRequest(
+                        apiUri.resolve("/api/v1/reactions/area.ai.classify/dry-run"),
+                        token,
+                        "POST",
+                        "{\"config\": {\"text\": \" \"}}"),
+                HttpResponse.BodyHandlers.ofString());
+
+        assertThat(unknown.statusCode()).isEqualTo(404);
+        assertThat(withoutDryRun.statusCode()).isEqualTo(400);
+        assertThat(withoutDryRun.body()).contains("area.notify has no dry run");
+        assertThat(emptyText.statusCode()).isEqualTo(400);
+        assertThat(emptyText.body()).contains("area.ai.classify needs a 'text'");
+    }
+
+    @Test
     void catalogListsServicesAndTheirCapabilities() throws Exception {
         HttpResponse<String> response = get("local.server.port", "/api/v1/catalog");
         JsonNode catalog = JsonMapper.shared().readTree(response.body());
@@ -443,6 +476,9 @@ class ApiRuntimeIntegrationTests {
         assertThat(catalog.at("/services/2/key").asString()).isEqualTo("google");
         assertThat(catalog.at("/services/3/actions/0/key").asString()).isEqualTo("timer.every");
         assertThat(catalog.at("/conditions/0/key").asString()).isEqualTo("area.contains");
+        assertThat(catalog.at("/services/0/reactions/0/key").asString()).isEqualTo("area.ai.classify");
+        assertThat(catalog.at("/services/0/reactions/0/dryRun").asBoolean()).isTrue();
+        assertThat(catalog.at("/conditions/0/dryRun").asBoolean()).isFalse();
         assertThat(catalog.at("/loops").isArray()).isTrue();
     }
 

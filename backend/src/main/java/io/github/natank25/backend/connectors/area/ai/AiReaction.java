@@ -7,6 +7,7 @@
 
 package io.github.natank25.backend.connectors.area.ai;
 
+import io.github.natank25.backend.connectors.DryRunnable;
 import io.github.natank25.backend.connectors.ParameterDefinition;
 import io.github.natank25.backend.connectors.PublishedKeys;
 import io.github.natank25.backend.connectors.ReactionRunner;
@@ -21,7 +22,7 @@ import java.util.Map;
  * the keys that it publishes in its {@code outputs} parameter (see {@link PublishedKeys}); without it, the node
  * publishes all the outputs of its type. The subclasses give the use case and the catalog definition.
  */
-abstract class AiReaction implements ReactionRunner {
+abstract class AiReaction implements ReactionRunner, DryRunnable {
 
     private final AiGateway gateway;
     private final String useCase;
@@ -48,15 +49,27 @@ abstract class AiReaction implements ReactionRunner {
 
     @Override
     public Map<String, Object> run(StepContext context) throws StepException {
-        Object value = context.config().get("text");
-        String text = value == null ? "" : value.toString().strip();
-        if (text.isEmpty()) {
-            throw StepException.permanent(typeKey() + " needs a 'text'");
-        }
+        String text = text(context.config());
         List<String> keys = PublishedKeys.declared(definition(), context.config());
         Map<String, String> outputs = gateway.generate(context.ownerId(), useCase, text, keys);
         Map<String, Object> published = new LinkedHashMap<>();
         keys.forEach(key -> published.put(key, outputs.get(key)));
         return published;
+    }
+
+    /** Shows the request that the AI service would send to its provider, with the prompt of the use case. */
+    @Override
+    public Map<String, Object> dryRun(Map<String, Object> config) throws StepException {
+        Map<String, Object> safeConfig = config == null ? Map.of() : config;
+        return gateway.dryRun(useCase, text(safeConfig), PublishedKeys.declared(definition(), safeConfig));
+    }
+
+    private String text(Map<String, Object> config) throws StepException {
+        Object value = config.get("text");
+        String text = value == null ? "" : value.toString().strip();
+        if (text.isEmpty()) {
+            throw StepException.permanent(typeKey() + " needs a 'text'");
+        }
+        return text;
     }
 }

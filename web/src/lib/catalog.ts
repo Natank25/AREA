@@ -27,6 +27,8 @@ export type Capability = {
 	category: string
 	type: 'action' | 'reaction' | 'condition' | 'loop'
 	tags: string[]
+	// True when POST /reactions/{key}/dry-run can show what the block would send.
+	dryRun: boolean
 }
 
 export type Service = {

@@ -36,7 +36,13 @@ public record CapabilityDefinition(
         String type,
 
         @Schema(description = "Search and filtering labels", example = "[\"music\", \"automation\"]")
-        List<String> tags) {
+        List<String> tags,
+
+        @Schema(
+                description = "Whether `POST /api/v1/reactions/{key}/dry-run` can show what the node would send, "
+                        + "without sending it",
+                example = "false")
+        boolean dryRun) {
 
     public CapabilityDefinition {
         parameters = List.copyOf(parameters);
@@ -52,7 +58,7 @@ public record CapabilityDefinition(
             List<ParameterDefinition> parameters,
             List<OutputDefinition> outputs,
             List<String> tags) {
-        this(key, name, description, parameters, outputs, false, null, null, tags);
+        this(key, name, description, parameters, outputs, false, null, null, tags, false);
     }
 
     /** A capability whose output has exactly the declared fields. */
@@ -62,7 +68,7 @@ public record CapabilityDefinition(
             String description,
             List<ParameterDefinition> parameters,
             List<OutputDefinition> outputs) {
-        this(key, name, description, parameters, outputs, false, null, null, List.of());
+        this(key, name, description, parameters, outputs, false, null, null, List.of(), false);
     }
 
     /** A capability whose output may include undeclared fields. */
@@ -73,7 +79,7 @@ public record CapabilityDefinition(
             List<ParameterDefinition> parameters,
             List<OutputDefinition> outputs,
             boolean dynamicOutputs) {
-        this(key, name, description, parameters, outputs, dynamicOutputs, null, null, List.of());
+        this(key, name, description, parameters, outputs, dynamicOutputs, null, null, List.of(), false);
     }
 
     /** A capability with undeclared output fields and search tags. */
@@ -85,6 +91,6 @@ public record CapabilityDefinition(
             List<OutputDefinition> outputs,
             boolean dynamicOutputs,
             List<String> tags) {
-        this(key, name, description, parameters, outputs, dynamicOutputs, null, null, tags);
+        this(key, name, description, parameters, outputs, dynamicOutputs, null, null, tags, false);
     }
 }

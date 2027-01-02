@@ -41,20 +41,37 @@ public class AiClient {
      * @throws StepException retryable when the AI service or its provider is unavailable; permanent otherwise
      */
     public Map<String, String> generate(String useCase, String input, List<String> outputKeys) throws StepException {
-        Outcome outcome;
+        return outputs(send(useCase, input, outputKeys, false), outputKeys);
+    }
+
+    /**
+     * What the provider would receive for this work, from a dry run of the AI service. The AI service checks the
+     * request in the same way, but it calls no model.
+     *
+     * @throws StepException retryable when the AI service cannot be reached; permanent when it refuses the request
+     */
+    public Map<String, Object> dryRun(String useCase, String input, List<String> outputKeys) throws StepException {
+        Outcome outcome = send(useCase, input, outputKeys, true);
+        failOnError(outcome);
+        if (outcome.answer() == null || outcome.answer().request() == null) {
+            throw StepException.permanent("The AI service did not give the request of the dry run");
+        }
+        return Map.copyOf(outcome.answer().request());
+    }
+
+    private Outcome send(String useCase, String input, List<String> outputKeys, boolean dryRun) throws StepException {
         try {
-            outcome = restClient
+            return restClient
                     .post()
                     .uri("/v1/generate")
                     .contentType(MediaType.APPLICATION_JSON)
-                    .body(new GenerateRequest(useCase, input, outputKeys, false))
+                    .body(new GenerateRequest(useCase, input, outputKeys, dryRun))
                     .exchange((request, response) -> outcome(response));
         } catch (ResourceAccessException exception) {
             throw StepException.retryable("The AI service cannot be reached", exception);
         } catch (RestClientException exception) {
             throw StepException.permanent("The AI service sent an answer that cannot be read");
         }
-        return outputs(outcome, outputKeys);
     }
 
     /**
@@ -80,6 +97,17 @@ public class AiClient {
     }
 
     private static Map<String, String> outputs(Outcome outcome, List<String> outputKeys) throws StepException {
+        failOnError(outcome);
+        Map<String, String> outputs =
+                outcome.answer() == null ? null : outcome.answer().outputs();
+        if (outputs == null || !outputs.keySet().containsAll(outputKeys)) {
+            throw StepException.permanent("The AI service did not give every declared key");
+        }
+        return Map.copyOf(outputs);
+    }
+
+    /** Turns an error of the contract into a step failure: permanent for a 4xx, retryable for most 5xx. */
+    private static void failOnError(Outcome outcome) throws StepException {
         if (outcome.error() != null) {
             String reason = "The AI service refused the request: "
                     + outcome.error().code() + ": " + outcome.error().message();
@@ -89,12 +117,6 @@ public class AiClient {
             }
             throw StepException.permanent(reason);
         }
-        Map<String, String> outputs =
-                outcome.answer() == null ? null : outcome.answer().outputs();
-        if (outputs == null || !outputs.keySet().containsAll(outputKeys)) {
-            throw StepException.permanent("The AI service did not give every declared key");
-        }
-        return Map.copyOf(outputs);
     }
 
     /** Reads the answer: the outputs for a success, the error of the contract for a failure. */
