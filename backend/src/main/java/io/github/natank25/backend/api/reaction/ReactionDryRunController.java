@@ -15,6 +15,8 @@ import io.github.natank25.backend.connectors.ReactionRunner;
 import io.github.natank25.backend.connectors.StepException;
 import io.github.natank25.backend.execution.RunnerRegistry;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.ExampleObject;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
@@ -55,7 +57,14 @@ public class ReactionDryRunController {
     @ApiResponse(responseCode = "404", description = "Unknown reaction type")
     @ApiResponse(responseCode = "502", description = "The service of the reaction cannot be reached")
     public DryRunResponse dryRun(
-            @PathVariable String typeKey,
+            @Parameter(
+                            description = "Type of the reaction, from the catalog",
+                            examples = {
+                                @ExampleObject(name = "classify", value = "area.ai.classify"),
+                                @ExampleObject(name = "summarize", value = "area.ai.summarize")
+                            })
+                    @PathVariable
+                    String typeKey,
             @RequestBody DryRunRequest body,
             // Not read: it makes the route refuse a request without a Bearer token.
             @CurrentUser User user) {

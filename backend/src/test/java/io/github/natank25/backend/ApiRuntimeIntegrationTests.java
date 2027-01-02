@@ -322,6 +322,10 @@ class ApiRuntimeIntegrationTests {
         assertThat(executionDetail.at("/security/0/bearerAuth").isArray()).isTrue();
         assertThat(executionDetail.at("/responses/404").isMissingNode()).isFalse();
         assertThat(adminUsers.at("/security/0/bearerAuth").isArray()).isTrue();
+        JsonNode dryRun = docs.at("/paths/~1api~1v1~1reactions~1{typeKey}~1dry-run/post");
+        assertThat(dryRun.at("/security/0/bearerAuth").isArray()).isTrue();
+        assertThat(dryRun.at("/parameters/0/examples/classify/value").asString())
+                .isEqualTo("area.ai.classify");
         assertThat(adminUsers.at("/responses/403").isMissingNode()).isFalse();
         assertThat(adminUser.at("/responses/200").isMissingNode()).isFalse();
         assertThat(adminServices.at("/responses/200").isMissingNode()).isFalse();
