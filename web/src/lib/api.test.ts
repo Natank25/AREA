@@ -51,4 +51,17 @@ describe('api', () => {
 
 		await expect(api('/catalog')).rejects.toThrow('The server cannot be reached.')
 	})
+
+	// Test: the user chose French in the app, but the browser is in English.
+	// Expected: the request asks the server for French.
+	it('sends the language that the user chose', async () => {
+		const fetch = vi.fn<typeof globalThis.fetch>(() => Promise.resolve(new Response('{}', { status: 200 })))
+		vi.stubGlobal('localStorage', { getItem: (key: string) => key === 'area.language' ? 'fr' : null })
+		vi.stubGlobal('navigator', { language: 'en' })
+		vi.stubGlobal('fetch', fetch)
+
+		await api('/catalog')
+
+		expect(new Headers(fetch.mock.calls[0][1]?.headers).get('Accept-Language')).toBe('fr')
+	})
 })

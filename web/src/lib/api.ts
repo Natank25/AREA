@@ -5,7 +5,7 @@
 ** api
 */
 
-import { translate } from './i18n'
+import { getLanguage, translate } from './i18n'
 
 // All server routes start with this prefix.
 // The browser sends each request to the address of the web client. Then a proxy sends it to the server:
@@ -47,7 +47,8 @@ function problemMessage(status: number, problem: Problem | null): string {
 
 // Sends one request to the server, with the saved token. A refused request throws an ApiError.
 export async function api<T>(path: string, options: { method?: string, body?: unknown } = {}): Promise<T> {
-	const headers = new Headers({ Accept: 'application/json' })
+	// The server writes its errors in the language that the user chose in the app, not the language of the browser.
+	const headers = new Headers({ Accept: 'application/json', 'Accept-Language': getLanguage() })
 	const token = tokenStore.get()
 
 	if (token) {
