@@ -34,9 +34,36 @@ Then open `http://127.0.0.1:8000/docs`.
 | Provider | Use | Rules |
 | --- | --- | --- |
 | `deterministic` | tests, demonstration | `classify` gives `urgent` when the text contains `urgent`, `outage` or `down`, else `normal`. `summarize` gives the first 20 words. |
-| `ollama` | real model | not built yet |
+| `ollama` | real model | sends the prompt of the use case to Ollama, with temperature 0 and a JSON schema of the declared keys |
 
 The same request always gives the same answer with the deterministic provider. Nothing leaves the machine.
+
+### Settings of the Ollama provider
+
+| Variable | Default | Use |
+| --- | --- | --- |
+| `OLLAMA_URL` | `http://ollama:11434` | address of Ollama |
+| `AI_MODEL` | `qwen2.5:7b` | model; the benchmark (`notebooks/`) compares the models |
+| `AI_TIMEOUT_SECONDS` | `20` | longest wait for the model; then the error `provider_timeout` (504) |
+| `AI_PROMPT_VERSION` | `v1` | folder of the prompts in `prompts/` |
+
+The time limit is shorter than the step timeout of the engine (30 seconds by default).
+A model answer that does not give the declared keys gives the error `invalid_output` (502).
+
+### Use Ollama
+
+Run these commands in the root folder of the repository:
+
+```sh
+docker compose --profile ollama up -d ollama
+docker compose exec ollama ollama pull qwen2.5:7b
+```
+
+Set `AI_PROVIDER=ollama` in `.env`, then start the AI service again: `docker compose up -d ai`.
+To use an Ollama that runs on the host, set `OLLAMA_URL=http://host.docker.internal:11434`.
+
+The first request loads the model. This can take more than the time limit on a small machine.
+Send one request before a demo. Then Ollama keeps the model in memory for 30 minutes.
 
 ## Run with Docker Compose
 

@@ -1,0 +1,5 @@
+Summarize the email in the same language as the email, in at most two concise sentences.
+Preserve the main issue or request, impact, and important actions/deadlines. Do not invent facts.
+Return exactly one JSON object with one string field named summary. Do not add commentary.
+EMAIL:
+{input}

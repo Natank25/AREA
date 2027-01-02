@@ -6,7 +6,7 @@
 ##
 
 # Taken from SensAI (src/llm/errors.py), MIT license. See NOTICE.md.
-# The provider errors stay as in SensAI. ServiceError is new: it carries the code of the contract.
+# The provider errors stay as in SensAI. LLMInvalidOutputError and ServiceError are new.
 
 
 class LLMError(Exception):
@@ -25,6 +25,10 @@ class LLMTimeoutError(LLMError):
 	"""The model server did not answer in time."""
 
 
+class LLMInvalidOutputError(LLMError):
+	"""The model answered, but the answer does not give the declared keys."""
+
+
 class ServiceError(Exception):
 	"""An error that the service sends back with a code of the contract."""
 
@@ -40,4 +44,5 @@ PROVIDER_ERRORS: dict[type[LLMError], tuple[int, str]] = {
 	LLMUnreachableError: (502, "provider_unreachable"),
 	LLMModelNotFoundError: (502, "model_not_found"),
 	LLMTimeoutError: (504, "provider_timeout"),
+	LLMInvalidOutputError: (502, "invalid_output"),
 }

@@ -78,8 +78,16 @@ services:
     build:
       context: ./ai
     environment:
-      # deterministic: fixed rules, no model, nothing leaves the machine.
+      # deterministic: fixed rules, no model, nothing leaves the machine. ollama: a real model.
       AI_PROVIDER: ${AI_PROVIDER:-deterministic}
+      # The settings below are used only by the ollama provider.
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      AI_MODEL: ${AI_MODEL:-qwen2.5:7b}
+      AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-20}
+      AI_PROMPT_VERSION: ${AI_PROMPT_VERSION:-v1}
+    # Lets OLLAMA_URL point to an Ollama that runs on the host: http://host.docker.internal:11434.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     # No published port: only the containers of the stack can call the service.
     expose:
       - "8000"
@@ -89,6 +97,16 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+
+  # A real model for the ollama provider. It starts only with "--profile ollama".
+  ollama:
+    image: ollama/ollama:0.34.2
+    profiles: ["ollama"]
+    volumes:
+      - ollama_models:/root/.ollama
+    # No published port: only the AI service calls it.
+    expose:
+      - "11434"
 
   proxy:
     image: traefik:v3
@@ -103,3 +121,4 @@ services:
 
 volumes:
   postgres_data:
+  ollama_models:

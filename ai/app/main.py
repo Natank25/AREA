@@ -90,10 +90,11 @@ def generate(body: GenerateRequest) -> GenerateResponse:
 	return GenerateResponse(outputs=outputs, provider=provider.name, request=None)
 
 
-# Tells that the service runs, and which provider it uses. Docker Compose calls it.
+# Tells that the service runs, and who answers: the provider, and for a real model the model and the prompt version.
+# Docker Compose calls it. The server reads it for the key of its cache.
 @app.get("/v1/health")
 def health() -> dict[str, str]:
-	return {"status": "ok", "provider": provider.name}
+	return {"status": "ok", **provider.identity()}
 
 
 # Gives the contract. The server can read it to find a change.
