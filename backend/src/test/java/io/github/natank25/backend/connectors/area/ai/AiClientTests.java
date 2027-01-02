@@ -161,4 +161,36 @@ class AiClientTests {
                         StepException.class,
                         failure -> assertThat(failure.isRetryable()).isTrue());
     }
+
+    @Test
+    void aDryRunAsksTheAiServiceForTheRequestOnly() throws StepException {
+        server.expect(requestTo("http://ai:8000/v1/generate"))
+                .andExpect(content().json("""
+                    {"useCase": "classify", "input": "hi", "outputKeys": ["category"], "dryRun": true}
+                    """))
+                .andRespond(withSuccess("""
+                    {"outputs": {}, "provider": "ollama", "request": {"promptVersion": "v1", "body": {"model": "m"}}}
+                    """, MediaType.APPLICATION_JSON));
+
+        assertThat(client.dryRun("classify", "hi", List.of("category")))
+                .containsEntry("promptVersion", "v1")
+                .containsKey("body");
+        server.verify();
+    }
+
+    @Test
+    void aRefusedDryRunIsPermanent() {
+        server.expect(requestTo("http://ai:8000/v1/generate"))
+                .andRespond(withStatus(HttpStatus.UNPROCESSABLE_CONTENT)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .body("""
+                            {"code": "undeclared_key", "message": "The use case classify does not publish the key x."}
+                            """));
+
+        assertThatThrownBy(() -> client.dryRun("classify", "hi", List.of("x")))
+                .isInstanceOfSatisfying(
+                        StepException.class,
+                        failure -> assertThat(failure.isRetryable()).isFalse())
+                .hasMessageContaining("undeclared_key");
+    }
 }

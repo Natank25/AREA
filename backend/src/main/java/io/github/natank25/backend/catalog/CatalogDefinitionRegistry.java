@@ -5,6 +5,7 @@ import io.github.natank25.backend.connectors.Capability;
 import io.github.natank25.backend.connectors.CapabilityDefinition;
 import io.github.natank25.backend.connectors.ConditionRunner;
 import io.github.natank25.backend.connectors.ConnectorService;
+import io.github.natank25.backend.connectors.DryRunnable;
 import io.github.natank25.backend.connectors.OutputDefinition;
 import io.github.natank25.backend.connectors.ReactionRunner;
 import io.github.natank25.backend.connectors.TriggerCapability;
@@ -136,8 +137,8 @@ public class CatalogDefinitionRegistry {
             if (definition == null || !typeKey.equals(definition.key())) {
                 throw new IllegalStateException("The definition of " + kind + " type " + typeKey + " has another key");
             }
-            CapabilityDefinition catalogDefinition =
-                    withCatalogMetadata(complete.apply(definition), serviceOf(typeKey), kind);
+            CapabilityDefinition catalogDefinition = withCatalogMetadata(
+                    complete.apply(definition), serviceOf(typeKey), kind, bean instanceof DryRunnable);
             if (definitions.putIfAbsent(typeKey, catalogDefinition) != null) {
                 throw new IllegalStateException("The " + kind + " type " + typeKey + " is declared twice");
             }
@@ -170,11 +171,12 @@ public class CatalogDefinitionRegistry {
                 condition.dynamicOutputs(),
                 condition.category(),
                 condition.type(),
-                condition.tags());
+                condition.tags(),
+                condition.dryRun());
     }
 
     private static CapabilityDefinition withCatalogMetadata(
-            CapabilityDefinition definition, String category, String type) {
+            CapabilityDefinition definition, String category, String type, boolean dryRun) {
         return new CapabilityDefinition(
                 definition.key(),
                 definition.name(),
@@ -184,6 +186,7 @@ public class CatalogDefinitionRegistry {
                 definition.dynamicOutputs(),
                 category,
                 type,
-                definition.tags());
+                definition.tags(),
+                dryRun);
     }
 }
