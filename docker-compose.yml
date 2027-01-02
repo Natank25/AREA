@@ -19,6 +19,8 @@ services:
       context: ./backend
     environment:
       SPRING_PROFILES_ACTIVE: api
+      # Internal AI service: the dry run of the AI Reactions calls it.
+      AREA_AI_URL: http://ai:8000
       SPRING_DATASOURCE_URL: "jdbc:postgresql://postgres:5432/${POSTGRES_DB:?Set POSTGRES_DB in .env}"
       SPRING_DATASOURCE_USERNAME: area_app
       SPRING_DATASOURCE_PASSWORD: ${AREA_APP_DB_PASSWORD:?Set AREA_APP_DB_PASSWORD in .env}
