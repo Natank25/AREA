@@ -2,6 +2,7 @@ package io.github.natank25.backend.workflow;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.natank25.backend.common.LocalizedMessage;
 import io.github.natank25.backend.connectors.TriggerCapability;
 import io.github.natank25.backend.testsupport.Catalogs;
 import io.github.natank25.backend.testsupport.ScriptedPolledTrigger;
@@ -45,7 +46,9 @@ class WorkflowValidationTests {
     }
 
     private List<String> validate(NodeDefinition... nodes) {
-        return service.validate(List.of(nodes));
+        return service.validate(List.of(nodes)).stream()
+                .map(LocalizedMessage::english)
+                .toList();
     }
 
     @Test
@@ -144,7 +147,7 @@ class WorkflowValidationTests {
         assertThat(validate(
                         action(ScriptedPolledTrigger.TYPE_KEY, Map.of("interval", "often"), "send"),
                         reaction("send", "area.notify", notify("hi"), null)))
-                .containsExactly("Node start: interval must be an ISO-8601 duration");
+                .containsExactly("Node start: test.interval");
     }
 
     @Test

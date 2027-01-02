@@ -1,6 +1,7 @@
 package io.github.natank25.backend.workflow;
 
 import io.github.natank25.backend.catalog.CatalogDefinitionRegistry;
+import io.github.natank25.backend.common.LocalizedMessage;
 import io.github.natank25.backend.connectors.CapabilityDefinition;
 import io.github.natank25.backend.connectors.ParameterDefinition;
 import io.github.natank25.backend.connectors.TriggerCapability;
@@ -84,13 +85,13 @@ public class WorkflowCreationService {
         return new WorkflowDefinition(workflow, nextVersion, readNodes(version.getId()));
     }
 
-    public List<String> validate(List<NodeDefinition> definition) {
+    public List<LocalizedMessage> validate(List<NodeDefinition> definition) {
         try {
             validateDefinition(definition);
             validateNodes(definition);
             return List.of();
         } catch (InvalidWorkflowDefinitionException exception) {
-            return List.of(exception.getMessage());
+            return exception.errors();
         }
     }
 
@@ -157,9 +158,9 @@ public class WorkflowCreationService {
     }
 
     private void requireValid(List<NodeDefinition> definition) {
-        List<String> errors = validate(definition);
+        List<LocalizedMessage> errors = validate(definition);
         if (!errors.isEmpty()) {
-            throw invalid(errors.getFirst());
+            throw new InvalidWorkflowDefinitionException(errors);
         }
     }
 
@@ -171,12 +172,12 @@ public class WorkflowCreationService {
 
         for (NodeDefinition node : definition) {
             if (byKey.putIfAbsent(node.key(), node) != null) {
-                throw invalid("Node keys must be unique");
+                throw invalid("error.workflow.duplicateKeys");
             }
             switch (node.kind()) {
                 case TRIGGER -> {
                     if (trigger != null) {
-                        throw invalid("A workflow must have exactly one action");
+                        throw invalid("error.workflow.oneAction");
                     }
                     trigger = node;
                 }
@@ -185,37 +186,37 @@ public class WorkflowCreationService {
             }
             if (node.kind() == NodeKind.CONDITION) {
                 if (node.nextNodeKey() != null) {
-                    throw invalid("A condition must use trueNodeKey and falseNodeKey, not nextNodeKey");
+                    throw invalid("error.workflow.conditionSuccessors");
                 }
             } else if (node.trueNodeKey() != null || node.falseNodeKey() != null) {
-                throw invalid("Only a condition may use trueNodeKey or falseNodeKey");
+                throw invalid("error.workflow.branchesOnlyOnCondition");
             }
         }
 
         if (trigger == null) {
-            throw invalid("A workflow must have exactly one action");
+            throw invalid("error.workflow.oneAction");
         }
         if (reactions == 0) {
-            throw invalid("A workflow must have at least one reaction");
+            throw invalid("error.workflow.reactionRequired");
         }
         if (conditions > 1) {
-            throw invalid("A workflow may have at most one condition");
+            throw invalid("error.workflow.tooManyConditions");
         }
 
         Map<String, Integer> incomingEdges = new HashMap<>();
         for (NodeDefinition node : definition) {
             for (String successor : successors(node)) {
                 if (!byKey.containsKey(successor)) {
-                    throw invalid("Node " + node.key() + " points to unknown node " + successor);
+                    throw invalid("error.workflow.unknownSuccessor", node.key(), successor);
                 }
                 int incoming = incomingEdges.merge(successor, 1, Integer::sum);
                 if (incoming > 1) {
-                    throw invalid("Workflow branches must not merge");
+                    throw invalid("error.workflow.branchesMerge");
                 }
             }
         }
         if (incomingEdges.containsKey(trigger.key())) {
-            throw invalid("The action must be the start of the workflow");
+            throw invalid("error.workflow.actionNotFirst");
         }
 
         Set<String> visited = new HashSet<>();
@@ -224,12 +225,12 @@ public class WorkflowCreationService {
         while (!pending.isEmpty()) {
             String key = pending.removeFirst();
             if (!visited.add(key)) {
-                throw invalid("Workflow paths must not contain cycles");
+                throw invalid("error.workflow.cycle");
             }
             successors(byKey.get(key)).forEach(pending::addLast);
         }
         if (visited.size() != definition.size()) {
-            throw invalid("Every node must be reachable from the action");
+            throw invalid("error.workflow.unreachable");
         }
     }
 
@@ -245,21 +246,22 @@ public class WorkflowCreationService {
         }
         for (NodeDefinition node : definition) {
             CapabilityDefinition capability = capability(node)
-                    .orElseThrow(() -> invalid("Node " + node.key() + " uses unknown " + kindName(node.kind())
-                            + " type " + node.typeKey()));
+                    .orElseThrow(() ->
+                            invalid("error.workflow.unknownType", node.key(), kindName(node.kind()), node.typeKey()));
             Map<String, Object> config = node.config() == null ? Map.of() : node.config();
             validateConfig(node.key(), capability, config);
             if (node.kind() == NodeKind.TRIGGER && triggers.containsKey(node.typeKey())) {
-                List<String> errors = triggers.get(node.typeKey()).validate(config);
+                List<LocalizedMessage> errors = triggers.get(node.typeKey()).validate(config);
                 if (!errors.isEmpty()) {
-                    throw invalid("Node " + node.key() + ": " + String.join("; ", errors));
+                    throw new InvalidWorkflowDefinitionException(errors.stream()
+                            .map(error -> LocalizedMessage.of("error.workflow.node", node.key(), error))
+                            .toList());
                 }
             }
             Set<String> earlier = ancestors(node.key(), parents);
             for (String referenced : References.nodeKeys(config)) {
                 if (!earlier.contains(referenced)) {
-                    throw invalid("Node " + node.key() + " references " + referenced
-                            + ", which is not a node that runs before it");
+                    throw invalid("error.workflow.badReference", node.key(), referenced);
                 }
             }
         }
@@ -278,22 +280,22 @@ public class WorkflowCreationService {
                 .collect(Collectors.toMap(ParameterDefinition::key, Function.identity()));
         for (String key : config.keySet()) {
             if (!parameters.containsKey(key)) {
-                throw invalid("Node " + nodeKey + ": unknown parameter " + key + " for " + capability.key());
+                throw invalid("error.workflow.unknownParameter", nodeKey, key, capability.key());
             }
         }
         for (ParameterDefinition parameter : capability.parameters()) {
             Object value = config.get(parameter.key());
             if (value == null) {
                 if (parameter.required()) {
-                    throw invalid("Node " + nodeKey + ": parameter " + parameter.key() + " is required");
+                    throw invalid("error.workflow.parameterRequired", nodeKey, parameter.key());
                 }
                 continue;
             }
             if (!hasType(value, parameter.type())) {
-                throw invalid("Node " + nodeKey + ": parameter " + parameter.key() + " must be a " + parameter.type());
+                throw invalid("error.workflow.parameterType", nodeKey, parameter.key(), parameter.type());
             }
             if (parameter.required() && value instanceof String text && text.isBlank()) {
-                throw invalid("Node " + nodeKey + ": parameter " + parameter.key() + " must not be blank");
+                throw invalid("error.workflow.parameterBlank", nodeKey, parameter.key());
             }
         }
     }
@@ -317,11 +319,11 @@ public class WorkflowCreationService {
         return ancestors;
     }
 
-    private static String kindName(NodeKind kind) {
+    private static LocalizedMessage kindName(NodeKind kind) {
         return switch (kind) {
-            case TRIGGER -> "action";
-            case CONDITION -> "condition";
-            case REACTION -> "reaction";
+            case TRIGGER -> LocalizedMessage.of("error.workflow.kind.action");
+            case CONDITION -> LocalizedMessage.of("error.workflow.kind.condition");
+            case REACTION -> LocalizedMessage.of("error.workflow.kind.reaction");
         };
     }
 
@@ -334,8 +336,8 @@ public class WorkflowCreationService {
         return node.nextNodeKey() == null ? List.of() : List.of(node.nextNodeKey());
     }
 
-    private static InvalidWorkflowDefinitionException invalid(String message) {
-        return new InvalidWorkflowDefinitionException(message);
+    private static InvalidWorkflowDefinitionException invalid(String code, Object... arguments) {
+        return new InvalidWorkflowDefinitionException(LocalizedMessage.of(code, arguments));
     }
 
     public record NodeDefinition(

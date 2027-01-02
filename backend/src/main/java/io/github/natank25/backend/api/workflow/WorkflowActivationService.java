@@ -1,6 +1,7 @@
 package io.github.natank25.backend.api.workflow;
 
 import io.github.natank25.backend.catalog.CatalogServiceRepository;
+import io.github.natank25.backend.common.LocalizedMessage;
 import io.github.natank25.backend.connectors.PolledTrigger;
 import io.github.natank25.backend.connectors.ScheduledTrigger;
 import io.github.natank25.backend.hooks.Subscription;
@@ -63,7 +64,8 @@ public class WorkflowActivationService {
     public Workflow enable(UUID ownerId, UUID workflowId) {
         Workflow workflow = ownedWorkflow(ownerId, workflowId);
         if (workflow.getCurrentVersionId() == null) {
-            throw new WorkflowNotTriggerableException(workflowId, "the workflow has no saved version");
+            throw new WorkflowNotTriggerableException(
+                    workflowId, LocalizedMessage.of("error.workflow.reason.noVersion"));
         }
         List<Node> definition = nodes.findByIdVersionId(workflow.getCurrentVersionId());
         ensureServicesAvailable(workflowId, definition);
@@ -83,15 +85,16 @@ public class WorkflowActivationService {
         } else {
             ScheduledTrigger scheduled = scheduledTriggers.get(trigger.getTypeKey());
             if (scheduled == null) {
-                throw new WorkflowNotTriggerableException(workflowId, "its action is not available yet");
+                throw new WorkflowNotTriggerableException(
+                        workflowId, LocalizedMessage.of("error.workflow.reason.actionNotAvailable"));
             }
             requireValid(scheduled.validate(trigger.getConfig()));
             mode = SubscriptionMode.SCHEDULE;
             Instant now = Instant.now();
             nextRunAt = scheduled
                     .nextRun(trigger.getConfig(), now, now)
-                    .orElseThrow(() -> new InvalidWorkflowDefinitionException(
-                            "The schedule configuration does not produce a next run"));
+                    .orElseThrow(() ->
+                            new InvalidWorkflowDefinitionException(LocalizedMessage.of("error.workflow.noNextRun")));
         }
 
         SubscriptionMode selectedMode = mode;
@@ -116,9 +119,9 @@ public class WorkflowActivationService {
         return workflows.save(workflow);
     }
 
-    private static void requireValid(List<String> errors) {
+    private static void requireValid(List<LocalizedMessage> errors) {
         if (!errors.isEmpty()) {
-            throw new InvalidWorkflowDefinitionException(String.join("; ", errors));
+            throw new InvalidWorkflowDefinitionException(errors);
         }
     }
 
@@ -138,7 +141,8 @@ public class WorkflowActivationService {
                 .map(service -> service.getKey())
                 .collect(Collectors.toSet());
         if (!available.containsAll(serviceKeys)) {
-            throw new WorkflowNotTriggerableException(workflowId, "it uses a disabled or unavailable service");
+            throw new WorkflowNotTriggerableException(
+                    workflowId, LocalizedMessage.of("error.workflow.reason.serviceUnavailable"));
         }
     }
 

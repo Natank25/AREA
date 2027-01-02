@@ -37,7 +37,7 @@ class BearerAuthenticationArgumentResolver implements HandlerMethodArgumentResol
         if (authentication == null
                 || !(authentication.getPrincipal() instanceof User user)
                 || !(authentication.getCredentials() instanceof String token)) {
-            throw new AuthException(HttpStatus.UNAUTHORIZED, "A valid Bearer token is required");
+            throw new AuthException(HttpStatus.UNAUTHORIZED, "error.auth.tokenRequired");
         }
         return parameter.hasParameterAnnotation(BearerToken.class) ? token : user;
     }

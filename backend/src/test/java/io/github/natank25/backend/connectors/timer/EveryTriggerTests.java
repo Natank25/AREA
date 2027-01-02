@@ -2,7 +2,9 @@ package io.github.natank25.backend.connectors.timer;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.natank25.backend.common.LocalizedMessage;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 
@@ -56,17 +58,22 @@ class EveryTriggerTests {
 
     @Test
     void validateReportsTheProblemOfTheInterval() {
-        assertThat(trigger.validate(Map.of())).containsExactly("every is required");
-        assertThat(trigger.validate(Map.of("every", "hourly")))
+        assertThat(english(trigger.validate(Map.of()))).containsExactly("every is required");
+        assertThat(english(trigger.validate(Map.of("every", "hourly"))))
                 .containsExactly("every must be an ISO-8601 duration, such as PT1H");
-        assertThat(trigger.validate(Map.of("every", "PT0.5S"))).containsExactly("every must be at least PT1S");
-        assertThat(trigger.validate(Map.of("every", "-PT1H"))).containsExactly("every must be at least PT1S");
-        assertThat(trigger.validate(Map.of("every", "PT1000000000000000H"))).containsExactly("every is too long");
+        assertThat(english(trigger.validate(Map.of("every", "PT0.5S")))).containsExactly("every must be at least PT1S");
+        assertThat(english(trigger.validate(Map.of("every", "-PT1H")))).containsExactly("every must be at least PT1S");
+        assertThat(english(trigger.validate(Map.of("every", "PT1000000000000000H"))))
+                .containsExactly("every is too long");
     }
 
     @Test
     void validateAcceptsAnIntervalOfAtLeastTheMinimum() {
-        assertThat(trigger.validate(Map.of("every", "PT1S"))).isEmpty();
-        assertThat(trigger.validate(Map.of("every", "P1D"))).isEmpty();
+        assertThat(english(trigger.validate(Map.of("every", "PT1S")))).isEmpty();
+        assertThat(english(trigger.validate(Map.of("every", "P1D")))).isEmpty();
+    }
+
+    private static List<String> english(List<LocalizedMessage> messages) {
+        return messages.stream().map(LocalizedMessage::english).toList();
     }
 }

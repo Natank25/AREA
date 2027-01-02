@@ -77,7 +77,7 @@ public class OidcAuthController {
             HttpServletRequest request) {
         ClientRegistration registration = clientRegistrations.findByRegistrationId(provider);
         if (registration == null) {
-            throw new AuthException(HttpStatus.NOT_FOUND, "OIDC provider is not configured");
+            throw new AuthException(HttpStatus.NOT_FOUND, "error.auth.oidcNotConfigured");
         }
         request.getSession()
                 .setAttribute(CLIENT_REDIRECT_URI_SESSION_ATTRIBUTE, clientRedirectUris.resolve(redirectUri));

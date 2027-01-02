@@ -100,9 +100,9 @@ public class ConnectionOAuthService {
                 .consumeCompletion(completionCode)
                 .filter(candidate -> candidate.expiresAt().isAfter(Instant.now())
                         && candidate.serviceKey().equals(serviceKey))
-                .orElseThrow(() -> new AuthException(HttpStatus.BAD_REQUEST, "Invalid or expired connection code"));
+                .orElseThrow(() -> new AuthException(HttpStatus.BAD_REQUEST, "error.connection.invalidCode"));
         if (!authorization.userId().equals(userId)) {
-            throw new AuthException(HttpStatus.FORBIDDEN, "This authorization was started by another account");
+            throw new AuthException(HttpStatus.FORBIDDEN, "error.connection.otherAccount");
         }
         return connect(userId, serviceKey, authorization.providerCode(), authorization.codeVerifier());
     }
@@ -111,9 +111,9 @@ public class ConnectionOAuthService {
         requireAvailableService(serviceKey);
         ClientRegistration registration = requireClient(serviceKey).registration();
         User user = users.findById(userId)
-                .orElseThrow(() -> new AuthException(HttpStatus.UNAUTHORIZED, "Account no longer exists"));
+                .orElseThrow(() -> new AuthException(HttpStatus.UNAUTHORIZED, "error.auth.accountNotFound"));
         if (user.getDisabledAt() != null) {
-            throw new AuthException(HttpStatus.FORBIDDEN, "This account is disabled");
+            throw new AuthException(HttpStatus.FORBIDDEN, "error.auth.accountDisabled");
         }
 
         OAuth2AccessTokenResponse tokenResponse = exchangeCode(grantRequest(registration, code, codeVerifier));
@@ -138,7 +138,8 @@ public class ConnectionOAuthService {
         try {
             return tokenClient.exchange(request);
         } catch (TokenRequestException exception) {
-            throw new AuthException(HttpStatus.BAD_GATEWAY, "Service token exchange failed: " + exception.getMessage());
+            throw new AuthException(
+                    HttpStatus.BAD_GATEWAY, "error.connection.tokenExchangeFailed", exception.localizedMessage());
         }
     }
 
@@ -170,13 +171,12 @@ public class ConnectionOAuthService {
         catalogServices
                 .findById(serviceKey)
                 .filter(candidate -> candidate.getDisabledAt() == null)
-                .orElseThrow(() -> new AuthException(HttpStatus.NOT_FOUND, "OAuth service is not available"));
+                .orElseThrow(() -> new AuthException(HttpStatus.NOT_FOUND, "error.connection.serviceUnavailable"));
     }
 
     private ConnectionOAuthClients.Client requireClient(String serviceKey) {
         return clients.find(serviceKey)
-                .orElseThrow(() -> new AuthException(
-                        HttpStatus.NOT_FOUND, "OAuth authorization is not configured for this service"));
+                .orElseThrow(() -> new AuthException(HttpStatus.NOT_FOUND, "error.connection.oauthNotConfigured"));
     }
 
     public record ConnectionAuthorization(String location) {}

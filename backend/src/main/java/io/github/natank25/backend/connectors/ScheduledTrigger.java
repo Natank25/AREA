@@ -1,5 +1,6 @@
 package io.github.natank25.backend.connectors;
 
+import io.github.natank25.backend.common.LocalizedMessage;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -13,7 +14,7 @@ import java.util.Optional;
 public interface ScheduledTrigger extends TriggerCapability {
 
     @Override
-    List<String> validate(Map<String, Object> config);
+    List<LocalizedMessage> validate(Map<String, Object> config);
 
     /**
      * The first run strictly after {@code now}, following the run planned at {@code previous}. Runs
