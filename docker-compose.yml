@@ -84,7 +84,7 @@ services:
       OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
       AI_MODEL: ${AI_MODEL:-qwen2.5:7b}
       AI_TIMEOUT_SECONDS: ${AI_TIMEOUT_SECONDS:-20}
-      AI_PROMPT_VERSION: ${AI_PROMPT_VERSION:-2026-12-29}
+      AI_PROMPT_VERSION: ${AI_PROMPT_VERSION:-v1}
     # Lets OLLAMA_URL point to an Ollama that runs on the host: http://host.docker.internal:11434.
     extra_hosts:
       - "host.docker.internal:host-gateway"

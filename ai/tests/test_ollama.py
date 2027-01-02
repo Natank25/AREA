@@ -68,7 +68,7 @@ def test_a_dry_run_shows_the_body_and_calls_nothing():
 	request = provider.request("classify", "The text.", ["category"])
 
 	assert sent == []
-	assert request["promptVersion"] == "2026-12-29"
+	assert request["promptVersion"] == "v1"
 	assert request["body"] == provider._body("classify", "The text.", ["category"])
 
 
@@ -148,5 +148,5 @@ def test_the_identity_names_the_model_and_the_prompt_version(monkeypatch):
 	assert provider_with(model_gives({})).identity() == {
 		"provider": "ollama",
 		"model": "test-model",
-		"promptVersion": "2026-12-29",
+		"promptVersion": "v1",
 	}

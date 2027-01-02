@@ -45,7 +45,7 @@ The same request always gives the same answer with the deterministic provider. N
 | `OLLAMA_URL` | `http://ollama:11434` | address of Ollama |
 | `AI_MODEL` | `qwen2.5:7b` | model; the benchmark (`notebooks/`) compares the models |
 | `AI_TIMEOUT_SECONDS` | `20` | longest wait for the model; then the error `provider_timeout` (504) |
-| `AI_PROMPT_VERSION` | `2026-12-29` | folder of the prompts in `prompts/` |
+| `AI_PROMPT_VERSION` | `v1` | folder of the prompts in `prompts/` |
 
 The time limit is shorter than the step timeout of the engine (30 seconds by default).
 A model answer that does not give the declared keys gives the error `invalid_output` (502).

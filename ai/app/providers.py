@@ -79,7 +79,7 @@ class DeterministicProvider(Provider):
 		return "urgent" if words & URGENT_WORDS else "normal"
 
 
-# The folder of the prompts. Each version is a folder named with its date.
+# The folder of the prompts. Each version is a folder: v1, v2. prompts/README.md gives the date of each one.
 PROMPTS = Path(__file__).resolve().parent.parent / "prompts"
 # The default values of the Ollama settings. The environment variables change them.
 DEFAULT_URL = "http://ollama:11434"
@@ -88,7 +88,7 @@ DEFAULT_MODEL = "qwen2.5:7b"
 DEFAULT_TIMEOUT_SECONDS = 20.0
 # Ollama keeps the model in memory this long after a request. The next request does not load it again.
 KEEP_ALIVE = "30m"
-DEFAULT_PROMPT_VERSION = "2026-12-29"
+DEFAULT_PROMPT_VERSION = "v1"
 # The JSON schema of each key. Ollama must give an answer with this shape.
 KEY_SCHEMAS: dict[str, dict[str, Any]] = {
 	"category": {"type": "string", "enum": ["urgent", "normal"]},
