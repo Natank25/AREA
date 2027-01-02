@@ -4,6 +4,7 @@ import io.github.natank25.backend.catalog.CatalogDefinitionRegistry;
 import io.github.natank25.backend.common.LocalizedMessage;
 import io.github.natank25.backend.connectors.CapabilityDefinition;
 import io.github.natank25.backend.connectors.ParameterDefinition;
+import io.github.natank25.backend.connectors.PublishedKeys;
 import io.github.natank25.backend.connectors.TriggerCapability;
 import java.util.ArrayDeque;
 import java.util.HashMap;
@@ -237,19 +238,31 @@ public class WorkflowCreationService {
     /**
      * Checks each node against the catalogue: its type exists for its kind, its config has every required
      * parameter, no unknown one and values of the declared type, and its references read only nodes that run
-     * before it. Runs after {@link #validateDefinition}, so the nodes form a tree from the action.
+     * before it, and only keys that these nodes publish (see {@link PublishedKeys}). Runs after {@link
+     * #validateDefinition}, so the nodes form a tree from the action.
      */
     private void validateNodes(List<NodeDefinition> definition) {
         Map<String, String> parents = new HashMap<>();
         for (NodeDefinition node : definition) {
             successors(node).forEach(successor -> parents.put(successor, node.key()));
         }
+        // The keys that each node publishes. Empty: the node can publish any key.
+        Map<String, Optional<Set<String>>> published = new HashMap<>();
         for (NodeDefinition node : definition) {
             CapabilityDefinition capability = capability(node)
                     .orElseThrow(() ->
                             invalid("error.workflow.unknownType", node.key(), kindName(node.kind()), node.typeKey()));
             Map<String, Object> config = node.config() == null ? Map.of() : node.config();
             validateConfig(node.key(), capability, config);
+            List<String> unknownKeys = PublishedKeys.unknown(capability, config);
+            if (!unknownKeys.isEmpty()) {
+                throw invalid(
+                        "error.workflow.undeclaredOutputs", node.key(), String.join(", ", unknownKeys), node.typeKey());
+            }
+            published.put(node.key(), PublishedKeys.of(capability, config));
+        }
+        for (NodeDefinition node : definition) {
+            Map<String, Object> config = node.config() == null ? Map.of() : node.config();
             if (node.kind() == NodeKind.TRIGGER && triggers.containsKey(node.typeKey())) {
                 List<LocalizedMessage> errors = triggers.get(node.typeKey()).validate(config);
                 if (!errors.isEmpty()) {
@@ -262,6 +275,13 @@ public class WorkflowCreationService {
             for (String referenced : References.nodeKeys(config)) {
                 if (!earlier.contains(referenced)) {
                     throw invalid("error.workflow.badReference", node.key(), referenced);
+                }
+            }
+            for (String path : References.paths(config)) {
+                String[] parts = path.split("\\.");
+                Optional<Set<String>> keys = published.get(parts[0]);
+                if (parts.length > 1 && keys.isPresent() && !keys.get().contains(parts[1])) {
+                    throw invalid("error.workflow.unpublishedKey", node.key(), parts[0], parts[1]);
                 }
             }
         }

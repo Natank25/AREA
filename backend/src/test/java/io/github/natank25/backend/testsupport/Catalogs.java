@@ -9,6 +9,8 @@ import io.github.natank25.backend.connectors.area.AreaService;
 import io.github.natank25.backend.connectors.area.ContainsCondition;
 import io.github.natank25.backend.connectors.area.ManualAction;
 import io.github.natank25.backend.connectors.area.NotifyReaction;
+import io.github.natank25.backend.connectors.area.ai.ClassifyReaction;
+import io.github.natank25.backend.connectors.area.ai.SummarizeReaction;
 import io.github.natank25.backend.connectors.deezer.DeezerService;
 import io.github.natank25.backend.connectors.deezer.PlaySoundReaction;
 import io.github.natank25.backend.connectors.google.GoogleService;
@@ -34,6 +36,8 @@ public final class Catalogs {
                 new ManualAction(),
                 new ContainsCondition(),
                 new NotifyReaction(null),
+                new ClassifyReaction(null),
+                new SummarizeReaction(null),
                 new PlaySoundReaction(RestClient.builder()));
     }
 

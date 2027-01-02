@@ -100,8 +100,13 @@ A node reads the output of an earlier node with `{{ nodeKey.field }}`, for examp
 - The engine replaces the references **before** it calls your runner. Your code receives plain values.
 - A text that is only one reference takes the value with its JSON type. A reference inside a longer text becomes text.
 - A reference to a missing or `null` value fails the step, without a retry.
-- When a workflow is saved, the server checks that the node key runs earlier. It does not check the field name yet,
-  so declare every output: the clients use the declaration to offer the right fields.
+- When a workflow is saved, the server checks that the node key runs earlier, and that this node publishes the field.
+  A reference to a field that the node does not publish is refused. So declare every output: the clients also use
+  the declaration to offer the right fields.
+
+A type can let each node choose the fields it publishes: add an optional `outputs` parameter (see `PublishedKeys`).
+The node lists its fields, separated by commas, and each one must be in the `outputs` of the type.
+Example: the AI Reactions (`connectors/area/ai/`). A type with `dynamicOutputs`, such as the manual start, publishes any field.
 
 ### What a runner receives
 

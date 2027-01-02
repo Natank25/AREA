@@ -31,6 +31,27 @@ public final class References {
         return keys;
     }
 
+    /** The full paths that {@code config} reads, such as {@code classify.category}, in nested maps and lists. */
+    public static Set<String> paths(Map<String, Object> config) {
+        Set<String> paths = new LinkedHashSet<>();
+        collectPaths(config, paths);
+        return paths;
+    }
+
+    private static void collectPaths(Object value, Set<String> paths) {
+        switch (value) {
+            case String text -> {
+                Matcher matcher = PATTERN.matcher(text);
+                while (matcher.find()) {
+                    paths.add(matcher.group(1));
+                }
+            }
+            case Map<?, ?> map -> map.values().forEach(item -> collectPaths(item, paths));
+            case List<?> list -> list.forEach(item -> collectPaths(item, paths));
+            case null, default -> {}
+        }
+    }
+
     private static void collect(Object value, Set<String> keys) {
         switch (value) {
             case String text -> {
