@@ -6,6 +6,7 @@
 */
 
 import { useI18n } from '@/lib/i18n'
+import { DryRunPreview } from '@/components/DryRunPreview'
 import { SelectField } from '@/components/SelectField'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -77,6 +78,7 @@ export function StepFields({ title, step, capabilities, references, onChange, on
 					</div>
 				)
 			})}
+			{capability?.dryRun && <DryRunPreview key={step.typeKey} step={step} />}
 			{onRemove && <Button type="button" variant="outline" className="mt-3" onClick={onRemove}>{t('remove')}</Button>}
 		</fieldset>
 	)
