@@ -131,8 +131,7 @@ public class AdminController {
             @CurrentUser User user) {
         requireAdministrator(user);
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
-            throw new AuthException(
-                    HttpStatus.BAD_REQUEST, "page must be non-negative and size must be between 1 and 100");
+            throw new AuthException(HttpStatus.BAD_REQUEST, "error.pagination.invalid", "100");
         }
         Page<AuditEvent> events = adminService.auditEvents(PageRequest.of(page, size));
         return ResponseEntity.ok()
@@ -149,7 +148,7 @@ public class AdminController {
 
     private static User requireAdministrator(User user) {
         if (!user.isAdmin()) {
-            throw new AuthException(HttpStatus.FORBIDDEN, "Administrator privileges are required");
+            throw new AuthException(HttpStatus.FORBIDDEN, "error.auth.adminRequired");
         }
         return user;
     }

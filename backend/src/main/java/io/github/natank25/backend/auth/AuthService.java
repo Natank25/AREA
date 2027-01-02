@@ -44,10 +44,10 @@ public class AuthService {
     @Transactional
     public User register(String username, String password) {
         if (userRepository.existsByUsernameIgnoreCase(username)) {
-            throw new AuthException(HttpStatus.CONFLICT, "Username is already taken");
+            throw new AuthException(HttpStatus.CONFLICT, "error.auth.usernameTaken");
         }
         if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new AuthException(HttpStatus.BAD_REQUEST, "Password must not exceed 72 UTF-8 bytes");
+            throw new AuthException(HttpStatus.BAD_REQUEST, "error.auth.passwordTooLong");
         }
         User user = new User(username);
         user.setPasswordHash(passwordEncoder.encode(password));
@@ -58,7 +58,7 @@ public class AuthService {
     @Transactional
     public LoginResult login(String username, String password) {
         if (password.getBytes(StandardCharsets.UTF_8).length > 72) {
-            throw new AuthException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
+            throw new AuthException(HttpStatus.UNAUTHORIZED, "error.auth.invalidCredentials");
         }
         User user = userRepository.findByUsernameIgnoreCase(username).orElse(null);
         if (user == null
@@ -66,7 +66,7 @@ public class AuthService {
                 || user.getConfirmedAt() == null
                 || user.getDisabledAt() != null
                 || !passwordEncoder.matches(password, user.getPasswordHash())) {
-            throw new AuthException(HttpStatus.UNAUTHORIZED, "Invalid username or password");
+            throw new AuthException(HttpStatus.UNAUTHORIZED, "error.auth.invalidCredentials");
         }
 
         Instant expiresAt = Instant.now().plus(SESSION_LIFETIME);
@@ -97,7 +97,7 @@ public class AuthService {
                     .orElseThrow(() -> new IllegalStateException("OIDC identity has no linked account"));
         }
         if (user.getDisabledAt() != null) {
-            throw new AuthException(HttpStatus.FORBIDDEN, "This account is disabled");
+            throw new AuthException(HttpStatus.FORBIDDEN, "error.auth.accountDisabled");
         }
         oidcLoginCodeRepository.deleteAllByExpiresAtBefore(Instant.now());
         String code = newSessionToken();
@@ -111,16 +111,16 @@ public class AuthService {
     public LoginResult exchangeOidcLoginCode(String code) {
         OidcLoginCode loginCode = oidcLoginCodeRepository
                 .findByCodeHashForUpdate(hashToken(code))
-                .orElseThrow(() -> new AuthException(HttpStatus.BAD_REQUEST, "Invalid or expired sign-in code"));
+                .orElseThrow(() -> new AuthException(HttpStatus.BAD_REQUEST, "error.auth.invalidSignInCode"));
         oidcLoginCodeRepository.delete(loginCode);
         if (!loginCode.getExpiresAt().isAfter(Instant.now())) {
-            throw new AuthException(HttpStatus.BAD_REQUEST, "Invalid or expired sign-in code");
+            throw new AuthException(HttpStatus.BAD_REQUEST, "error.auth.invalidSignInCode");
         }
         User user = userRepository
                 .findById(loginCode.getUserId())
-                .orElseThrow(() -> new AuthException(HttpStatus.BAD_REQUEST, "Invalid or expired sign-in code"));
+                .orElseThrow(() -> new AuthException(HttpStatus.BAD_REQUEST, "error.auth.invalidSignInCode"));
         if (user.getDisabledAt() != null) {
-            throw new AuthException(HttpStatus.FORBIDDEN, "This account is disabled");
+            throw new AuthException(HttpStatus.FORBIDDEN, "error.auth.accountDisabled");
         }
         return createSession(user);
     }
@@ -137,7 +137,7 @@ public class AuthService {
                 .findById(session.getUserId())
                 .orElseThrow(() -> new IllegalStateException("Session has no linked account"));
         if (user.getDisabledAt() != null) {
-            throw new AuthException(HttpStatus.FORBIDDEN, "This account is disabled");
+            throw new AuthException(HttpStatus.FORBIDDEN, "error.auth.accountDisabled");
         }
         return user;
     }
@@ -145,9 +145,9 @@ public class AuthService {
     private Session findActiveSession(String token) {
         Session session = sessionRepository
                 .findByTokenHash(hashToken(token))
-                .orElseThrow(() -> new AuthException(HttpStatus.UNAUTHORIZED, "Invalid or expired session"));
+                .orElseThrow(() -> new AuthException(HttpStatus.UNAUTHORIZED, "error.auth.invalidSession"));
         if (session.getRevokedAt() != null || !session.getExpiresAt().isAfter(Instant.now())) {
-            throw new AuthException(HttpStatus.UNAUTHORIZED, "Invalid or expired session");
+            throw new AuthException(HttpStatus.UNAUTHORIZED, "error.auth.invalidSession");
         }
         return session;
     }

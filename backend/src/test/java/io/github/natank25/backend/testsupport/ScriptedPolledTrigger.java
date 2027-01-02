@@ -1,5 +1,6 @@
 package io.github.natank25.backend.testsupport;
 
+import io.github.natank25.backend.common.LocalizedMessage;
 import io.github.natank25.backend.connectors.CapabilityDefinition;
 import io.github.natank25.backend.connectors.ParameterDefinition;
 import io.github.natank25.backend.connectors.PollRequest;
@@ -65,7 +66,7 @@ public class ScriptedPolledTrigger implements PolledTrigger {
     }
 
     @Override
-    public List<String> validate(Map<String, Object> config) {
+    public List<LocalizedMessage> validate(Map<String, Object> config) {
         Object interval = config.get("interval");
         if (interval == null) {
             return List.of();
@@ -74,7 +75,8 @@ public class ScriptedPolledTrigger implements PolledTrigger {
             Duration.parse(interval.toString());
             return List.of();
         } catch (DateTimeParseException e) {
-            return List.of("interval must be an ISO-8601 duration");
+            // Not in the message files, so the message is the code itself.
+            return List.of(LocalizedMessage.of("test.interval"));
         }
     }
 
