@@ -35,8 +35,7 @@ public class AdminService {
 
     @Transactional
     public User setUserDisabled(UUID actorId, UUID userId, boolean disabled) {
-        User user =
-                users.findById(userId).orElseThrow(() -> new AdminResourceNotFoundException("User", userId.toString()));
+        User user = users.findById(userId).orElseThrow(() -> AdminResourceNotFoundException.user(userId));
         boolean wasDisabled = user.getDisabledAt() != null;
         if (wasDisabled == disabled) {
             return user;
@@ -59,8 +58,8 @@ public class AdminService {
 
     @Transactional
     public CatalogService setServiceDisabled(UUID actorId, String serviceId, boolean disabled) {
-        CatalogService service = services.findById(serviceId)
-                .orElseThrow(() -> new AdminResourceNotFoundException("Service", serviceId));
+        CatalogService service =
+                services.findById(serviceId).orElseThrow(() -> AdminResourceNotFoundException.service(serviceId));
         boolean wasDisabled = service.getDisabledAt() != null;
         if (wasDisabled == disabled) {
             return service;

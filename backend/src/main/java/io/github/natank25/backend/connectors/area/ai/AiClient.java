@@ -14,7 +14,6 @@ import java.util.Map;
 import java.util.TreeMap;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
-import org.springframework.stereotype.Component;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
@@ -27,12 +26,11 @@ import org.springframework.web.client.RestClientException;
  * the same answer again. The input text is never put in an error
  * message, because it can hold personal data.
  */
-@Component
 public class AiClient {
 
     private final RestClient restClient;
 
-    /** The builder bean is shared: clone it before changing it. It already sets the connect and read timeouts. */
+    /** {@link AiConfiguration} gives a builder with the HTTP settings of the AI service. The tests give theirs. */
     public AiClient(AiProperties properties, RestClient.Builder http) {
         this.restClient = http.clone().baseUrl(properties.getUrl()).build();
     }

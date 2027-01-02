@@ -1,5 +1,6 @@
 package io.github.natank25.backend.connectors;
 
+import io.github.natank25.backend.common.LocalizedMessage;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -19,7 +20,7 @@ public interface PolledTrigger extends TriggerCapability {
     Duration MINIMUM_INTERVAL = Duration.ofMinutes(1);
 
     @Override
-    List<String> validate(Map<String, Object> config);
+    List<LocalizedMessage> validate(Map<String, Object> config);
 
     /** The time between two polls of a node with this config. At least {@link #MINIMUM_INTERVAL}. */
     default Duration interval(Map<String, Object> config) {

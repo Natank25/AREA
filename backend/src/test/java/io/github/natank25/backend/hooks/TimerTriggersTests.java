@@ -3,6 +3,7 @@ package io.github.natank25.backend.hooks;
 import static io.github.natank25.backend.testsupport.EngineIntegrationTest.NodeSpec.trigger;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.natank25.backend.common.LocalizedMessage;
 import io.github.natank25.backend.connectors.CapabilityDefinition;
 import io.github.natank25.backend.connectors.OutputDefinition;
 import io.github.natank25.backend.connectors.ScheduledTrigger;
@@ -46,7 +47,7 @@ class TimerTriggersTests extends EngineIntegrationTest {
                 }
 
                 @Override
-                public List<String> validate(Map<String, Object> config) {
+                public List<LocalizedMessage> validate(Map<String, Object> config) {
                     return List.of();
                 }
 
