@@ -217,7 +217,7 @@ export default function Builder() {
 
 	return (
 		<main className="mx-auto max-w-6xl p-4">
-			<h1 className="mb-4 text-2xl font-bold">{t('builder')}</h1>
+			<h1 className="mb-4 text-2xl font-bold">{t('newWorkflow')}</h1>
 			<form onSubmit={save} className="mb-3 flex flex-wrap items-end gap-3">
 				<div className="min-w-60 flex-1">
 					<Label htmlFor="name" className="mb-1">{t('name')}</Label>
