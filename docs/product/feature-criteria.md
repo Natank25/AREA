@@ -13,22 +13,45 @@ SEC features also need the security evidence note.
 
 Owner: Armand, Sacha.
 
+The AI service is in `ai/`. Its contract is `ai/openapi.yaml`. The Reactions `area.ai.classify` and `area.ai.summarize`
+call it from the application server (pull request #189). A box is ticked only when the proof works on `dev`.
+
 1. [ ] An AI node participates in the ordinary workflow and key path mechanism.
-   - Proof:
+   - Proof: the Workflow "Triage with AI" runs a manual Action, then `area.ai.classify`, then a Condition on
+     `{{ classify.category }}`. The text "urgent: the server is down" gives the notification "Urgent message".
+     The text "lunch at noon" gives "Normal message". The Reactions are in `GET /api/v1/catalog` under the Service `area`.
+   - Open: the Reactions are in pull request #189, not yet merged.
 2. [ ] Model access sits behind an abstraction with a real implementation and a deterministic one, and switching between them is configuration.
-   - Proof:
+   - Proof: `ai/app/providers.py` defines the abstract class `Provider` and the class `DeterministicProvider`.
+     The variable `AI_PROVIDER` in `.env` selects the provider. The application server knows only the HTTP contract.
+   - Open: the real implementation (Ollama) is not built.
 3. [ ] Deterministic runs are reproducible with nothing leaving the machine. The evaluator runs the same workflow twice and compares.
-   - Proof:
+   - Proof: with `AI_PROVIDER=deterministic`, the provider uses fixed rules and calls no network.
+     In `ai/`, `pytest -k same_request` sends the same request twice and compares the two answers.
+     The AI service has no published port in `docker-compose.yml`: only the containers of the stack can call it.
+   - Open: the live proof (the same Workflow run twice, then the two Runs compared) needs pull request #189.
 4. [ ] Cost is bounded by documented controls such as quota, timeout and size limits, each demonstrated with what the user sees when it is reached.
-   - Proof:
+   - Proof: the input limit is 10 000 characters (`MAX_INPUT` in `ai/app/use_cases.py`, `maxLength` in the contract).
+     A longer input gives the error `input_too_large` (422), and the Run step fails with no retry.
+     In `ai/`, `pytest -k size_limit` checks that the code and the contract give the same limit.
+   - Open: no quota and no timeout setting yet. The Run screen does not show the error yet.
 5. [ ] Repeated identical work is served without a second outbound call.
-   - Proof:
+   - Proof: none.
+   - Open: no cache yet. The application server owns the cache (`ai/README.md`, "Rules").
 6. [ ] A dry run exposes what would be requested without sending it.
-   - Proof:
+   - Proof: `POST /v1/generate` with `"dryRun": true` gives the field `request` (what the provider would receive)
+     and calls no provider. In `ai/`, `pytest -k dry_run` checks that the provider is not called and that the checks still run.
+   - Open: the web client and the application server do not offer the dry run yet.
 7. [ ] At least two use cases have declared input and output shapes and credible user stories.
-   - Proof:
+   - Proof: `ai/openapi.yaml` declares `classify` (a text gives `category`, `urgent` or `normal`) and `summarize`
+     (a text gives `summary`). User story: a support team sorts the incoming mail and gets a short summary
+     of each urgent mail (`docs/product/demo-scenario.md`, pull request #194).
+   - Open: tick the box when pull request #194 is merged.
 8. [ ] Published keys are declared per instance, and a key path to an undeclared key is refused when the workflow is saved.
-   - Proof:
+   - Proof: an AI block declares its keys in its parameter `outputs`. On save, a reference to `{{ classify.nothing }}`
+     gives the error "Node X references classify.nothing, but classify does not publish nothing".
+     The tests are in `WorkflowValidationTests` (`./gradlew test --tests '*WorkflowValidationTests'` in `backend/`).
+   - Open: the check is in pull request #189, not yet merged.
 
 ### AI-EVAL: Model evaluation
 
