@@ -10,7 +10,6 @@ import { ProtectedRoute } from '@/components/ProtectedRoute'
 import Builder from '@/pages/Builder'
 import Catalog from '@/pages/Catalog'
 import Home from '@/pages/Home'
-import NewWorkflow from '@/pages/NewWorkflow'
 import Notifications from '@/pages/Notifications'
 import OAuthDone from '@/pages/OAuthDone'
 import Runs from '@/pages/Runs'
@@ -25,8 +24,9 @@ export default function App() {
 			<Route element={<ProtectedRoute />}>
 				<Route path="/" element={<Home />} />
 				<Route path="/services" element={<Catalog />} />
-				<Route path="/workflows/new" element={<NewWorkflow />} />
-				<Route path="/workflows/builder" element={<Builder />} />
+				<Route path="/workflows/new" element={<Builder />} />
+				{/* The old address of the builder. */}
+				<Route path="/workflows/builder" element={<Navigate to="/workflows/new" replace />} />
 				<Route path="/workflows/:workflowId" element={<Runs />} />
 				<Route path="/notifications" element={<Notifications />} />
 				<Route path="/oauth/done" element={<OAuthDone />} />
