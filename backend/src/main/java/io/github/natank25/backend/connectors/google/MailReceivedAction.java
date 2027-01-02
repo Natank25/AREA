@@ -1,5 +1,6 @@
 package io.github.natank25.backend.connectors.google;
 
+import io.github.natank25.backend.common.LocalizedMessage;
 import io.github.natank25.backend.connections.ConnectionTokens;
 import io.github.natank25.backend.connectors.*;
 import java.nio.charset.StandardCharsets;
@@ -42,7 +43,7 @@ public class MailReceivedAction implements PolledTrigger {
     }
 
     @Override
-    public List<String> validate(Map<String, Object> config) {
+    public List<LocalizedMessage> validate(Map<String, Object> config) {
         return List.of();
     }
 

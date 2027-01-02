@@ -24,7 +24,7 @@ Exceptions:
 | | `confirmation_tokens` | Account confirmation. Only the hash of the token is stored. |
 | | `sessions` | Sign-in sessions. Only the hash of the token is stored. |
 | | `oidc_login_codes` | One-time codes returned to the client after an OIDC sign-in, exchanged for a session within 60 seconds. Only the hash of the code is stored. |
-| `catalog` | `services` | Enabled or disabled state of each service (`timer`, `area`, `google`). Triggers and reactions are defined in code. |
+| `catalog` | `services` | Enabled or disabled state of each service (`timer`, `area`, `google`, `deezer`). Triggers and reactions are defined in code. |
 | `connections` | `service_connections` | A user's access to a service. Tokens are `bytea`, encrypted by the application. One per user and service. |
 | | `oauth_authorization_states` | Pending service authorizations: the hashed one-time state, the encrypted PKCE verifier and the client to send the user back to. Expire after ten minutes. Once the provider calls back, a row also holds the hashed completion code and the encrypted provider code, and expires 60 seconds later. |
 | `workflow` | `workflows` | A user's workflow, its enabled flag and its current version. |

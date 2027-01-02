@@ -431,16 +431,17 @@ class ApiRuntimeIntegrationTests {
     }
 
     @Test
-    void catalogListsConfirmedServicesAndTheirCapabilities() throws Exception {
+    void catalogListsServicesAndTheirCapabilities() throws Exception {
         HttpResponse<String> response = get("local.server.port", "/api/v1/catalog");
         JsonNode catalog = JsonMapper.shared().readTree(response.body());
 
         assertThat(response.statusCode()).isEqualTo(200);
-        assertThat(catalog.at("/services").size()).isEqualTo(3);
+        assertThat(catalog.at("/services").size()).isEqualTo(4);
         assertThat(catalog.at("/services/0/key").asString()).isEqualTo("area");
-        assertThat(catalog.at("/services/1/key").asString()).isEqualTo("google");
-        assertThat(catalog.at("/services/2/key").asString()).isEqualTo("timer");
-        assertThat(catalog.at("/services/2/actions/0/key").asString()).isEqualTo("timer.every");
+        assertThat(catalog.at("/services/1/key").asString()).isEqualTo("deezer");
+        assertThat(catalog.at("/services/1/reactions/0/key").asString()).isEqualTo("deezer.play_sound");
+        assertThat(catalog.at("/services/2/key").asString()).isEqualTo("google");
+        assertThat(catalog.at("/services/3/actions/0/key").asString()).isEqualTo("timer.every");
         assertThat(catalog.at("/conditions/0/key").asString()).isEqualTo("area.contains");
         assertThat(catalog.at("/loops").isArray()).isTrue();
     }

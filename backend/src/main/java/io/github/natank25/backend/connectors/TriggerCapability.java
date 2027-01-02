@@ -1,5 +1,6 @@
 package io.github.natank25.backend.connectors;
 
+import io.github.natank25.backend.common.LocalizedMessage;
 import java.util.List;
 import java.util.Map;
 
@@ -10,10 +11,10 @@ import java.util.Map;
 public interface TriggerCapability extends Capability {
 
     /**
-     * Lists the problems of a trigger node's config, one message per field, so a version with an
+     * Lists the problems of a trigger node's config, one message per field, in the language of the request when the API shows them, so a version with an
      * invalid config can be refused when it is saved. Empty when the config is valid.
      */
-    default List<String> validate(Map<String, Object> config) {
+    default List<LocalizedMessage> validate(Map<String, Object> config) {
         return List.of();
     }
 }

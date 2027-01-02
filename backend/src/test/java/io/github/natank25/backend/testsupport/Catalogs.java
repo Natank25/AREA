@@ -11,11 +11,14 @@ import io.github.natank25.backend.connectors.area.ManualAction;
 import io.github.natank25.backend.connectors.area.NotifyReaction;
 import io.github.natank25.backend.connectors.area.ai.ClassifyReaction;
 import io.github.natank25.backend.connectors.area.ai.SummarizeReaction;
+import io.github.natank25.backend.connectors.deezer.DeezerService;
+import io.github.natank25.backend.connectors.deezer.PlaySoundReaction;
 import io.github.natank25.backend.connectors.google.GoogleService;
 import io.github.natank25.backend.connectors.timer.EveryTrigger;
 import io.github.natank25.backend.connectors.timer.TimerService;
 import java.util.List;
 import org.springframework.beans.factory.support.DefaultListableBeanFactory;
+import org.springframework.web.client.RestClient;
 
 /** Catalogs built without a Spring context, for unit tests. */
 public final class Catalogs {
@@ -28,12 +31,14 @@ public final class Catalogs {
                 new TimerService(),
                 new AreaService(),
                 new GoogleService(),
+                new DeezerService(),
                 new EveryTrigger(),
                 new ManualAction(),
                 new ContainsCondition(),
                 new NotifyReaction(null),
                 new ClassifyReaction(null),
-                new SummarizeReaction(null));
+                new SummarizeReaction(null),
+                new PlaySoundReaction(RestClient.builder()));
     }
 
     /** A catalog built from {@code beans}, as the application builds it from its context. */
